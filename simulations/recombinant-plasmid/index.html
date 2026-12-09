@@ -76,7 +76,7 @@
   :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
   kbd{display:inline-block;font:600 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 6px 2px;
-    border-radius:5px;border:1px solid var(--line-strong);border-bottom-width:2px;background:var(--chip);color:var(--text)}
+    border-radius:5px;border:1px solid var(--line-strong);background:var(--chip);color:var(--text)}
 
   /* ---------- layout ---------- */
   #app{display:grid;height:100%;
@@ -152,14 +152,14 @@
   @keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
   /* "do this now" card */
-  .nowdo{border:1px solid var(--accent-line);border-left:3px solid var(--accent);background:var(--accent-soft);
+  .nowdo{border:1px solid var(--accent-line);background:var(--accent-soft);
     border-radius:var(--r-md);padding:11px 13px 12px}
   .nowdo .k{display:flex;align-items:center;gap:6px;font-size:var(--fs-xs);letter-spacing:.09em;
     text-transform:uppercase;font-weight:700;color:var(--accent-text);margin-bottom:6px}
   .nowdo .k svg{width:14px;height:14px;stroke-width:2.4}
   .nowdo p{font-size:var(--fs-lg);line-height:1.5}
   .nowdo .w{font-size:var(--fs-sm);color:var(--dim);margin-top:6px;line-height:1.5}
-  .nowdo.done{border-color:var(--ok-line);border-left-color:var(--ok);background:var(--ok-soft)}
+  .nowdo.done{border-color:var(--ok-line);background:var(--ok-soft)}
   .nowdo.done .k{color:var(--ok-ink)}
 
   /* cards */
@@ -174,11 +174,11 @@
 
   /* enzyme rows (Find, Cut, Choose) */
   .enz{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:8px 10px 8px 9px;
-    border-radius:var(--r-sm);border:1px solid var(--line);border-left:4px solid currentColor;background:var(--field);
+    border-radius:var(--r-sm);border:1px solid var(--line);background:var(--field);
     transition:background var(--t-fast),box-shadow var(--t-fast),border-color var(--t-fast)}
   .enz+.enz{margin-top:5px}
   .enz:hover{background:var(--chip)}
-  .enz .sw{width:16px;height:16px;border-radius:50%;flex:none;border:2px solid var(--line-strong);background:transparent}
+  .enz .sw{width:16px;height:16px;border-radius:50%;flex:none;border:2px solid currentColor;background:transparent}
   .enz .nm{color:var(--text);font-weight:600;font-size:13px}
   .enz .st{margin-left:auto;font:12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim);letter-spacing:.04em}
   .enz.sel{background:var(--chip2);background:color-mix(in srgb,currentColor 14%,var(--field));
@@ -199,7 +199,7 @@
   .btn:hover{background:var(--chip3);border-color:var(--line-strong)}
   .btn:active{transform:translateY(1px)}
   .btn.pri{background:var(--accent);border-color:transparent;color:var(--accent-ink);font-weight:650;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.28),var(--accent-glow)}
+    box-shadow:var(--accent-glow)}
   .btn.pri:hover{filter:brightness(1.06)}
   .btn.ghost{background:transparent}
   .btn[disabled]{opacity:.42;cursor:not-allowed;box-shadow:none;transform:none;filter:none}
@@ -209,7 +209,7 @@
   .btn[aria-pressed="true"]:not(.pri){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
   /* the one button that moves the student on: the strongest thing on the pane */
   .btn.next{min-height:48px;font-size:14px;border-radius:var(--r-md);justify-content:space-between;padding:10px 16px;
-    text-align:left;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 22px rgba(255,140,66,.36)}
+    text-align:left;box-shadow:0 8px 22px rgba(255,140,66,.36)}
   .btn.next svg{width:18px;height:18px;stroke-width:2.4;transition:transform var(--t-fast)}
   .btn.next:hover svg{transform:translateX(3px)}
   .btnrow{display:flex;gap:8px;flex-wrap:wrap}
@@ -232,18 +232,18 @@
 
   /* messages and the toast: an icon and a stripe per kind, never colour alone */
   .msg{position:relative;font-size:var(--fs-md);line-height:1.55;border-radius:var(--r-sm);padding:9px 11px 9px 36px;
-    border:1px solid var(--line);border-left:3px solid var(--line-strong);background-color:var(--panel3);color:var(--dim);
+    border:1px solid var(--line-strong);background-color:var(--panel3);color:var(--dim);
     --mi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 7.6v.4'/%3E%3C/svg%3E")}
   .msg::before{content:"";position:absolute;left:12px;top:11px;width:16px;height:16px;background:currentColor;
     -webkit-mask:var(--mi) center/contain no-repeat;mask:var(--mi) center/contain no-repeat}
   .msg b{color:var(--text)}
-  .msg.good{border-color:var(--ok-line);border-left-color:var(--ok);color:var(--ok-ink);
+  .msg.good{border-color:var(--ok-line);color:var(--ok-ink);
     background-image:linear-gradient(var(--ok-soft),var(--ok-soft));
     --mi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 12.5l2.8 2.8L16.2 9.6'/%3E%3C/svg%3E")}
-  .msg.bad{border-color:var(--bad-line);border-left-color:var(--bad);color:var(--bad-ink);
+  .msg.bad{border-color:var(--bad-line);color:var(--bad-ink);
     background-image:linear-gradient(var(--bad-soft),var(--bad-soft));
     --mi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9 9l6 6M15 9l-6 6'/%3E%3C/svg%3E")}
-  .msg.warn{border-color:var(--warn-line);border-left-color:var(--warn);color:var(--warn-ink);
+  .msg.warn{border-color:var(--warn-line);color:var(--warn-ink);
     background-image:linear-gradient(var(--warn-soft),var(--warn-soft));
     --mi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.8l8.8 15.4H3.2z'/%3E%3Cpath d='M12 10v4.2M12 16.8v.3'/%3E%3C/svg%3E")}
   .msg.toast{position:fixed;right:18px;bottom:18px;max-width:340px;z-index:9;background-color:var(--panel2);
@@ -381,7 +381,7 @@
   .c.ori{background:var(--t-ori)} .c.amp{background:var(--t-amp)}
   .c.backbone{background:var(--t-backbone)} .c.flank{background:var(--t-flank)}
   .c.promoter{background:var(--t-promoter)} .c.gene{background:var(--t-gene)}
-  .b.pre,.c.pre{background:var(--pre-bg);box-shadow:inset 0 -2px 0 var(--pre-line)}
+  .b.pre,.c.pre{background:var(--pre-bg)}
   .c.mk{color:#0b0f17;opacity:.6}
 
   /* the close-up of a cut */
@@ -1633,7 +1633,7 @@ function drawSeq(){
     molsegs.appendChild(b);
   });
   seqLegend.innerHTML = (S.mol === 'plasmid'
-      ? `<span><i style="background:var(--pre-bg);box-shadow:inset 0 -2px 0 var(--pre-line)"></i>${L.preLegend}</span>` : '')
+      ? `<span><i style="background:var(--pre-bg)"></i>${L.preLegend}</span>` : '')
     + DATA[S.mol].regions
     .filter((r, i, a) => a.findIndex(x => x.kind === r.kind) === i)
     .map(r => `<span><i style="background:${regionColor(r.kind)}"></i>${L.region[r.kind] || r.kind}</span>`)
