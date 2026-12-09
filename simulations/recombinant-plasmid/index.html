@@ -1,0 +1,2415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a recombinant plasmid</title>
+<meta name="description" content="PLTW Medical Interventions 1.4.2 as a guided lab: find restriction sites, compare sticky and blunt ends, choose the enzyme that meets the guidelines, and ligate the hepatitis B surface antigen gene into a plasmid in 3D. English and Spanish.">
+<style>
+  :root{
+    --bg:#0a0e16; --stage1:#121a2c; --stage2:#0a0e16;
+    --panel:#121825; --panel2:#171f30; --panel3:#121a2a; --panel-top:#0d1220;
+    --chip:#111828; --chip2:#1d2740; --chip3:#243149; --field:#141c2c;
+    --line:#283347; --line-strong:#41527a;
+    --text:#e9edf6; --dim:#95a0b8; --dim2:#7e8aa3;
+    --veil:rgba(10,14,22,.6); --veil2:rgba(13,18,32,.86); --veil3:rgba(11,16,27,.95);
+    --sel:#ffffff; --shadow:0 8px 28px rgba(0,0,0,.45);
+    --ori:#4aa3ff; --amp:#3ddc97; --bone:#7f8aa3; --site:#ff8c42;
+    --prom:#7c5cff; --gene:#ffd93d; --flank:#5a6480;
+    --ok:#3ddc97; --bad:#ef476f; --warn:#ffd166;
+    --ok-ink:#b8f0d6; --bad-ink:#ffc3d1; --warn-ink:#ffe6b0;
+    --site-ink:#ff8c42; --blunt-ink:#e7d0ff;
+    --nt-bg:#1c2436; --nt-fg:#dde4f2; --nt-site-bg:#26324a; --nt-site-fg:#ffffff;
+    --ov-bg:rgba(255,140,66,.2); --pre-bg:#3b4766; --pre-line:#9aa7c4;
+    --t-ori:rgba(74,163,255,.14); --t-amp:rgba(61,220,151,.14);
+    --t-backbone:rgba(127,138,163,.1); --t-flank:rgba(90,100,128,.12);
+    --t-promoter:rgba(124,92,255,.19); --t-gene:rgba(255,217,61,.13);
+  }
+  body.light{
+    --bg:#eef2f8; --stage1:#ffffff; --stage2:#dbe4f0;
+    --panel:#ffffff; --panel2:#f4f7fc; --panel3:#eff4fb; --panel-top:#ffffff;
+    --chip:#eef2f8; --chip2:#e3eaf4; --chip3:#d6e0ee; --field:#ffffff;
+    --line:#ccd6e4; --line-strong:#8198b8;
+    --text:#111a28; --dim:#4c5a72; --dim2:#64718a;
+    --veil:rgba(255,255,255,.78); --veil2:rgba(255,255,255,.93); --veil3:rgba(255,255,255,.97);
+    --sel:#16213a; --shadow:0 8px 28px rgba(20,30,50,.18);
+    --ori:#1f7fd0; --amp:#0f9d63; --bone:#6b7589; --site:#ff8c42;
+    --prom:#6a3fe0; --gene:#c99400; --flank:#8e97aa;
+    --ok:#0f9d63; --bad:#c62f55; --warn:#a9771a;
+    --ok-ink:#0a6342; --bad-ink:#8e1f3b; --warn-ink:#6d4a00;
+    --site-ink:#a8490a; --blunt-ink:#5b2a8f;
+    --nt-bg:#e7ecf5; --nt-fg:#243149; --nt-site-bg:#cdd8ea; --nt-site-fg:#0e1726;
+    --ov-bg:rgba(255,140,66,.3); --pre-bg:#c9d3e6; --pre-line:#5d6e8f;
+    --t-ori:rgba(31,127,208,.16); --t-amp:rgba(15,157,99,.16);
+    --t-backbone:rgba(107,117,137,.13); --t-flank:rgba(120,130,150,.15);
+    --t-promoter:rgba(106,63,224,.16); --t-gene:rgba(201,148,0,.2);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+    font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:14px;-webkit-text-size-adjust:100%}
+  button{font:inherit;color:inherit;cursor:pointer}
+  h1,h2,h3,p,ul{margin:0}
+
+  #app{display:grid;height:100%;
+    grid-template-columns:1fr 412px; grid-template-rows:auto 1fr auto;
+    grid-template-areas:"top side" "stage side" "seq side"}
+  #top{grid-area:top;display:flex;align-items:center;gap:14px;padding:10px 16px;
+    border-bottom:1px solid var(--line);background:var(--panel-top);z-index:4}
+  #top .brand{font-weight:650;font-size:14px;white-space:nowrap}
+  #top .brand span{color:var(--dim);font-weight:450}
+  #langBtn,#themeBtn{padding:6px 12px;border-radius:999px;border:1px solid var(--line);
+    background:var(--chip);font-size:12.5px;color:var(--dim)}
+  #langBtn:hover,#themeBtn:hover{background:var(--chip2);color:var(--text)}
+  #tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+  .tab{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;
+    border:1px solid var(--line);background:var(--chip);font-size:12.5px;color:var(--dim)}
+  .tab b{font-size:11px;width:16px;height:16px;border-radius:50%;background:var(--chip2);
+    color:var(--dim2);display:grid;place-items:center;flex:none}
+  .tab.on{background:var(--chip3);color:var(--text);border-color:var(--line-strong)}
+  .tab.on b{background:var(--site);color:#20160c}
+  .tab.done b{background:var(--ok);color:#0b2318}
+  .tab.locked{opacity:.45}
+
+  #stage{grid-area:stage;position:relative;min-height:0;background:
+    radial-gradient(1200px 620px at 45% 30%, var(--stage1) 0%, var(--stage2) 72%)}
+  #scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #noGl{position:absolute;inset:0;display:none;place-items:center;padding:30px;text-align:center;
+    color:var(--dim);font-size:13px;line-height:1.6}
+  #scenehint{position:absolute;left:14px;bottom:12px;font-size:11.5px;color:var(--dim2);
+    background:var(--veil);padding:5px 9px;border-radius:8px;pointer-events:none}
+  #caption{position:absolute;left:14px;top:12px;max-width:min(400px,50%);
+    background:var(--veil2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  #caption h3{font-size:12.5px;margin-bottom:3px}
+  #caption p{font-size:12px;color:var(--dim);line-height:1.5}
+
+  #side{grid-area:side;border-left:1px solid var(--line);background:var(--panel);
+    display:flex;flex-direction:column;min-height:0}
+  #sidehead{padding:13px 16px 11px;border-bottom:1px solid var(--line)}
+  #sidehead .crumb{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim2);
+    font-weight:650;margin-bottom:4px}
+  #sidehead h2{font-size:16px;font-weight:650}
+  #sidehead p{font-size:12.5px;color:var(--dim);line-height:1.55;margin-top:5px}
+  #sidebody{padding:14px 16px 20px;overflow-y:auto;flex:1;min-height:0}
+  #sidebody>*+*{margin-top:12px}
+
+  .nowdo{border:1px solid rgba(255,140,66,.45);background:rgba(255,140,66,.09);
+    border-radius:12px;padding:11px 13px}
+  .nowdo .k{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;
+    color:var(--site-ink);margin-bottom:5px}
+  .nowdo p{font-size:13.5px;line-height:1.5}
+  .nowdo .w{font-size:12px;color:var(--dim);margin-top:6px;line-height:1.5}
+  .nowdo.done{border-color:rgba(61,220,151,.45);background:rgba(61,220,151,.08)}
+  .nowdo.done .k{color:var(--ok-ink)}
+
+  .box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+  .box h3{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);
+    margin-bottom:9px;font-weight:650}
+  .enz{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:8px 9px;
+    border-radius:9px;border:1px solid transparent;background:transparent}
+  .enz+.enz{margin-top:3px}
+  .enz:hover{background:var(--chip2)}
+  .enz .sw{width:11px;height:11px;border-radius:3px;background:currentColor;flex:none}
+  .enz .nm{color:var(--text);font-weight:600;font-size:13px}
+  .enz .st{margin-left:auto;font:12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)}
+  .enz .ct{font-size:11.5px;color:var(--dim);min-width:60px;text-align:right}
+  .enz .ct.good{color:var(--ok)} .enz .ct.part{color:var(--warn)}
+  .enz.sel{background:currentColor;border-color:currentColor}
+  .enz.sel .sw{background:#0b0f17}
+  .enz.sel .nm,.enz.sel .st,.enz.sel .ct{color:#0b0f17}
+  .enz.sel .ct{font-weight:650}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    padding:9px 13px;border-radius:10px;border:1px solid var(--line);background:var(--chip2);
+    font-size:13px;font-weight:550}
+  .btn:hover{background:var(--chip3)}
+  .btn.pri{background:var(--site);border-color:transparent;color:#20160c}
+  .btn.pri:hover{filter:brightness(1.07)}
+  .btn.ghost{background:transparent}
+  .btn[disabled]{opacity:.4;cursor:not-allowed}
+  .btn.wide{width:100%}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+
+  .msg{font-size:12.5px;line-height:1.55;border-radius:10px;padding:9px 11px;
+    border:1px solid var(--line);background:var(--panel3);color:var(--dim)}
+  .msg.good{border-color:rgba(61,220,151,.4);background:rgba(61,220,151,.1);color:var(--ok-ink)}
+  .msg.bad{border-color:rgba(239,71,111,.4);background:rgba(239,71,111,.1);color:var(--bad-ink)}
+  .msg.warn{border-color:rgba(255,209,102,.5);background:rgba(255,209,102,.14);color:var(--warn-ink)}
+  .msg b{color:var(--text)}
+
+  .rule{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.5;padding:5px 0}
+  .rule i{width:16px;height:16px;border-radius:50%;flex:none;display:grid;place-items:center;
+    font-size:11px;font-weight:700;margin-top:1px;font-style:normal}
+  .rule i.y{background:rgba(61,220,151,.2);color:var(--ok-ink)}
+  .rule i.n{background:rgba(239,71,111,.2);color:var(--bad-ink)}
+  .rule i.d{background:var(--chip2);color:var(--dim)}
+  .rule span{color:var(--dim)} .rule b{color:var(--text);font-weight:550}
+
+  .opt{display:flex;gap:9px;align-items:flex-start;padding:9px 10px;border-radius:9px;
+    border:1px solid var(--line);background:var(--field);font-size:12.5px;line-height:1.45;
+    cursor:pointer;margin-bottom:6px;width:100%;text-align:left}
+  .opt:hover{border-color:var(--line-strong)}
+  .opt.right{border-color:rgba(61,220,151,.55);background:rgba(61,220,151,.1)}
+  .opt.wrong{border-color:rgba(239,71,111,.55);background:rgba(239,71,111,.1)}
+  .opt .mark{width:17px;height:17px;border-radius:50%;border:1.5px solid var(--line-strong);flex:none;
+    display:grid;place-items:center;font-size:11px;font-weight:700;margin-top:1px}
+  .opt.right .mark{border-color:var(--ok);color:var(--ok)}
+  .opt.wrong .mark{border-color:var(--bad);color:var(--bad)}
+  textarea{width:100%;min-height:74px;resize:vertical;border-radius:10px;padding:9px 10px;
+    background:var(--field);border:1px solid var(--line);color:var(--text);font:inherit;font-size:12.5px}
+  textarea:focus{outline:none;border-color:var(--line-strong)}
+
+  table.find{width:100%;border-collapse:collapse;font-size:12px}
+  table.find th{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim2);
+    font-weight:650;text-align:right;padding:4px 5px}
+  table.find th:first-child{text-align:left}
+  table.find td{padding:5px;border-top:1px solid var(--line);text-align:right;color:var(--dim)}
+  table.find td:first-child{text-align:left;font-weight:600}
+  table.find td.flag{color:var(--bad)}
+
+  /* sequence strips */
+  #seq{grid-area:seq;border-top:1px solid var(--line);background:var(--panel-top);
+    display:flex;flex-direction:column;max-height:48vh}
+  #seq.hide{display:none}
+  #seqbar{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line)}
+  #seqbar .mt{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);font-weight:650}
+  .segs{display:flex;gap:4px}
+  .seg{padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--chip);
+    font-size:12px;color:var(--dim)}
+  .seg.on{color:var(--text);border-color:var(--line-strong);background:var(--chip3)}
+  #seqlegend{margin-left:auto;display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--dim)}
+  #seqlegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;
+    vertical-align:-1px;font-style:normal}
+  #hunt{display:flex;align-items:center;gap:10px;padding:9px 14px;flex-wrap:wrap}
+  #hunt .chip{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:999px;
+    font-size:13px;font-weight:650;color:#0b0f17}
+  #hunt .chip code{font:600 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em}
+  #hunt .say{font-size:12.5px;color:var(--dim)}
+  #selerr{font-size:12.5px;color:var(--warn-ink);flex-basis:100%}
+  #selerr:empty{display:none}
+  #seqscroll{overflow:auto;padding:4px 14px 14px;flex:1;min-height:0}
+  .srow{display:flex;align-items:center;gap:10px;line-height:1}
+  .srow+.srow{margin-top:3px}
+  .pos{width:46px;text-align:right;font:11px/1 ui-monospace,Menlo,monospace;color:var(--dim2);
+    flex:none;user-select:none}
+  .bases{display:flex;font:13px/1 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .b{width:12.5px;height:21px;display:grid;place-items:center;user-select:none;cursor:pointer;
+    position:relative;border-radius:2px}
+  .b.ori{background:var(--t-ori)} .b.amp{background:var(--t-amp)}
+  .b.backbone{background:var(--t-backbone)} .b.flank{background:var(--t-flank)}
+  .b.promoter{background:var(--t-promoter)} .b.gene{background:var(--t-gene)}
+  .b.selx{outline:1.5px solid var(--sel);outline-offset:-1.5px;z-index:2}
+  .b.mk{color:#0b0f17;font-weight:700}
+  .b.mk.err{box-shadow:inset 0 0 0 1.5px var(--bad)}
+  .b.hint{animation:pulse 1.1s ease-in-out 6}
+  .b.kb{outline:2px solid var(--site);outline-offset:-2px;z-index:3}
+  #seqscroll:focus{outline:none}
+  #seqscroll:focus-visible{box-shadow:inset 0 0 0 2px var(--line-strong)}
+  #hunt .kbh{font-size:11.5px;color:var(--dim2);flex-basis:100%}
+  @keyframes pulse{0%,100%{box-shadow:inset 0 0 0 0 var(--sel)}50%{box-shadow:inset 0 0 0 2px var(--sel)}}
+
+  /* zoomed cut view */
+  #zoom{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    background:var(--veil3);border:1px solid var(--line);border-radius:16px;
+    padding:18px 20px 16px;display:none;max-width:min(680px,92%)}
+  #zoom.on{display:block}
+  #zoom .zt{font-size:12.5px;color:var(--dim);margin-bottom:12px;padding-right:22px}
+  #zoom .zt b{color:var(--text)}
+  .duplex{display:flex;justify-content:center;align-items:center;
+    font:15px/1 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .piece{display:flex;flex-direction:column;gap:4px;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+  .piece .strand{display:flex;gap:2px}
+  .piece.left.cut{transform:translateX(-18px)}
+  .piece.right.cut{transform:translateX(18px)}
+  .nt{width:22px;height:26px;display:grid;place-items:center;border-radius:4px;
+    background:var(--nt-bg);color:var(--nt-fg)}
+  .nt.site{background:var(--nt-site-bg);color:var(--nt-site-fg)}
+  .nt.pad{opacity:.45}
+  .nt.ov{background:var(--ov-bg);color:var(--site-ink);outline:1.5px dashed var(--site);
+    outline-offset:-1.5px;opacity:1}
+  .nt.gap{background:transparent;outline:none}
+  #zoom .ends{margin-top:13px;display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .pill{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);
+    background:var(--chip);color:var(--dim)}
+  .pill.sticky{border-color:rgba(255,140,66,.6);color:var(--site-ink);background:rgba(255,140,66,.14)}
+  .pill.blunt{border-color:rgba(199,125,255,.6);color:var(--blunt-ink);background:rgba(199,125,255,.14)}
+  #zoom .zclose{position:absolute;right:11px;top:9px;background:none;border:none;color:var(--dim);
+    font-size:19px;line-height:1;padding:3px 7px;border-radius:8px}
+  #zoom .zclose:hover{background:var(--chip2);color:var(--text)}
+  #zoom .zexp{margin-top:12px;font-size:12.5px;line-height:1.55;color:var(--dim)}
+  #zoom .zexp b{color:var(--text)}
+
+  .kv{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0}
+  .kv span{color:var(--dim)} .kv b{font-weight:600;text-align:right}
+  .tiny{font-size:11.5px;color:var(--dim2);line-height:1.5}
+  .mono{font:12.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .lede{font-size:13px;line-height:1.6;color:var(--dim)}
+  .lede b{color:var(--text);font-weight:600}
+  .lede+.lede{margin-top:9px}
+  .numlist{counter-reset:s;display:flex;flex-direction:column;gap:7px}
+  .numlist div{display:flex;gap:9px;font-size:12.5px;line-height:1.5;color:var(--dim)}
+  .numlist div b{color:var(--text);font-weight:600}
+  .numlist i{counter-increment:s;width:18px;height:18px;border-radius:50%;background:var(--chip2);
+    color:var(--dim);display:grid;place-items:center;font-size:11px;font-style:normal;
+    font-weight:700;flex:none;margin-top:1px}
+  .numlist i::before{content:counter(s)}
+
+  /* complement strand, pre-shaded plasmid sites, cut patterns */
+  .srow.crow{margin-top:0}
+  .srow.crow + .srow{margin-top:9px}
+  .c{width:12.5px;height:18px;display:grid;place-items:center;user-select:none;border-radius:2px;
+    color:var(--dim);font-size:12px}
+  .c.ori{background:var(--t-ori)} .c.amp{background:var(--t-amp)}
+  .c.backbone{background:var(--t-backbone)} .c.flank{background:var(--t-flank)}
+  .c.promoter{background:var(--t-promoter)} .c.gene{background:var(--t-gene)}
+  .b.pre,.c.pre{background:var(--pre-bg);box-shadow:inset 0 -2px 0 var(--pre-line)}
+  .c.mk{color:#0b0f17;opacity:.6}
+  .cutpat{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;color:var(--text);
+    background:var(--field);border:1px solid var(--line);border-radius:8px;padding:6px 9px;margin-top:4px;
+    overflow-x:auto}
+  .cutrow{display:flex;align-items:center;gap:10px}
+  .cutrow+.cutrow{margin-top:6px}
+  .cutrow .nm{width:62px;flex:none;font-weight:600;font-size:12.5px}
+  .nt.lbl{background:transparent;color:var(--dim);font-size:12px}
+
+  @media (max-width:1040px){
+    #app{grid-template-columns:1fr;grid-template-rows:auto 38vh auto auto;
+      grid-template-areas:"top" "stage" "side" "seq"}
+    html,body{overflow:auto}
+    #side{border-left:none;border-top:1px solid var(--line)}
+    #sidebody{overflow:visible}
+    #seq{max-height:none}
+    #tabs{width:100%;justify-content:flex-start}
+    #caption{max-width:70%}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand" id="brand">Build a recombinant plasmid <span>&middot; restriction enzymes</span></div>
+    <button id="langBtn" type="button">Español</button>
+    <button id="themeBtn" type="button">Light</button>
+    <nav id="tabs"></nav>
+  </header>
+
+  <section id="stage">
+    <canvas id="scene"></canvas>
+    <div id="noGl">This device can't show the 3D view. Everything else in the activity still works,
+      and the sequences below are the part you need.</div>
+    <div id="caption"><h3></h3><p></p></div>
+    <div id="scenehint">Drag to turn &middot; scroll to zoom &middot; right-drag to pan</div>
+    <div id="zoom">
+      <button class="zclose">&times;</button>
+      <div class="zt"></div>
+      <div class="duplex"></div>
+      <div class="ends"></div>
+      <div class="zexp"></div>
+    </div>
+  </section>
+
+  <aside id="side">
+    <div id="sidehead"><div class="crumb"></div><h2></h2><p></p></div>
+    <div id="sidebody"></div>
+  </aside>
+
+  <section id="seq" class="hide">
+    <div id="seqbar">
+      <div class="mt">Sequence</div>
+      <div class="segs" id="molsegs"></div>
+      <div id="seqlegend"></div>
+    </div>
+    <div id="hunt"></div>
+    <div id="seqscroll"></div>
+  </section>
+</div>
+
+<script>
+/* ====================== strings, English and Spanish ====================== */
+/* Written for this activity. The Spanish is neutral Latin American, using the
+   terms a student meets in a textbook there. */
+const STR = {
+en: {
+  code:'en', other:'Español', otherTitle:'Cambiar al español',
+  brand:'Build a recombinant plasmid', brandSub:'restriction enzymes',
+  themeToLight:'Light', themeToDark:'Dark',
+  toLightTitle:'Switch to the light theme', toDarkTitle:'Switch to the dark theme',
+  close:'Close',
+  noGl:"This device can't show the 3D view. Everything else in the activity still works, including the sequences and the cutting.",
+  sceneHint:'Drag to turn · scroll to zoom · right-drag to pan',
+
+  mol:{plasmid:'plasmid', viral:'viral DNA'},
+  region:{ori:'origin of replication', amp:'resistance gene', backbone:'backbone',
+          flank:'flanking DNA', promoter:'promoter', gene:'surface antigen gene'},
+  endWord:{sticky:'sticky', blunt:'blunt'},
+
+  before:'Before you start',
+  stepOf:(n,t) => `Step ${n} of ${t}`,
+  doNow:'Do this now', stepDone:'Step finished',
+
+  stages:[
+    {label:'Start',  title:'What you are about to build',
+     lede:'Read this once. It takes a minute, and the rest of the activity makes sense afterwards.'},
+    {label:'Find',   title:'Find the cut sites',
+     lede:'One enzyme at a time. On the plasmid the sites are shaded and you say which enzyme cuts each one. On the viral DNA you find the sites yourself.'},
+    {label:'Cut',    title:'Cut, and look at the ends',
+     lede:'Cut with each enzyme and watch what it leaves behind. The ends decide what can join what.'},
+    {label:'Check',  title:'Show that it makes sense',
+     lede:'Five questions, one at a time. Each one has to be right before the next appears.'},
+    {label:'Choose', title:'Choose your enzyme and defend it',
+     lede:'One enzyme meets every guideline. Pick it, say why and submit: then your choice is checked rule by rule.'},
+    {label:'Build',  title:'Cut, fit and seal',
+     lede:'Three actions, in order. Watch what happens to the ring each time.'},
+  ],
+  need:{2:'Mark every site in both molecules first.',
+        3:'Cut with all five enzymes first, so you have seen every kind of end.',
+        4:'Answer all five questions correctly first.',
+        5:'Choose an enzyme, defend it and pass every rule first.'},
+
+  capIntro:['The two molecules','The ring on the left is the bacterial plasmid. The straight piece on the right is viral DNA. Drag to turn them round.'],
+  capScan:['Marking','Every site you get right lights up on the molecule here, in that enzyme’s colour.'],
+  capEnds:['Cutting','The molecule shows what the cut does to it. The close-up shows the ends base by base.'],
+  capCheck:['Questions','Nothing is cut while you answer. Step 2 is still there if you want another look at an end.'],
+  capPick:['The job','Open the ring once, cut the promoter and gene out of the viral DNA with little to spare, and leave sticky ends that match.'],
+  capBuild:['Building','Each action changes what you see: the ring opens, the piece comes out, the ring closes again.'],
+
+  whyH:'Why anyone would do this',
+  why1:'One way to make a vaccine is to get cells to make <b>a single protein from the surface of a virus</b>. The <b>hepatitis B</b> vaccine is made this way: the cells make the virus’s <b>envelope (surface) protein</b>. The protein alone cannot infect anyone, but the immune system learns its shape, so it is ready if the real virus turns up.',
+  why2:'To do that you have to put the gene for that protein into the bacteria. The carrier is a <b>plasmid</b>: a small ring of DNA that bacteria copy and read.',
+  screenH:'What is on screen',
+  screenOri:'<b>Origin of replication</b>, on the plasmid. Without it the ring is never copied.',
+  screenAmp:'<b>Antibiotic resistance gene</b>, on the plasmid. It is how you find the bacteria that took your ring.',
+  screenProm:'<b>Promoter</b>, on the viral DNA. It is the switch that tells the cell to read what follows it.',
+  screenGene:'<b>Surface antigen gene</b>, on the viral DNA. It codes for the hepatitis B envelope (surface) protein. This is the piece you want.',
+  toolH:'Your tool',
+  toolP:'A <b>restriction enzyme</b> cuts DNA, but only where it finds its own short sequence, the same few letters every time. You have five to choose from. They cut in different places and leave different kinds of end, and <b>only one of them can do this job.</b>',
+  stepsH:'The five steps',
+  stepsList:[['Find','Name the enzyme for each shaded site on the plasmid, then find every site in the viral DNA.'],
+             ['Cut','Cut with each enzyme and look at the ends it leaves, base by base.'],
+             ['Check','Five questions. They have to be right before you choose.'],
+             ['Choose','Pick the one enzyme that fits, and say why.'],
+             ['Build','Cut, fit the gene into the opened ring and seal it.']],
+  startBtn:'Start step 1: find the cut sites',
+  clearAll:'Clear my work and start over',
+  clearArm:'Press again to clear everything',
+
+  scanTask:(mol,enz,site) => `Hunt through the <b>${mol}</b> for <b>${enz}</b>, whose site reads <b class="mono">${site}</b>. <b>Click the first letter</b> of each one you find, down in the sequence. When you think you have them all, press Check.`,
+  scanWhy:'A click marks the whole site from that letter on. Click a marked site again to take it off.',
+  scanAllDone:'Both molecules are fully mapped. Go on to cutting.',
+  enzCounts:(mol) => `Enzymes &middot; counts for the ${mol}`,
+  allFound:'all found',
+  nOfM:(n,m) => `${n} of ${m}`,
+  nMarked:(n) => `${n} marked`,
+  enzInMol:(enz,mol) => `${enz} in the ${mol}`,
+  checkBtn:'Check my marks', noneBtn:'There are none here', hintBtn:'Show me one',
+  clearHere:(enz) => `Clear my ${enz} marks here`,
+  backGuided:'Take me back to the guided order',
+  nowMarking:(enz,site) => `Now marking ${enz}, site ${site}.`,
+  allMarked:(n) => `All ${n} marked. Moving on.`,
+  someLeft:(r,m) => `${r} right, ${m} still to find.`,
+  noneRight:(enz,mol) => `Right, ${enz} has no site in the ${mol}.`,
+  noneWrong:(enz,mol) => `There is at least one ${enz} site in the ${mol}. Keep looking.`,
+  lcNone:(where) => `Right, there is no ${where}.`,
+  lcAll:(enz,mol) => `Every ${enz} site in the ${mol} is marked.`,
+  lcNext:(enz,mol) => ` Now looking for <b>${enz}</b> in the <b>${mol}</b>.`,
+  lcNoneBad:(where) => `There is at least one ${where}. Keep looking.`,
+  lcRight:(where,r) => `${where}: ${r} right`,
+  lcMissed:(m) => `, ${m} still to find`,
+  lcWrong:(w) => `, and ${w} mark${w > 1 ? 's are' : ' is'} not a site (outlined in red)`,
+  bothH:'Across both molecules',
+  hintsUsed:(n) => `Hints used: ${n}.`,
+  toStep2:'Go to step 2: cutting',
+  noSiteHere:(enz) => `${enz} has no site here. Say so with the button.`,
+  nothingLeft:'Nothing left to find here.',
+  hintAt:(enz,p) => `One ${enz} site starts at base ${p}.`,
+  molTab:(mol,n) => `${mol}, ${n} bases`,
+  huntSay:(site) => `Click the first letter of a <b>${site}</b> you have found. Click a mark again to remove it.`,
+  errLen:(len,enz,n,site) => `That is ${len} letters. ${enz} reads ${n}: ${site}. Click the first letter of the site instead.`,
+  errEdge:(n) => `A ${n}-letter site cannot start that close to the end.`,
+
+  scanTaskP:(enz,site) => `On the <b>plasmid</b> every restriction site is already shaded. Find the shaded sites that <b>${enz}</b> cuts (its site reads <b class="mono">${site}</b>) and <b>click each one</b> to colour it. When you think you have them all, press Check.`,
+  scanWhyP:'Click a coloured site again to take it off. A site marked with the wrong enzyme is rejected when you check.',
+  huntSayP:(site) => `Shaded bases are restriction sites. Click each shaded site that reads <b>${site}</b>.`,
+  errShade:'On the plasmid, click one of the shaded sites.',
+  kbHint:'Keyboard: Tab into the sequence, move with the arrow keys, press Enter to mark or unmark.',
+  seqLabel:'Sequence. Arrow keys move, Enter marks.',
+  preLegend:'restriction site',
+  cutPatH:'Where it cuts, both strands',
+  cutTableH:'Cut table: all five enzymes',
+  defendTeacher:'Show this to your teacher and defend your choice with evidence from your DNA sequences.',
+  compareMate:'Step 17: compare your plasmid with a classmate’s. If their insert went in the other way round, discuss the difference. Both versions seal, and both keep the promoter in front of the gene.',
+
+  cutNote:{
+    BamHI:'Watch where the two strands are cut. They are not cut in the same place.',
+    EcoRI:'Another staggered cut. Compare the overhang letters with BamHI’s.',
+    HindIII:'The same kind of end again. By now you can predict what a staggered cut leaves.',
+    PstI:'This one leans the other way: the overhang is on the other strand.',
+    HaeIII:'Now a straight cut. Look at what is missing from the ends.'},
+  cutTask:(enz) => `Press <b>Cut with ${enz}</b> and look at the close-up that opens.`,
+  cutAllDone:'You have seen the ends all five enzymes leave. Go on to the questions.',
+  enzymesH:'Enzymes', notCut:'not cut',
+  kvSite:'Recognition sequence', kvPlas:'Cuts in the plasmid',
+  kvViral:'Cuts in the viral DNA', kvEnds:'Ends it leaves',
+  bluntNo:'blunt, no overhang',
+  ovDesc:(len,dir,seq) => `${len}-base ${dir} overhang, ${seq}`,
+  cutAndSee:'cut it and see',
+  cutWith:(enz) => `Cut with ${enz}`,
+  stillTry:(list) => `Still to try: <b>${list}</b>.`,
+  sawH:'What you saw',
+  sawBlunt:'blunt', sawSticky:(dir,seq) => `${dir} sticky, ${seq}`,
+  toStep3:'Go to step 3: the questions',
+  zt:(enz,mol,at) => `<b>${enz}</b> cutting the ${mol}${at ? `, at base ${at}` : ''}. Top strand runs 5′ to 3′, left to right.`,
+  pillBlunt:'Blunt ends: both strands cut in the same place',
+  pillSticky:(len,dir,seq) => `Sticky ends: ${len}-base ${dir} overhang, ${seq}`,
+  pillCounts:(pc,vc) => `${pc} cut${pc === 1 ? '' : 's'} in the plasmid, ${vc} in the viral DNA`,
+  zexpBlunt:'Nothing hangs over, so these ends carry no sequence to match. Any blunt end can join any other blunt end, so the joining is not specific. That is the trouble with blunt ends for this job.',
+  zexpSticky:(len) => `The two strands are cut ${len} bases apart, so each piece ends in ${len} unpaired bases (dashed). Those bases pair only with a matching overhang, which normally means a cut by the same enzyme. That makes the joining specific: the ends of the gene piece find the ends of the opened plasmid.`,
+
+  quiz:[
+    {q:'HindIII left four unpaired bases, AGCT, hanging off the end of each piece. What is an end like that called?',
+     opts:['A blunt end','A sticky end','A promoter','A codon'],
+     why:'Unpaired bases hanging off the end make it a sticky end. They are sticky because they can pair with a matching overhang.'},
+    {q:'HaeIII cuts straight across both strands and leaves no overhang. What does that cost you?',
+     opts:['Nothing, blunt ends are easier',
+           'The plasmid cannot be cut at all',
+           'There are no unpaired bases to match, so any blunt end can join any other: the joining is not specific',
+           'The gene can only be read backwards'],
+     why:'Blunt ends carry no overhang, so nothing makes the right pieces find each other. Any blunt DNA can join any other blunt DNA.'},
+    {q:'PstI leaves overhangs too, but on the other strand: a four-base 3′ overhang, TGCA. Will a PstI-cut gene seal into a HindIII-cut plasmid?',
+     opts:['Yes, any sticky end fits any other sticky end',
+           'No, the overhangs are different sequences, so they do not pair',
+           'Yes, as long as the gene is flipped',
+           'Only if you use HaeIII as well'],
+     why:'A sticky end only pairs with a matching overhang. Cutting both molecules with the same enzyme gives matching overhangs, and that is what makes the joining specific.'},
+    {q:'Your enzyme cuts the plasmid once, but the cut falls inside the antibiotic resistance gene. What goes wrong later?',
+     opts:['The plasmid gets too big for the cell',
+           'The viral gene is read backwards',
+           'You lose the way of telling which bacteria took the plasmid, because the survivors can no longer be picked out with the antibiotic',
+           'Nothing, that gene is not needed'],
+     why:'The resistance gene is how you select the bacteria that took your plasmid. Cut it and you cannot tell the engineered cells from the rest.'},
+    {q:'Why must the enzyme not digest the plasmid into many pieces?',
+     opts:['One cut is all an enzyme can make',
+           'Many cuts break the ring into several pieces, so the ring you seal may no longer carry the origin and the resistance gene',
+           'Two cuts would make the plasmid grow',
+           'The number of cuts makes no difference'],
+     why:'One cut opens the ring and keeps it whole. Several cuts chop it up, and the parts you need can be lost.'},
+  ],
+  qAllDone:'All five answered. Go on and choose your enzyme.',
+  yourAnswers:'Your answers',
+  toStep4:'Go to step 4: choose the enzyme',
+  againBtn:'Answer them again',
+  qTask:(i,n) => `Question ${i} of ${n}. Pick the answer you think is right.`,
+  qWhy:'A wrong answer is explained, and you can try again.',
+  notThat:(why) => `Not that one. ${why}`,
+  nextQ:'Next question', finishQ:'Finish the questions',
+  qScore:(d,n) => `${d} of ${n} answered correctly.`,
+
+  pickTask:'Read what the enzyme has to do, look at your own findings, then pick one and say why.',
+  pickWhy:'Nothing is marked right or wrong until you submit. Then your choice is checked against both molecules, rule by rule.',
+  jobH:'Guidelines for choosing the enzyme',
+  job:[ 'It opens the plasmid ring and cuts a piece out of the viral DNA.',
+        'It does not digest the plasmid into many pieces.',
+        'It leaves <b>sticky ends</b> on both the plasmid and the viral DNA.',
+        (n) => `It removes no more than <b>${n} base pairs</b> from either <b>end</b> of the viral DNA, because important promoters sit at the beginning of the sequence. Measure from the ends of the viral DNA, not from the gene.`,
+        'It does not interrupt the <b>antibiotic resistance gene</b> or the <b>origin of replication</b>.'],
+  foundH:'What you found',
+  th:['Enzyme','Plasmid cuts','Viral cuts','Ends'],
+  tdBlunt:'blunt', tdSticky:(dir) => `${dir} sticky`,
+  foundFoot:'These are the sites you found in step 1. Where each cut falls, and how much it trims from the ends of the viral DNA, you read from the sequence itself.',
+  myEnz:'My enzyme', whyOne:'Why that one',
+  whyPlaceholder:'What did you check on each molecule, and what ends does it leave?',
+  submitBtn:'Submit my choice',
+  pickFirst:'Pick an enzyme first.',
+  writeFirst:'Write a sentence or two on why, then submit.',
+  passesAll:(enz) => `${enz} passes every rule.`,
+  failsN:(enz,n) => `${enz} fails ${n} of them. Read which, and try another.`,
+  againstRules:(enz) => `${enz} against the rules`,
+  toStep5:'Go to step 5: build it',
+
+  rule:{
+    openOk:(n) => `Opens the plasmid ring and cuts the viral DNA in ${n} places, so a piece comes out.`,
+    openNoPlasmid:"Doesn't cut the plasmid, so the ring never opens.",
+    openNoViral:"Doesn't cut the viral DNA, so nothing comes out of it.",
+    openOnce:'Cuts the viral DNA only once. That splits it in two, but no piece is cut out.',
+    piecesOk:'Cuts the plasmid in one place, so the ring is not digested into pieces.',
+    piecesBad:(n) => `Cuts the plasmid ${n} times, digesting the ring into ${n} pieces.`,
+    stickyOk:(len,dir,seq) => `Leaves ${len}-base ${dir} sticky ends (${seq}) on both the plasmid and the viral DNA.`,
+    stickyBad:'Leaves blunt ends, with no overhang to pair. Any blunt end can join any other, so the joining is not specific.',
+    trimNA:'Cannot be judged: it does not cut a piece out of the viral DNA.',
+    trimOk:(l,r,n) => `Removes ${l} bases from the left end and ${r} from the right end of the viral DNA, both within ${n}.`,
+    trimBad:(l,r,n) => `Removes ${l} bases from the left end and ${r} from the right end of the viral DNA. The limit is ${n} from each end.`,
+    trimInner:(where,p) => ` It also cuts inside the ${where}, after base ${p}.`,
+    protectOk:'Leaves the antibiotic resistance gene and the origin of replication whole.',
+    oriBad:'Cuts inside the origin of replication, so the plasmid can no longer be copied.',
+    ampBad:'Cuts inside the antibiotic resistance gene, so you lose your way of telling which bacteria took the plasmid.'},
+
+  bTask1:(enz) => `Press <b>1. Cut both molecules</b> with ${enz}.`,
+  bTask2:'Now fit the piece into the opened ring. You can put it in as it is, or turn it round first. Either way works.',
+  bTask3:'Press <b>3. Seal the ring</b> to let ligase join the ends.',
+  bTask4:'Read what you built. Compare it with a classmate who fitted the piece the other way round, and discuss the difference.',
+  bWhy1:(enz) => `${enz} cuts the plasmid once and cuts the piece out of the viral DNA.`,
+  bWhy2:'Both ends of the piece were cut by the same enzyme, so it fits either way round.',
+  bWhy3:'Ligase seals the joins once the overhangs are paired.',
+  withEnz:(enz) => `With ${enz}`,
+  b1:'1. Cut both molecules', b2a:'2. Fit it as it is', b2b:'2. Turn it round, then fit', b3:'3. Seal the ring',
+  cutNoteMsg:(at,len) => `Plasmid open at base ${at}. Piece cut free: ${len} bases.`,
+  fwdMsg:(seq,c) => `The overhangs pair: <b class="mono">${seq}</b> on the piece against <b class="mono">${c}</b> on the plasmid. The promoter sits ahead of the gene, so the gene can be read.`,
+  revMsg:(enz) => `The overhangs pair this way too: both ends were cut by ${enz}, so either end of the piece matches either end of the opened ring, and it seals. The promoter travels with the gene, so it still sits in front of the gene. Only the direction of the insert within the ring is different.`,
+  builtOk:'Your recombinant plasmid', builtRev:'Your recombinant plasmid (insert turned round)',
+  kvPlasmid:'Plasmid', kvPiece:'Piece added', kvLen:'New length', kvJoins:'Joins', kvDir:'Insert',
+  kvPlasmidV:(n,at) => `${n} bases, opened at base ${at}`,
+  kvPieceV:(n) => `${n} bases: promoter and surface antigen gene`,
+  kvLenV:(n) => `${n} bases`,
+  kvJoinsV:(len,dir) => `${len}-base ${dir} overhangs, sealed by ligase`,
+  kvDirFwd:'as cut, promoter ahead of the gene', kvDirRev:'turned round, promoter still ahead of the gene',
+  wrapOk:'That is recombinant DNA: one molecule carrying DNA from two sources. Put into bacteria, the cells that took it survive the antibiotic, read the promoter and make the hepatitis B envelope (surface) protein. That protein, with no virus anywhere near it, is what the hepatitis B vaccine is made of.',
+  
+  buildAgain:'Start this step again',
+
+  lab:{plasmid:'plasmid', viral:'viral DNA', ori:'origin of replication',
+       amp:'resistance gene', gene:'surface antigen gene', promoter:'promoter',
+       open:'open at the cut', freed:'promoter and gene, cut free',
+       turned:'turned round', lined:'lined up with the opening',
+       rec:'recombinant plasmid', sealedRev:'recombinant plasmid, insert turned round'},
+  labCuts:(enz,n) => `${enz}: ${n} cut${n === 1 ? '' : 's'} here`,
+  labCutsN:(n) => `${n} cut${n === 1 ? '' : 's'} here`,
+},
+
+es: {
+  code:'es', other:'English', otherTitle:'Switch to English',
+  brand:'Construye un plásmido recombinante', brandSub:'enzimas de restricción',
+  themeToLight:'Claro', themeToDark:'Oscuro',
+  toLightTitle:'Cambiar al tema claro', toDarkTitle:'Cambiar al tema oscuro',
+  close:'Cerrar',
+  noGl:'Este dispositivo no puede mostrar la vista en 3D. Todo lo demás de la actividad sigue funcionando, incluidas las secuencias y los cortes.',
+  sceneHint:'Arrastra para girar · usa la rueda para acercar · arrastra con el botón derecho para desplazar',
+
+  mol:{plasmid:'plásmido', viral:'ADN viral'},
+  region:{ori:'origen de replicación', amp:'gen de resistencia', backbone:'esqueleto',
+          flank:'ADN flanqueante', promoter:'promotor', gene:'gen del antígeno de superficie'},
+  endWord:{sticky:'cohesivos', blunt:'romos'},
+
+  before:'Antes de empezar',
+  stepOf:(n,t) => `Paso ${n} de ${t}`,
+  doNow:'Haz esto ahora', stepDone:'Paso terminado',
+
+  stages:[
+    {label:'Inicio',  title:'Lo que vas a construir',
+     lede:'Léelo una vez. Toma un minuto y después el resto de la actividad se entiende.'},
+    {label:'Busca',   title:'Encuentra los sitios de corte',
+     lede:'Una enzima a la vez. En el plásmido los sitios ya están sombreados y tú dices qué enzima corta cada uno. En el ADN viral encuentras los sitios tú mismo.'},
+    {label:'Corta',   title:'Corta y observa los extremos',
+     lede:'Corta con cada enzima y observa lo que deja. Los extremos deciden qué se puede unir con qué.'},
+    {label:'Comprueba', title:'Demuestra que lo entendiste',
+     lede:'Cinco preguntas, una a la vez. Cada una tiene que estar bien antes de que aparezca la siguiente.'},
+    {label:'Elige',   title:'Elige tu enzima y defiéndela',
+     lede:'Una sola enzima cumple todas las pautas. Elígela, explica por qué y envía: entonces tu elección se revisa regla por regla.'},
+    {label:'Construye', title:'Corta, encaja y sella',
+     lede:'Tres acciones, en orden. Observa lo que le pasa al anillo en cada una.'},
+  ],
+  need:{2:'Primero marca todos los sitios en las dos moléculas.',
+        3:'Primero corta con las cinco enzimas, para que hayas visto todos los tipos de extremo.',
+        4:'Primero responde bien las cinco preguntas.',
+        5:'Primero elige una enzima, defiéndela y cumple todas las reglas.'},
+
+  capIntro:['Las dos moléculas','El anillo de la izquierda es el plásmido bacteriano. La pieza recta de la derecha es ADN viral. Arrastra para girarlos.'],
+  capScan:['Marcado','Cada sitio que aciertes se enciende en la molécula, en el color de esa enzima.'],
+  capEnds:['Corte','La molécula muestra lo que el corte le hace. El acercamiento muestra los extremos base por base.'],
+  capCheck:['Preguntas','No se corta nada mientras respondes. El paso 2 sigue ahí si quieres volver a mirar un extremo.'],
+  capPick:['El trabajo','Abre el anillo una sola vez, saca el promotor y el gen del ADN viral sin que sobre mucho, y deja extremos cohesivos que coincidan.'],
+  capBuild:['Construcción','Cada acción cambia lo que ves: el anillo se abre, la pieza sale, el anillo se cierra otra vez.'],
+
+  whyH:'Por qué alguien haría esto',
+  why1:'Una manera de fabricar una vacuna es lograr que unas células produzcan <b>una sola proteína de la superficie de un virus</b>. La vacuna contra la <b>hepatitis B</b> se fabrica así: las células producen la <b>proteína de la envoltura (de superficie)</b> del virus. La proteína sola no puede infectar a nadie, pero el sistema inmunitario aprende su forma y queda listo por si aparece el virus real.',
+  why2:'Para eso hay que meter el gen de esa proteína dentro de las bacterias. El transporte es un <b>plásmido</b>: un pequeño anillo de ADN que las bacterias copian y leen.',
+  screenH:'Qué hay en la pantalla',
+  screenOri:'<b>Origen de replicación</b>, en el plásmido. Sin él, el anillo nunca se copia.',
+  screenAmp:'<b>Gen de resistencia a antibióticos</b>, en el plásmido. Es como encuentras las bacterias que se quedaron con tu anillo.',
+  screenProm:'<b>Promotor</b>, en el ADN viral. Es el interruptor que le dice a la célula que lea lo que viene después.',
+  screenGene:'<b>Gen del antígeno de superficie</b>, en el ADN viral. Codifica la proteína de la envoltura (de superficie) del virus de la hepatitis B. Esta es la pieza que quieres.',
+  toolH:'Tu herramienta',
+  toolP:'Una <b>enzima de restricción</b> corta el ADN, pero solo donde encuentra su propia secuencia corta, las mismas pocas letras cada vez. Tienes cinco para elegir. Cortan en lugares distintos y dejan tipos de extremo distintos, y <b>solo una puede hacer este trabajo.</b>',
+  stepsH:'Los cinco pasos',
+  stepsList:[['Busca','Di qué enzima corta cada sitio sombreado del plásmido y luego encuentra todos los sitios en el ADN viral.'],
+             ['Corta','Corta con cada enzima y mira los extremos que deja, base por base.'],
+             ['Comprueba','Cinco preguntas. Hay que acertarlas antes de elegir.'],
+             ['Elige','Elige la única enzima que sirve y explica por qué.'],
+             ['Construye','Corta, encaja el gen en el anillo abierto y séllalo.']],
+  startBtn:'Empezar el paso 1: buscar los sitios de corte',
+  clearAll:'Borrar mi trabajo y empezar de nuevo',
+  clearArm:'Presiona otra vez para borrar todo',
+
+  scanTask:(mol,enz,site) => `Recorre el <b>${mol}</b> buscando <b>${enz}</b>, cuyo sitio dice <b class="mono">${site}</b>. <b>Haz clic en la primera letra</b> de cada uno que encuentres, abajo en la secuencia. Cuando creas que los tienes todos, presiona Comprobar.`,
+  scanWhy:'Un clic marca el sitio completo desde esa letra. Haz clic de nuevo en un sitio marcado para quitarlo.',
+  scanAllDone:'Las dos moléculas están mapeadas por completo. Sigue al corte.',
+  enzCounts:(mol) => `Enzimas &middot; conteo para el ${mol}`,
+  allFound:'todos',
+  nOfM:(n,m) => `${n} de ${m}`,
+  nMarked:(n) => `${n} marcados`,
+  enzInMol:(enz,mol) => `${enz} en el ${mol}`,
+  checkBtn:'Comprobar mis marcas', noneBtn:'Aquí no hay ninguno', hintBtn:'Muéstrame uno',
+  clearHere:(enz) => `Borrar mis marcas de ${enz} aquí`,
+  backGuided:'Volver al orden guiado',
+  nowMarking:(enz,site) => `Ahora marcas ${enz}, sitio ${site}.`,
+  allMarked:(n) => `Marcaste los ${n}. Seguimos.`,
+  someLeft:(r,m) => `${r} bien, faltan ${m}.`,
+  noneRight:(enz,mol) => `Correcto, ${enz} no tiene ningún sitio en el ${mol}.`,
+  noneWrong:(enz,mol) => `Hay al menos un sitio de ${enz} en el ${mol}. Sigue buscando.`,
+  lcNone:(where) => `Correcto, no hay ningún ${where}.`,
+  lcAll:(enz,mol) => `Están marcados todos los sitios de ${enz} en el ${mol}.`,
+  lcNext:(enz,mol) => ` Ahora busca <b>${enz}</b> en el <b>${mol}</b>.`,
+  lcNoneBad:(where) => `Hay al menos un ${where}. Sigue buscando.`,
+  lcRight:(where,r) => `${where}: ${r} bien`,
+  lcMissed:(m) => `, faltan ${m}`,
+  lcWrong:(w) => `, y ${w} marca${w > 1 ? 's no son un sitio' : ' no es un sitio'} (con borde rojo)`,
+  bothH:'En las dos moléculas',
+  hintsUsed:(n) => `Pistas usadas: ${n}.`,
+  toStep2:'Ir al paso 2: cortar',
+  noSiteHere:(enz) => `${enz} no tiene ningún sitio aquí. Dilo con el botón.`,
+  nothingLeft:'Aquí ya no queda nada por encontrar.',
+  hintAt:(enz,p) => `Un sitio de ${enz} empieza en la base ${p}.`,
+  molTab:(mol,n) => `${mol}, ${n} bases`,
+  huntSay:(site) => `Haz clic en la primera letra de un <b>${site}</b> que hayas encontrado. Haz clic otra vez en una marca para quitarla.`,
+  errLen:(len,enz,n,site) => `Son ${len} letras. ${enz} lee ${n}: ${site}. Mejor haz clic en la primera letra del sitio.`,
+  errEdge:(n) => `Un sitio de ${n} letras no puede empezar tan cerca del final.`,
+
+  scanTaskP:(enz,site) => `En el <b>plásmido</b> todos los sitios de restricción ya están sombreados. Encuentra los sitios sombreados que corta <b>${enz}</b> (su sitio dice <b class="mono">${site}</b>) y <b>haz clic en cada uno</b> para colorearlo. Cuando creas que los tienes todos, presiona Comprobar.`,
+  scanWhyP:'Haz clic otra vez en un sitio coloreado para quitarlo. Un sitio marcado con la enzima equivocada se rechaza al comprobar.',
+  huntSayP:(site) => `Las bases sombreadas son sitios de restricción. Haz clic en cada sitio sombreado que diga <b>${site}</b>.`,
+  errShade:'En el plásmido, haz clic en uno de los sitios sombreados.',
+  kbHint:'Teclado: entra a la secuencia con Tab, muévete con las flechas y presiona Enter para marcar o desmarcar.',
+  seqLabel:'Secuencia. Las flechas mueven, Enter marca.',
+  preLegend:'sitio de restricción',
+  cutPatH:'Dónde corta, en las dos hebras',
+  cutTableH:'Tabla de cortes: las cinco enzimas',
+  defendTeacher:'Muéstrale esto a tu maestro o maestra y defiende tu elección con evidencia de tus secuencias de ADN.',
+  compareMate:'Paso 17: compara tu plásmido con el de un compañero o compañera. Si su inserto quedó en el otro sentido, comenten la diferencia. Las dos versiones sellan, y en las dos el promotor queda delante del gen.',
+
+  cutNote:{
+    BamHI:'Fíjate dónde se corta cada hebra. No se cortan en el mismo lugar.',
+    EcoRI:'Otro corte escalonado. Compara las letras del saliente con las de BamHI.',
+    HindIII:'El mismo tipo de extremo otra vez. A estas alturas ya puedes predecir lo que deja un corte escalonado.',
+    PstI:'Esta se inclina al otro lado: el saliente queda en la otra hebra.',
+    HaeIII:'Ahora un corte recto. Mira lo que les falta a los extremos.'},
+  cutTask:(enz) => `Presiona <b>Cortar con ${enz}</b> y observa el acercamiento que se abre.`,
+  cutAllDone:'Ya viste los extremos que dejan las cinco enzimas. Sigue a las preguntas.',
+  enzymesH:'Enzimas', notCut:'sin cortar',
+  kvSite:'Secuencia de reconocimiento', kvPlas:'Cortes en el plásmido',
+  kvViral:'Cortes en el ADN viral', kvEnds:'Extremos que deja',
+  bluntNo:'romos, sin saliente',
+  ovDesc:(len,dir,seq) => `saliente ${dir} de ${len} bases, ${seq}`,
+  cutAndSee:'córtala y verás',
+  cutWith:(enz) => `Cortar con ${enz}`,
+  stillTry:(list) => `Faltan por probar: <b>${list}</b>.`,
+  sawH:'Lo que viste',
+  sawBlunt:'romos', sawSticky:(dir,seq) => `cohesivo ${dir}, ${seq}`,
+  toStep3:'Ir al paso 3: las preguntas',
+  zt:(enz,mol,at) => `<b>${enz}</b> cortando el ${mol}${at ? `, en la base ${at}` : ''}. La hebra de arriba va de 5′ a 3′, de izquierda a derecha.`,
+  pillBlunt:'Extremos romos: las dos hebras se cortan en el mismo lugar',
+  pillSticky:(len,dir,seq) => `Extremos cohesivos: saliente ${dir} de ${len} bases, ${seq}`,
+  pillCounts:(pc,vc) => `${pc} corte${pc === 1 ? '' : 's'} en el plásmido, ${vc} en el ADN viral`,
+  zexpBlunt:'No sobresale nada, así que estos extremos no llevan ninguna secuencia que emparejar. Cualquier extremo romo se puede unir con cualquier otro extremo romo, así que la unión no es específica. Ese es el problema de los extremos romos para este trabajo.',
+  zexpSticky:(len) => `Las dos hebras se cortan con ${len} bases de diferencia, así que cada pieza termina en ${len} bases sin pareja (línea punteada). Esas bases solo se emparejan con un saliente que coincida, lo que normalmente significa un corte de la misma enzima. Eso hace que la unión sea específica: los extremos de la pieza del gen encuentran los extremos del plásmido abierto.`,
+
+  quiz:[
+    {q:'HindIII dejó cuatro bases sin pareja, AGCT, colgando del extremo de cada pieza. ¿Cómo se llama un extremo así?',
+     opts:['Un extremo romo','Un extremo cohesivo','Un promotor','Un codón'],
+     why:'Las bases sin pareja que cuelgan del extremo lo convierten en un extremo cohesivo. Son cohesivas porque pueden emparejarse con un saliente que coincida.'},
+    {q:'HaeIII corta recto a través de las dos hebras y no deja ningún saliente. ¿Qué te cuesta eso?',
+     opts:['Nada, los extremos romos son más fáciles',
+           'El plásmido no se puede cortar',
+           'No hay bases sin pareja que coincidan, así que cualquier extremo romo se puede unir con cualquier otro: la unión no es específica',
+           'El gen solo se puede leer al revés'],
+     why:'Los extremos romos no llevan saliente, así que nada hace que las piezas correctas se encuentren. Cualquier ADN romo se puede unir con cualquier otro ADN romo.'},
+    {q:'PstI también deja salientes, pero en la otra hebra: un saliente 3′ de cuatro bases, TGCA. ¿Un gen cortado con PstI se sella en un plásmido cortado con HindIII?',
+     opts:['Sí, cualquier extremo cohesivo encaja con cualquier otro',
+           'No, los salientes son secuencias distintas, así que no se emparejan',
+           'Sí, siempre que se voltee el gen',
+           'Solo si además usas HaeIII'],
+     why:'Un extremo cohesivo solo se empareja con un saliente que coincida. Cortar las dos moléculas con la misma enzima da salientes que coinciden, y eso es lo que hace que la unión sea específica.'},
+    {q:'Tu enzima corta el plásmido una sola vez, pero el corte cae dentro del gen de resistencia a antibióticos. ¿Qué sale mal después?',
+     opts:['El plásmido queda demasiado grande para la célula',
+           'El gen viral se lee al revés',
+           'Pierdes la forma de saber qué bacterias se quedaron con el plásmido, porque ya no puedes separar a las sobrevivientes con el antibiótico',
+           'Nada, ese gen no hace falta'],
+     why:'El gen de resistencia es como seleccionas las bacterias que se quedaron con tu plásmido. Si lo cortas, no puedes distinguir las células modificadas del resto.'},
+    {q:'¿Por qué la enzima no debe digerir el plásmido en muchos pedazos?',
+     opts:['Un corte es todo lo que una enzima puede hacer',
+           'Muchos cortes rompen el anillo en varias piezas, así que el anillo que selles puede quedarse sin el origen y sin el gen de resistencia',
+           'Dos cortes harían crecer el plásmido',
+           'El número de cortes no cambia nada'],
+     why:'Un corte abre el anillo y lo mantiene entero. Varios cortes lo parten, y las partes que necesitas se pueden perder.'},
+  ],
+  qAllDone:'Las cinco respondidas. Sigue y elige tu enzima.',
+  yourAnswers:'Tus respuestas',
+  toStep4:'Ir al paso 4: elegir la enzima',
+  againBtn:'Responderlas de nuevo',
+  qTask:(i,n) => `Pregunta ${i} de ${n}. Elige la respuesta que creas correcta.`,
+  qWhy:'Una respuesta equivocada se explica, y puedes intentarlo de nuevo.',
+  notThat:(why) => `Esa no. ${why}`,
+  nextQ:'Siguiente pregunta', finishQ:'Terminar las preguntas',
+  qScore:(d,n) => `${d} de ${n} respondidas correctamente.`,
+
+  pickTask:'Lee lo que tiene que hacer la enzima, mira tus propios hallazgos, y luego elige una y explica por qué.',
+  pickWhy:'Nada se marca como correcto o incorrecto hasta que envíes. Entonces tu elección se revisa contra las dos moléculas, regla por regla.',
+  jobH:'Pautas para elegir la enzima',
+  job:[ 'Abre el anillo del plásmido y saca una pieza del ADN viral.',
+        'No digiere el plásmido en muchos pedazos.',
+        'Deja <b>extremos cohesivos</b> en el plásmido y en el ADN viral.',
+        (n) => `No quita más de <b>${n} pares de bases</b> de ninguno de los dos <b>extremos</b> del ADN viral, porque hay promotores importantes al principio de la secuencia. Mide desde los extremos del ADN viral, no desde el gen.`,
+        'No interrumpe el <b>gen de resistencia a antibióticos</b> ni el <b>origen de replicación</b>.'],
+  foundH:'Lo que encontraste',
+  th:['Enzima','Cortes en plásmido','Cortes en ADN viral','Extremos'],
+  tdBlunt:'romos', tdSticky:(dir) => `cohesivo ${dir}`,
+  foundFoot:'Estos son los sitios que encontraste en el paso 1. Dónde cae cada corte, y cuánto recorta de los extremos del ADN viral, lo lees en la secuencia misma.',
+  myEnz:'Mi enzima', whyOne:'Por qué esa',
+  whyPlaceholder:'¿Qué revisaste en cada molécula y qué extremos deja?',
+  submitBtn:'Enviar mi elección',
+  pickFirst:'Primero elige una enzima.',
+  writeFirst:'Escribe una o dos frases sobre por qué y luego envía.',
+  passesAll:(enz) => `${enz} cumple todas las reglas.`,
+  failsN:(enz,n) => `${enz} falla ${n} de ellas. Lee cuáles e intenta con otra.`,
+  againstRules:(enz) => `${enz} frente a las reglas`,
+  toStep5:'Ir al paso 5: construirlo',
+
+  rule:{
+    openOk:(n) => `Abre el anillo del plásmido y corta el ADN viral en ${n} lugares, así que sale una pieza.`,
+    openNoPlasmid:'No corta el plásmido, así que el anillo nunca se abre.',
+    openNoViral:'No corta el ADN viral, así que no sale nada de él.',
+    openOnce:'Corta el ADN viral una sola vez. Eso lo parte en dos, pero no saca ninguna pieza.',
+    piecesOk:'Corta el plásmido en un solo lugar, así que el anillo no se digiere en pedazos.',
+    piecesBad:(n) => `Corta el plásmido ${n} veces y digiere el anillo en ${n} pedazos.`,
+    stickyOk:(len,dir,seq) => `Deja extremos cohesivos ${dir} de ${len} bases (${seq}) en el plásmido y en el ADN viral.`,
+    stickyBad:'Deja extremos romos, sin saliente que emparejar. Cualquier extremo romo se puede unir con cualquier otro, así que la unión no es específica.',
+    trimNA:'No se puede juzgar: no saca ninguna pieza del ADN viral.',
+    trimOk:(l,r,n) => `Quita ${l} bases del extremo izquierdo y ${r} del extremo derecho del ADN viral, las dos dentro de ${n}.`,
+    trimBad:(l,r,n) => `Quita ${l} bases del extremo izquierdo y ${r} del extremo derecho del ADN viral. El límite es ${n} desde cada extremo.`,
+    trimInner:(where,p) => ` Además corta dentro del ${where}, después de la base ${p}.`,
+    protectOk:'Deja enteros el gen de resistencia a antibióticos y el origen de replicación.',
+    oriBad:'Corta dentro del origen de replicación, así que el plásmido ya no se puede copiar.',
+    ampBad:'Corta dentro del gen de resistencia a antibióticos, así que pierdes la forma de saber qué bacterias se quedaron con el plásmido.'},
+
+  bTask1:(enz) => `Presiona <b>1. Cortar las dos moléculas</b> con ${enz}.`,
+  bTask2:'Ahora encaja la pieza en el anillo abierto. Puedes meterla tal como está, o darle la vuelta primero. Cualquiera de las dos sirve.',
+  bTask3:'Presiona <b>3. Sellar el anillo</b> para que la ligasa una los extremos.',
+  bTask4:'Lee lo que construiste. Compáralo con el de un compañero o compañera que haya encajado la pieza al revés, y comenten la diferencia.',
+  bWhy1:(enz) => `${enz} corta el plásmido una vez y saca la pieza del ADN viral.`,
+  bWhy2:'Los dos extremos de la pieza los cortó la misma enzima, así que encaja en cualquiera de los dos sentidos.',
+  bWhy3:'La ligasa sella las uniones una vez que los salientes están emparejados.',
+  withEnz:(enz) => `Con ${enz}`,
+  b1:'1. Cortar las dos moléculas', b2a:'2. Encajarla tal como está',
+  b2b:'2. Darle la vuelta y encajarla', b3:'3. Sellar el anillo',
+  cutNoteMsg:(at,len) => `Plásmido abierto en la base ${at}. Pieza liberada: ${len} bases.`,
+  fwdMsg:(seq,c) => `Los salientes se emparejan: <b class="mono">${seq}</b> en la pieza contra <b class="mono">${c}</b> en el plásmido. El promotor queda delante del gen, así que el gen se puede leer.`,
+  revMsg:(enz) => `Los salientes también se emparejan así: los dos extremos los cortó ${enz}, así que cualquier extremo de la pieza coincide con cualquier extremo del anillo abierto, y sella. El promotor viaja con el gen, así que sigue delante del gen. Lo único que cambia es el sentido del inserto dentro del anillo.`,
+  builtOk:'Tu plásmido recombinante', builtRev:'Tu plásmido recombinante (inserto al revés)',
+  kvPlasmid:'Plásmido', kvPiece:'Pieza añadida', kvLen:'Nuevo largo',
+  kvJoins:'Uniones', kvDir:'Inserto',
+  kvPlasmidV:(n,at) => `${n} bases, abierto en la base ${at}`,
+  kvPieceV:(n) => `${n} bases: promotor y gen del antígeno de superficie`,
+  kvLenV:(n) => `${n} bases`,
+  kvJoinsV:(len,dir) => `salientes ${dir} de ${len} bases, sellados por la ligasa`,
+  kvDirFwd:'tal como salió, promotor delante del gen', kvDirRev:'dado vuelta, promotor todavía delante del gen',
+  wrapOk:'Eso es ADN recombinante: una sola molécula que lleva ADN de dos fuentes. Puesto en bacterias, las células que lo tomaron sobreviven al antibiótico, leen el promotor y producen la proteína de la envoltura (de superficie) del virus de la hepatitis B. Esa proteína, sin ningún virus cerca, es de lo que está hecha la vacuna contra la hepatitis B.',
+  
+  buildAgain:'Empezar este paso de nuevo',
+
+  lab:{plasmid:'plásmido', viral:'ADN viral', ori:'origen de replicación',
+       amp:'gen de resistencia', gene:'gen del antígeno de superficie', promoter:'promotor',
+       open:'abierto en el corte', freed:'promotor y gen, ya libres',
+       turned:'al revés', lined:'alineada con la abertura',
+       rec:'plásmido recombinante', sealedRev:'plásmido recombinante, inserto al revés'},
+  labCuts:(enz,n) => `${enz}: ${n} corte${n === 1 ? '' : 's'} aquí`,
+  labCutsN:(n) => `${n} corte${n === 1 ? '' : 's'} aquí`,
+},
+};
+
+/* ============================ data ============================ */
+/* PLTW Medical Interventions, Activity 1.4.2: top strands, 5′ to 3′.
+   The plasmid is circular: strip A followed by strip B. */
+const DATA = {
+  plasmid: {name:'plasmid', circular:true,
+    seq:'TTTGGATCCGCCCATGGGAATTCATTAAAATTTGCCTGCAGTTACACGTACTCCAGCCAGGTATATAGCGAATTCAATTGGCCACTACTGACTG'
+      + 'AAAGAATTCAAGCTTCCGGATGGGCGGGGATTAATGGCCGCTACTAATTACGGGTTTTCCGGACAAAAAATAGCCCCAGAATTCCGCTAATTAT',
+    regions:[{kind:'backbone', start:1,   end:13,  label:'backbone'},
+             {kind:'ori',      start:14,  end:26,  label:'origin of replication'},
+             {kind:'backbone', start:27,  end:162, label:'backbone'},
+             {kind:'amp',      start:163, end:188, label:'antibiotic resistance gene'}]},
+  viral: {name:'viral DNA',
+    seq:'ATTGAATTCAAGCTTAGGCCATGGGGATCCATTAGGATCCGCCTGCAGTTACGGGTTTTCCGACCGGATCCTAGCGAATTCAAGCTTAATGGCC',
+    regions:[{kind:'flank',    start:1,  end:10, label:'viral DNA outside the gene'},
+             {kind:'promoter', start:11, end:30, label:'promoter'},
+             {kind:'gene',     start:31, end:82, label:'surface antigen gene'},
+             {kind:'flank',    start:83, end:94, label:'viral DNA outside the gene'}]},
+};
+
+const ENZYMES = [
+  {id:'BamHI',  site:'GGATCC', top:1, bot:5, color:'#ff8c42'},
+  {id:'EcoRI',  site:'GAATTC', top:1, bot:5, color:'#ef476f'},
+  {id:'HindIII',site:'AAGCTT', top:1, bot:5, color:'#00c2ff', lc:'#0a9ed1'},
+  {id:'HaeIII', site:'GGCC',   top:2, bot:2, color:'#c77dff', lc:'#a657f5'},
+  {id:'PstI',   site:'CTGCAG', top:5, bot:1, color:'#8ac926', lc:'#67a117'},
+];
+const E = {}; ENZYMES.forEach(e => E[e.id] = e);
+const COMP = {A:'T', T:'A', G:'C', C:'G'};
+const comp = s => [...s].map(c => COMP[c] || c).join('');
+
+function endKind(e){
+  if (e.bot > e.top) return {kind:'sticky', dir:"5′", len:e.bot - e.top, seq:e.site.slice(e.top, e.bot)};
+  if (e.top > e.bot) return {kind:'sticky', dir:"3′", len:e.top - e.bot, seq:e.site.slice(e.bot, e.top)};
+  return {kind:'blunt', dir:'', len:0, seq:''};
+}
+function sitesIn(mol, enzId){
+  const s = DATA[mol].seq, site = E[enzId].site, out = [];
+  let i = s.indexOf(site);
+  while (i >= 0){ out.push(i + 1); i = s.indexOf(site, i + 1); }
+  return out;
+}
+function regionAt(mol, pos){
+  for (const r of DATA[mol].regions) if (pos >= r.start && pos <= r.end) return r;
+  return null;
+}
+function spans(mol, pos, len){
+  const hit = new Set();
+  for (const r of DATA[mol].regions)
+    if (!(pos + len - 1 < r.start || pos > r.end)) hit.add(r.kind);
+  return hit;
+}
+const ALL_SITES = {};
+for (const mol of ['plasmid','viral']){
+  ALL_SITES[mol] = {};
+  for (const e of ENZYMES) ALL_SITES[mol][e.id] = sitesIn(mol, e.id);
+}
+const GENE = DATA.viral.regions.find(r => r.kind === 'gene');
+const PROM = DATA.viral.regions.find(r => r.kind === 'promoter');
+const LIMIT = 20;
+/* the top strand is cut just after this base */
+const cutAfter = (e, site) => site + e.top - 1;
+/* every site on the plasmid, shaded for the student before they start */
+const PRE = [];
+ENZYMES.forEach(e => ALL_SITES.plasmid[e.id].forEach(s => PRE.push({start:s, len:e.site.length})));
+PRE.sort((a, b) => a.start - b.start);
+
+/* PLTW step 14 guidelines, judged without words so the answer is language-free */
+function judge(enzId){
+  const e = E[enzId], p = ALL_SITES.plasmid[enzId], v = ALL_SITES.viral[enzId];
+  const ends = endKind(e), n = DATA.viral.seq.length;
+  const vc = v.map(x => cutAfter(e, x));
+  const left  = v.length >= 2 ? Math.min(...vc) : null;
+  const right = v.length >= 2 ? n - Math.max(...vc) : null;
+  const inner = vc.filter(c => c >= PROM.start && c < GENE.end)
+                  .map(c => ({pos:c, kind: c <= PROM.end ? 'promoter' : 'gene'}));
+  const inOri = p.filter(x => spans('plasmid', x, e.site.length).has('ori'));
+  const inAmp = p.filter(x => spans('plasmid', x, e.site.length).has('amp'));
+  const r = {
+    open:    p.length >= 1 && v.length >= 2,
+    pieces:  p.length <= 1,
+    sticky:  ends.kind === 'sticky' && p.length > 0 && v.length > 0,
+    trim:    left !== null && left <= LIMIT && right <= LIMIT && inner.length === 0,
+    protect: inOri.length === 0 && inAmp.length === 0,
+  };
+  return {r, ok: Object.values(r).every(Boolean), p, v, ends, left, right, inner, inOri, inAmp};
+}
+function verdict(enzId){
+  const j = judge(enzId), R = L.rule, k = j.ends;
+  const rules = [
+    {key:'open', ok:j.r.open,
+     text: j.r.open ? R.openOk(j.v.length)
+         : j.p.length === 0 ? R.openNoPlasmid
+         : j.v.length === 0 ? R.openNoViral : R.openOnce},
+    {key:'pieces', ok:j.r.pieces, text: j.r.pieces ? R.piecesOk : R.piecesBad(j.p.length)},
+    {key:'sticky', ok:j.r.sticky, text: j.r.sticky ? R.stickyOk(k.len, k.dir, k.seq) : R.stickyBad},
+    {key:'trim', ok:j.r.trim,
+     text: j.left === null ? R.trimNA
+         : (j.left <= LIMIT && j.right <= LIMIT ? R.trimOk(j.left, j.right, LIMIT)
+                                                : R.trimBad(j.left, j.right, LIMIT))
+           + j.inner.map(c => R.trimInner(L.region[c.kind], c.pos)).join('')},
+    {key:'protect', ok:j.r.protect,
+     text: j.r.protect ? R.protectOk
+         : [j.inOri.length ? R.oriBad : '', j.inAmp.length ? R.ampBad : ''].filter(Boolean).join(' ')},
+  ];
+  return {rules, ok:j.ok, ends:k};
+}
+/* the logic above is language-free, so the single right answer is too */
+const ANSWER = ENZYMES.map(e => e.id).filter(id => judge(id).ok);
+/* the PLTW 1.4.2 site map (1-based starts), checked against the sequences above */
+const SITE_MAP = {
+  BamHI:  {plasmid:[4],             viral:[25,35,66]},
+  EcoRI:  {plasmid:[18,70,98,173],  viral:[4,76]},
+  HaeIII: {plasmid:[80,130],        viral:[17,91]},
+  HindIII:{plasmid:[104],           viral:[10,82]},
+  PstI:   {plasmid:[36],            viral:[43]},
+};
+const SITE_MAP_OK = ENZYMES.length === 5 && ENZYMES.every(e => SITE_MAP[e.id] &&
+  ['plasmid','viral'].every(m => JSON.stringify(ALL_SITES[m][e.id]) === JSON.stringify(SITE_MAP[e.id][m])));
+console.assert(SITE_MAP_OK, 'Site map does not match the PLTW 1.4.2 sequences');
+console.assert(ANSWER.length === 1 && ANSWER[0] === 'HindIII',
+  'Expected HindIII as the only enzyme that passes, got: ' + ANSWER.join(', '));
+
+/* ============================ state ============================ */
+const KEY = 'recdna.v3', OLD_KEY = 'recdna.v2';
+const S = {
+  stage: 0,
+  mol: 'plasmid',
+  pen: 'BamHI',
+  guided: true,
+  marks: {plasmid: [], viral: []},
+  noneCalled: {},
+  checkedOnce: false,
+  lastCheck: null,
+  hints: 0,
+  cuts: {},
+  qIndex: 0,
+  qPick: {},
+  qDone: {},
+  choice: '',
+  why: '',
+  defended: false,
+  judged: '',
+  cutDone: false,
+  orient: '',
+  built: false,
+};
+/* which enzyme colour to draw with: the vivid one on dark, a deeper twin on white */
+const ec = e => (S.light && e.lc) ? e.lc : e.color;
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function load(){
+  try{
+    const o = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (o && typeof o === 'object'){ Object.assign(S, o, {marks: o.marks || S.marks}); return; }
+    /* marks saved against the old sequences mean nothing now: keep only language and theme */
+    const old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null');
+    if (old && typeof old === 'object'){
+      if (old.lang === 'en' || old.lang === 'es') S.lang = old.lang;
+      if (typeof old.light === 'boolean') S.light = old.light;
+    }
+  }catch(e){}
+}
+load();
+if (S.light === undefined){
+  S.light = !!(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+}
+if (S.lang !== 'es' && S.lang !== 'en'){
+  const n = (navigator.language || navigator.userLanguage || 'en').toLowerCase();
+  S.lang = n.startsWith('es') ? 'es' : 'en';
+}
+let L = STR[S.lang];
+
+/* ============================ progress ============================ */
+function markState(mol, enzId){
+  const truth = ALL_SITES[mol][enzId], e = E[enzId];
+  const mine = S.marks[mol].filter(m => m.enz === enzId);
+  const right = mine.filter(m => truth.includes(m.start) && m.len === e.site.length);
+  const wrong = mine.filter(m => !(truth.includes(m.start) && m.len === e.site.length));
+  const found = new Set(right.map(m => m.start));
+  return {truth, mine, right, wrong, missed: truth.filter(p => !found.has(p)),
+          claimedNone: (S.noneCalled[enzId] || []).includes(mol)};
+}
+function pairDone(enzId, mol){
+  const st = markState(mol, enzId);
+  if (st.truth.length === 0) return st.claimedNone && st.wrong.length === 0;
+  return st.missed.length === 0 && st.wrong.length === 0;
+}
+const enzDone = id => pairDone(id, 'plasmid') && pairDone(id, 'viral');
+const scanDone = () => ENZYMES.every(e => enzDone(e.id));
+function scanNext(){
+  for (const e of ENZYMES) for (const mol of ['plasmid','viral'])
+    if (!pairDone(e.id, mol)) return {enz:e.id, mol};
+  return null;
+}
+const cutsLeft = () => ENZYMES.filter(e => !S.cuts[e.id]);
+
+/* ============================ questions ============================ */
+/* ids and right answers live in code; the wording comes from the dictionary */
+const QKEYS = ['q1','q2','q3','q4','q5'];
+const QANS = [1, 2, 1, 2, 1];
+const quizCount = () => QKEYS.length;
+const question = i => {
+  const t = L.quiz[i];
+  return {id:QKEYS[i], a:QANS[i], q:t.q, opts:t.opts, why:t.why};
+};
+const quizPassed = () => QKEYS.every(k => S.qDone[k]);
+
+/* ============================ stages ============================ */
+const STAGE_IDS = ['intro','scan','ends','check','pick','build'];
+const stage = i => Object.assign({id:STAGE_IDS[i], n:String(i)}, L.stages[i]);
+function unlocked(i){
+  if (i <= 1) return true;
+  if (i === 2) return scanDone();
+  if (i === 3) return unlocked(2) && cutsLeft().length === 0;
+  if (i === 4) return unlocked(3) && quizPassed();
+  if (i === 5) return unlocked(4) && S.defended;
+  return false;
+}
+const needFor = i => L.need[i] || '';
+
+/* ============================ shell ============================ */
+const el = s => document.querySelector(s);
+const tabs = el('#tabs'), crumb = el('#sidehead .crumb'), sideH = el('#sidehead h2'),
+      sideP = el('#sidehead p'), body = el('#sidebody'),
+      capH = el('#caption h3'), capP = el('#caption p'),
+      seqWrap = el('#seq'), seqScroll = el('#seqscroll'), hunt = el('#hunt'),
+      molsegs = el('#molsegs'), seqLegend = el('#seqlegend'), zoom = el('#zoom');
+
+function drawTabs(){
+  tabs.innerHTML = '';
+  STAGE_IDS.forEach((id, i) => {
+    const st = stage(i);
+    const b = document.createElement('button');
+    const open = unlocked(i), passed = i < S.stage && open;
+    b.className = 'tab' + (i === S.stage ? ' on' : '') + (!open ? ' locked' : '') + (passed ? ' done' : '');
+    b.innerHTML = `<b>${passed ? '✓' : st.n}</b>${st.label}`;
+    b.onclick = () => {
+      if (!open){ note(needFor(i), 'warn'); return; }
+      S.stage = i; save(); render();
+    };
+    tabs.appendChild(b);
+  });
+}
+const themeBtn = el('#themeBtn'), langBtn = el('#langBtn');
+function applyTheme(){
+  document.body.classList.toggle('light', !!S.light);
+  themeBtn.textContent = S.light ? L.themeToDark : L.themeToLight;
+  themeBtn.title = S.light ? L.toDarkTitle : L.toLightTitle;
+  if (window.DNA3D) DNA3D.theme(!!S.light);
+}
+themeBtn.onclick = () => { S.light = !S.light; applyTheme(); save(); render(); };
+function applyLang(){
+  L = STR[S.lang];
+  document.documentElement.lang = S.lang;
+  langBtn.textContent = L.other;
+  langBtn.title = L.otherTitle;
+  el('#brand').innerHTML = `${L.brand} <span>&middot; ${L.brandSub}</span>`;
+  el('#noGl').textContent = L.noGl;
+  el('#scenehint').textContent = L.sceneHint;
+  zoom.querySelector('.zclose').title = L.close;
+  themeBtn.textContent = S.light ? L.themeToDark : L.themeToLight;
+  themeBtn.title = S.light ? L.toDarkTitle : L.toLightTitle;
+}
+langBtn.onclick = () => {
+  S.lang = S.lang === 'es' ? 'en' : 'es';
+  applyLang();
+  if (window.DNA3D) DNA3D.redraw();
+  save(); render();
+};
+
+/* one toast at a time; it never takes clicks meant for the buttons under it */
+let noteTimer = null, noteEl = null;
+function note(text, kind){
+  if (noteEl) noteEl.remove();
+  const d = document.createElement('div');
+  d.className = 'msg ' + (kind || '');
+  d.textContent = text;
+  d.setAttribute('role', 'status');
+  Object.assign(d.style, {position:'fixed', right:'18px', bottom:'18px', maxWidth:'340px',
+    zIndex:9, background:'var(--panel2)', boxShadow:'var(--shadow)', pointerEvents:'none'});
+  document.body.appendChild(d);
+  noteEl = d;
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => { d.remove(); if (noteEl === d) noteEl = null; }, 4600);
+}
+const caption = pair => { capH.textContent = pair[0]; capP.textContent = pair[1]; };
+const molName = m => L.mol[m];
+
+/* the guided order moves on when the student presses Check, never mid-hunt */
+let wantAdvance = false, wantQuizSync = false, lastPane = null;
+function advance(){
+  if (!S.guided) return;
+  const nx = scanNext();
+  if (nx){ S.pen = nx.enz; S.mol = nx.mol; }
+}
+
+function nowDo(text, why, done){
+  const d = document.createElement('div');
+  d.className = 'nowdo' + (done ? ' done' : '');
+  d.innerHTML = `<div class="k">${done ? L.stepDone : L.doNow}</div><p>${text}</p>`
+    + (why ? `<p class="w">${why}</p>` : '');
+  body.appendChild(d);
+  return d;
+}
+function nextBtn(text, go){
+  const b = document.createElement('button');
+  b.className = 'btn pri wide';
+  b.textContent = text;
+  b.onclick = go;
+  body.appendChild(b);
+  return b;
+}
+function render(){
+  const st = stage(S.stage);
+  if (st.id === 'scan' && lastPane !== 'scan') wantAdvance = true;
+  if (st.id === 'check' && lastPane !== 'check') wantQuizSync = true;
+  lastPane = st.id;
+  drawTabs();
+  crumb.textContent = S.stage === 0 ? L.before : L.stepOf(st.n, STAGE_IDS.length - 1);
+  sideH.textContent = st.title;
+  sideP.textContent = st.lede;
+  body.innerHTML = '';
+  seqWrap.classList.toggle('hide', st.id !== 'scan');
+  if (st.id !== 'ends') zoom.classList.remove('on');
+  ({intro:paneIntro, scan:paneScan, ends:paneEnds, check:paneCheck,
+    pick:panePick, build:paneBuild})[st.id]();
+  if (window.DNA3D) DNA3D.stage(st.id);
+  save();
+}
+
+/* ============================ step 0: intro ============================ */
+function paneIntro(){
+  caption(L.capIntro);
+  const a = document.createElement('div');
+  a.className = 'box';
+  a.innerHTML = `<h3>${L.whyH}</h3><p class="lede">${L.why1}</p><p class="lede">${L.why2}</p>`;
+  body.appendChild(a);
+
+  const b = document.createElement('div');
+  b.className = 'box';
+  b.innerHTML = `<h3>${L.screenH}</h3>
+    <div class="rule"><i class="d" style="background:var(--ori)"></i><span>${L.screenOri}</span></div>
+    <div class="rule"><i class="d" style="background:var(--amp)"></i><span>${L.screenAmp}</span></div>
+    <div class="rule"><i class="d" style="background:var(--prom)"></i><span>${L.screenProm}</span></div>
+    <div class="rule"><i class="d" style="background:var(--gene)"></i><span>${L.screenGene}</span></div>`;
+  body.appendChild(b);
+
+  const c = document.createElement('div');
+  c.className = 'box';
+  c.innerHTML = `<h3>${L.toolH}</h3><p class="lede">${L.toolP}</p>`;
+  body.appendChild(c);
+
+  const d = document.createElement('div');
+  d.className = 'box';
+  d.innerHTML = `<h3>${L.stepsH}</h3>`;
+  const list = document.createElement('div');
+  list.className = 'numlist';
+  L.stepsList.forEach(([h, t]) => {
+    const row = document.createElement('div');
+    row.innerHTML = `<i></i><span><b>${h}.</b> ${t}</span>`;
+    list.appendChild(row);
+  });
+  d.appendChild(list);
+  body.appendChild(d);
+
+  nextBtn(L.startBtn, () => { S.stage = 1; save(); render(); });
+
+  const re = document.createElement('button');
+  re.className = 'btn ghost wide';
+  re.textContent = L.clearAll;
+  re.onclick = () => {
+    if (!confirmish(re)) return;
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    location.reload();
+  };
+  body.appendChild(re);
+}
+function confirmish(btn){
+  if (btn.dataset.armed === '1') return true;
+  btn.dataset.armed = '1';
+  btn.textContent = L.clearArm;
+  setTimeout(() => { btn.dataset.armed = '0'; btn.textContent = L.clearAll; }, 4000);
+  return false;
+}
+
+/* ============================ step 1: find ============================ */
+function paneScan(){
+  if (wantAdvance){ wantAdvance = false; advance(); }
+  const task = scanNext();
+  const e = E[S.pen];
+  caption(L.capScan);
+
+  if (task) nowDo(S.mol === 'plasmid' ? L.scanTaskP(S.pen, e.site) : L.scanTask(molName(S.mol), S.pen, e.site),
+                 S.mol === 'plasmid' ? L.scanWhyP : L.scanWhy);
+  else nowDo(L.scanAllDone, '', true);
+
+  const box = document.createElement('div');
+  box.className = 'box';
+  box.innerHTML = `<h3>${L.enzCounts(molName(S.mol))}</h3>`;
+  ENZYMES.forEach(x => {
+    const st = markState(S.mol, x.id);
+    const b = document.createElement('button');
+    b.className = 'enz' + (S.pen === x.id ? ' sel' : '');
+    b.style.color = ec(x);
+    const done = pairDone(x.id, S.mol);
+    const cnt = done ? L.allFound
+      : (S.checkedOnce ? L.nOfM(st.right.length, st.truth.length) : L.nMarked(st.mine.length));
+    const cls = done ? ' good' : (S.checkedOnce && st.right.length ? ' part' : '');
+    b.innerHTML = `<i class="sw"></i><span class="nm">${x.id}</span>
+      <span class="st">${x.site}</span><span class="ct${cls}">${cnt}</span>`;
+    b.onclick = () => {
+      S.pen = x.id; S.guided = false; S.lastCheck = null; save(); render();
+      note(L.nowMarking(x.id, x.site));
+    };
+    box.appendChild(b);
+  });
+  body.appendChild(box);
+
+  const act = document.createElement('div');
+  act.className = 'box';
+  act.innerHTML = `<h3>${L.enzInMol(S.pen, molName(S.mol))}</h3>`;
+  const row = document.createElement('div');
+  row.className = 'btnrow';
+  const chk = document.createElement('button');
+  chk.className = 'btn pri'; chk.textContent = L.checkBtn;
+  chk.onclick = () => {
+    const wasEnz = S.pen, wasMol = S.mol;
+    const st = markState(wasMol, wasEnz);
+    const good = st.missed.length === 0 && st.wrong.length === 0;
+    S.checkedOnce = true;
+    S.lastCheck = {enz:wasEnz, mol:wasMol, good, right:st.right.length,
+                   missed:st.missed.length, wrong:st.wrong.length, truth:st.truth.length};
+    if (good) wantAdvance = true;
+    save(); render();
+    note(good ? L.allMarked(st.truth.length) : L.someLeft(st.right.length, st.missed.length),
+         good ? 'good' : 'warn');
+  };
+  const none = document.createElement('button');
+  none.className = 'btn';
+  none.textContent = L.noneBtn;
+  none.onclick = () => {
+    const list = S.noneCalled[S.pen] || (S.noneCalled[S.pen] = []);
+    const truth = ALL_SITES[S.mol][S.pen], wasEnz = S.pen, wasMol = S.mol;
+    if (truth.length === 0 && !list.includes(S.mol)) list.push(S.mol);
+    S.checkedOnce = true;
+    S.lastCheck = {enz:wasEnz, mol:wasMol, good:truth.length === 0, right:0,
+                   missed:truth.length, wrong:0, truth:truth.length, none:true};
+    if (truth.length === 0) wantAdvance = true;
+    save(); render();
+    note(truth.length === 0 ? L.noneRight(wasEnz, molName(wasMol))
+                            : L.noneWrong(wasEnz, molName(wasMol)),
+         truth.length === 0 ? 'good' : 'bad');
+  };
+  const hint = document.createElement('button');
+  hint.className = 'btn ghost'; hint.textContent = L.hintBtn;
+  hint.onclick = giveHint;
+  row.append(chk, none, hint);
+  act.appendChild(row);
+  const clr = document.createElement('button');
+  clr.className = 'btn ghost wide'; clr.style.marginTop = '8px';
+  clr.textContent = L.clearHere(S.pen);
+  clr.onclick = () => {
+    S.marks[S.mol] = S.marks[S.mol].filter(m => m.enz !== S.pen);
+    save(); render();
+  };
+  act.appendChild(clr);
+  if (!S.guided){
+    const g = document.createElement('button');
+    g.className = 'btn ghost wide'; g.style.marginTop = '6px';
+    g.textContent = L.backGuided;
+    g.onclick = () => { S.guided = true; wantAdvance = true; S.lastCheck = null; save(); render(); };
+    act.appendChild(g);
+  }
+  body.appendChild(act);
+
+  const lc = S.lastCheck;
+  if (lc){
+    const m = document.createElement('div');
+    m.className = 'msg ' + (lc.good ? 'good' : (lc.wrong ? 'bad' : 'warn'));
+    const where = L.enzInMol(lc.enz, molName(lc.mol));
+    m.innerHTML = lc.good
+      ? (lc.none ? L.lcNone(where) : L.lcAll(lc.enz, molName(lc.mol)))
+        + (task ? L.lcNext(S.pen, molName(S.mol)) : '')
+      : (lc.none ? L.lcNoneBad(where)
+        : L.lcRight(where, lc.right)
+          + (lc.missed ? L.lcMissed(lc.missed) : '')
+          + (lc.wrong ? L.lcWrong(lc.wrong) : '')
+          + '.');
+    body.appendChild(m);
+  }
+
+  const prog = document.createElement('div');
+  prog.className = 'box';
+  prog.innerHTML = `<h3>${L.bothH}</h3>`;
+  ENZYMES.forEach(x => {
+    const d = document.createElement('div');
+    d.className = 'rule';
+    const done = enzDone(x.id);
+    d.innerHTML = `<i class="${done ? 'y' : 'd'}">${done ? '✓' : '·'}</i>`
+      + `<span style="color:${ec(x)}">${x.id}</span>`;
+    prog.appendChild(d);
+  });
+  if (S.hints){
+    const h = document.createElement('p');
+    h.className = 'tiny'; h.style.marginTop = '8px';
+    h.textContent = L.hintsUsed(S.hints);
+    prog.appendChild(h);
+  }
+  body.appendChild(prog);
+
+  if (!task) nextBtn(L.toStep2, () => { S.stage = 2; save(); render(); });
+  drawSeq();
+}
+
+function giveHint(){
+  const st = markState(S.mol, S.pen);
+  if (st.truth.length === 0){ note(L.noSiteHere(S.pen), 'warn'); return; }
+  if (!st.missed.length){ note(L.nothingLeft, 'good'); return; }
+  const p = st.missed[0];
+  S.hints++; save(); render();
+  const row = Math.floor((p - 1) / 60);
+  seqScroll.scrollTop = Math.max(0, row * 50 - 60);
+  for (let i = 0; i < E[S.pen].site.length; i++){
+    const b = seqScroll.querySelector(`[data-pos="${p + i}"]`);
+    if (b){ b.classList.add('hint'); setTimeout(() => b.classList.remove('hint'), 7000); }
+  }
+  note(L.hintAt(S.pen, p), 'warn');
+}
+
+let dragFrom = null;
+function setErr(msg){
+  const n = document.getElementById('selerr');
+  if (n) n.textContent = msg || '';
+}
+function drawSeq(){
+  molsegs.innerHTML = '';
+  ['plasmid','viral'].forEach(m => {
+    const b = document.createElement('button');
+    b.className = 'seg' + (S.mol === m ? ' on' : '');
+    b.textContent = L.molTab(molName(m), DATA[m].seq.length);
+    b.onclick = () => { S.mol = m; S.guided = false; S.lastCheck = null; save(); render(); };
+    molsegs.appendChild(b);
+  });
+  seqLegend.innerHTML = (S.mol === 'plasmid'
+      ? `<span><i style="background:var(--pre-bg);box-shadow:inset 0 -2px 0 var(--pre-line)"></i>${L.preLegend}</span>` : '')
+    + DATA[S.mol].regions
+    .filter((r, i, a) => a.findIndex(x => x.kind === r.kind) === i)
+    .map(r => `<span><i style="background:${regionColor(r.kind)}"></i>${L.region[r.kind] || r.kind}</span>`)
+    .join('');
+
+  const e = E[S.pen];
+  hunt.innerHTML = `<span class="chip" style="background:${ec(e)}">${e.id}
+      <code>${e.site}</code></span>
+    <span class="say">${S.mol === 'plasmid' ? L.huntSayP(e.site) : L.huntSay(e.site)}</span>
+    <span id="selerr"></span><span class="kbh">${L.kbHint}</span>`;
+  seqScroll.tabIndex = 0;
+  seqScroll.setAttribute('role', 'application');
+  seqScroll.setAttribute('aria-label', L.seqLabel);
+
+  const seq = DATA[S.mol].seq, byBase = new Array(seq.length + 1), pre = new Array(seq.length + 1);
+  const lc = S.lastCheck;
+  S.marks[S.mol].forEach(m => {
+    const good = ALL_SITES[S.mol][m.enz].includes(m.start) && m.len === E[m.enz].site.length;
+    /* wrong marks are only revealed by Check */
+    const shown = !!(lc && lc.mol === S.mol && lc.enz === m.enz);
+    for (let i = m.start; i < m.start + m.len; i++) byBase[i] = {enz:m.enz, good, shown};
+  });
+  if (S.mol === 'plasmid') PRE.forEach(s => { for (let i = s.start; i < s.start + s.len; i++) pre[i] = true; });
+  const frag = document.createDocumentFragment();
+  for (let start = 1; start <= seq.length; start += 60){
+    const end = Math.min(start + 60, seq.length + 1);
+    const row = document.createElement('div');
+    row.className = 'srow';
+    const pos = document.createElement('div');
+    pos.className = 'pos'; pos.textContent = `5′ ${start}`;
+    const bases = document.createElement('div');
+    bases.className = 'bases';
+    const crow = document.createElement('div');
+    crow.className = 'srow crow';
+    const cpos = document.createElement('div');
+    cpos.className = 'pos'; cpos.textContent = '3′';
+    const cb = document.createElement('div');
+    cb.className = 'bases';
+    for (let p = start; p < end; p++){
+      const r = regionAt(S.mol, p);
+      const kind = (r ? r.kind : '') + (pre[p] ? ' pre' : '');
+      const b = document.createElement('span');
+      b.className = 'b ' + kind;
+      b.dataset.pos = p;
+      b.textContent = seq[p - 1];
+      const c = document.createElement('span');
+      c.className = 'c ' + kind;
+      c.textContent = COMP[seq[p - 1]];
+      const mk = byBase[p];
+      if (mk){
+        b.classList.add('mk');
+        if (!mk.good && mk.shown) b.classList.add('err');
+        b.style.background = ec(E[mk.enz]);
+        c.classList.add('mk');
+        c.style.background = ec(E[mk.enz]);
+      }
+      bases.appendChild(b); cb.appendChild(c);
+    }
+    row.append(pos, bases);
+    crow.append(cpos, cb);
+    frag.append(row, crow);
+  }
+  seqScroll.innerHTML = '';
+  seqScroll.appendChild(frag);
+  if (kbPos > seq.length) kbPos = seq.length;
+  paintKb(false);
+}
+/* keyboard cursor */
+let kbPos = 1;
+function paintKb(scroll){
+  seqScroll.querySelectorAll('.b.kb').forEach(x => x.classList.remove('kb'));
+  const n = seqScroll.querySelector(`[data-pos="${kbPos}"]`);
+  if (!n || document.activeElement !== seqScroll) return;
+  n.classList.add('kb');
+  if (scroll) n.scrollIntoView({block:'nearest', inline:'nearest'});
+}
+seqScroll.addEventListener('focus', () => paintKb(true));
+seqScroll.addEventListener('blur', () => paintKb(false));
+seqScroll.addEventListener('keydown', ev => {
+  const n = DATA[S.mol].seq.length, k = ev.key;
+  const step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-60, ArrowDown:60}[k];
+  if (step){ kbPos = Math.min(n, Math.max(1, kbPos + step)); }
+  else if (k === 'Home'){ kbPos = 1; }
+  else if (k === 'End'){ kbPos = n; }
+  else if (k === 'Enter' || k === ' '){ ev.preventDefault(); setErr(''); commit(kbPos, kbPos); paintKb(true); return; }
+  else return;
+  ev.preventDefault();
+  paintKb(true);
+});
+const REGION_COLOR = {
+  dark: {ori:'#4aa3ff', amp:'#3ddc97', backbone:'#7f8aa3', flank:'#5a6480',
+         promoter:'#7c5cff', gene:'#ffd93d'},
+  light:{ori:'#1f7fd0', amp:'#0f9d63', backbone:'#6b7589', flank:'#8e97aa',
+         promoter:'#6a3fe0', gene:'#c99400'},
+};
+const regionColor = k => {
+  const m = REGION_COLOR[S.light ? 'light' : 'dark'];
+  return m[k] || m.backbone;
+};
+const posOf = ev => {
+  const t = ev.target && ev.target.closest ? ev.target.closest('.b') : null;
+  return t ? +t.dataset.pos : null;
+};
+function clearSel(){
+  seqScroll.querySelectorAll('.b.selx').forEach(x => x.classList.remove('selx'));
+}
+function paintSel(a, b){
+  const lo = Math.min(a, b), hi = Math.max(a, b);
+  clearSel();
+  for (let p = lo; p <= hi; p++){
+    const n = seqScroll.querySelector(`[data-pos="${p}"]`);
+    if (n) n.classList.add('selx');
+  }
+}
+function addMark(start){
+  const e = E[S.pen], seq = DATA[S.mol].seq;
+  if (start + e.site.length - 1 > seq.length){
+    setErr(L.errEdge(e.site.length));
+    return;
+  }
+  if (S.marks[S.mol].some(m => m.start === start && m.enz === e.id)) return;
+  S.marks[S.mol].push({enz:e.id, start, len:e.site.length});
+  S.lastCheck = null;
+  save(); render();
+}
+/* plasmid: the sites are already shaded, the student names the enzyme for each */
+function markShaded(p){
+  const site = PRE.find(s => p >= s.start && p < s.start + s.len);
+  if (!site){ setErr(L.errShade); return; }
+  const hit = S.marks.plasmid.find(m => m.start === site.start);
+  S.marks.plasmid = S.marks.plasmid.filter(m => m !== hit);
+  if (!hit || hit.enz !== S.pen) S.marks.plasmid.push({enz:S.pen, start:site.start, len:site.len});
+  S.lastCheck = null;
+  save(); render();
+}
+function commit(a, b){
+  if (S.mol === 'plasmid'){ clearSel(); markShaded(Math.min(a, b)); return; }
+  const lo = Math.min(a, b), len = Math.abs(a - b) + 1, e = E[S.pen], seq = DATA[S.mol].seq;
+  /* a click, or a click on something already marked */
+  const hit = S.marks[S.mol].find(m => lo >= m.start && lo < m.start + m.len);
+  if (len === 1){
+    clearSel();
+    if (hit){
+      S.marks[S.mol] = S.marks[S.mol].filter(m => m !== hit);
+      S.lastCheck = null;
+      save(); render(); return;
+    }
+    addMark(lo);
+    return;
+  }
+  /* a drag of the right length */
+  if (len === e.site.length){ clearSel(); addMark(lo); return; }
+  /* a drag that is a base or two out: snap to the one site it contains */
+  if (Math.abs(len - e.site.length) <= 2){
+    const span = seq.slice(lo - 1, lo - 1 + len);
+    const first = span.indexOf(e.site);
+    if (first >= 0 && span.indexOf(e.site, first + 1) < 0){
+      clearSel(); addMark(lo + first); return;
+    }
+  }
+  setErr(L.errLen(len, e.id, e.site.length, e.site));
+}
+seqScroll.addEventListener('mousedown', ev => {
+  const p = posOf(ev); if (p == null) return;
+  ev.preventDefault();
+  setErr('');
+  dragFrom = p; paintSel(p, p);
+});
+seqScroll.addEventListener('mousemove', ev => {
+  if (dragFrom == null) return;
+  const p = posOf(ev); if (p != null) paintSel(dragFrom, p);
+});
+window.addEventListener('mouseup', ev => {
+  if (dragFrom == null) return;
+  const p = posOf(ev);
+  commit(dragFrom, p == null ? dragFrom : p);
+  dragFrom = null;
+});
+const touchPos = t => {
+  const n = document.elementFromPoint(t.clientX, t.clientY);
+  return n && n.closest('.b') ? +n.closest('.b').dataset.pos : null;
+};
+seqScroll.addEventListener('touchstart', ev => {
+  const p = touchPos(ev.touches[0]); if (p == null) return;
+  setErr(''); dragFrom = p; paintSel(p, p);
+}, {passive:true});
+seqScroll.addEventListener('touchmove', ev => {
+  if (dragFrom == null) return;
+  const p = touchPos(ev.touches[0]);
+  if (p != null) paintSel(dragFrom, p);
+}, {passive:true});
+seqScroll.addEventListener('touchend', ev => {
+  if (dragFrom == null) return;
+  const p = touchPos(ev.changedTouches[0]);
+  commit(dragFrom, p == null ? dragFrom : p);
+  dragFrom = null;
+});
+
+/* ============================ step 2: cut ============================ */
+function paneEnds(){
+  const left = cutsLeft();
+  if (S.guided && left.length && S.cuts[S.pen]) S.pen = left[0].id;
+  caption(L.capEnds);
+
+  if (left.length) nowDo(L.cutTask(S.pen), L.cutNote[S.pen]);
+  else nowDo(L.cutAllDone, '', true);
+
+  const box = document.createElement('div');
+  box.className = 'box';
+  box.innerHTML = `<h3>${L.enzymesH}</h3>`;
+  ENZYMES.forEach(x => {
+    const b = document.createElement('button');
+    b.className = 'enz' + (S.pen === x.id ? ' sel' : '');
+    b.style.color = ec(x);
+    const k = endKind(x);
+    b.innerHTML = `<i class="sw"></i><span class="nm">${x.id}</span>
+      <span class="st">${x.site}</span>
+      <span class="ct${S.cuts[x.id] ? ' good' : ''}">${S.cuts[x.id] ? L.endWord[k.kind] : L.notCut}</span>`;
+    b.onclick = () => { S.pen = x.id; S.guided = false; save(); render(); };
+    box.appendChild(b);
+  });
+  body.appendChild(box);
+
+  const e = E[S.pen], k = endKind(e);
+  const b2 = document.createElement('div');
+  b2.className = 'box';
+  b2.innerHTML = `<h3>${S.pen}</h3>`;
+  [[L.kvSite, e.site],
+   [L.kvPlas, ALL_SITES.plasmid[S.pen].length],
+   [L.kvViral, ALL_SITES.viral[S.pen].length],
+   [L.kvEnds, S.cuts[S.pen]
+      ? (k.kind === 'blunt' ? L.bluntNo : L.ovDesc(k.len, k.dir, k.seq))
+      : L.cutAndSee]
+  ].forEach(([a, v]) => {
+    const d = document.createElement('div');
+    d.className = 'kv';
+    d.innerHTML = `<span>${a}</span><b class="mono">${v}</b>`;
+    b2.appendChild(d);
+  });
+  const pat = document.createElement('div');
+  pat.innerHTML = `<div class="tiny" style="margin-top:6px">${L.cutPatH}</div>` + cutPattern(e);
+  b2.appendChild(pat);
+  const go = document.createElement('button');
+  go.className = 'btn pri wide'; go.style.marginTop = '10px';
+  go.textContent = L.cutWith(S.pen);
+  go.onclick = () => showCut(S.pen);
+  b2.appendChild(go);
+  body.appendChild(b2);
+
+  const tab = document.createElement('div');
+  tab.className = 'box';
+  tab.innerHTML = `<h3>${L.cutTableH}</h3>` + ENZYMES.map(x =>
+    `<div class="cutrow"><span class="nm" style="color:${ec(x)}">${x.id}</span>${cutPattern(x)}</div>`).join('');
+  body.appendChild(tab);
+
+  if (left.length){
+    const m = document.createElement('div');
+    m.className = 'msg';
+    m.innerHTML = L.stillTry(left.map(x => x.id).join(', '));
+    body.appendChild(m);
+  } else {
+    const t = document.createElement('div');
+    t.className = 'box';
+    t.innerHTML = `<h3>${L.sawH}</h3>`;
+    ENZYMES.forEach(x => {
+      const kk = endKind(x);
+      const d = document.createElement('div');
+      d.className = 'kv';
+      d.innerHTML = `<span style="color:${ec(x)}">${x.id}</span>`
+        + `<b>${kk.kind === 'blunt' ? L.sawBlunt : L.sawSticky(kk.dir, kk.seq)}</b>`;
+      t.appendChild(d);
+    });
+    body.appendChild(t);
+    nextBtn(L.toStep3, () => { S.stage = 3; save(); render(); });
+  }
+}
+/* the paper's way of drawing a cut: both strands, split where each one is cut */
+function cutPattern(e){
+  const c = comp(e.site);
+  const top = e.site.slice(0, e.top) + '  ' + e.site.slice(e.top);
+  const bot = c.slice(0, e.bot) + '  ' + c.slice(e.bot);
+  return `<div class="cutpat">5′ ---${top}--- 3′` + '\n' + `3′ ---${bot}--- 5′</div>`;
+}
+function showCut(enzId){
+  const e = E[enzId], k = endKind(e);
+  S.cuts[enzId] = true; save();
+  const mol = ALL_SITES.viral[enzId].length ? 'viral' : 'plasmid';
+  const at = ALL_SITES[mol][enzId][0] || null;
+  const seq = DATA[mol].seq, pad = 4;
+  const padL = at ? seq.slice(Math.max(0, at - 1 - pad), at - 1) : 'ACGT';
+  const padR = at ? seq.slice(at - 1 + e.site.length, at - 1 + e.site.length + pad) : 'TGCA';
+  const topSeq = padL + e.site + padR, botSeq = comp(topSeq);
+  const cutTop = padL.length + e.top, cutBot = padL.length + e.bot;
+  const ovFrom = Math.min(cutTop, cutBot), ovTo = Math.max(cutTop, cutBot);
+  const siteFrom = padL.length, siteTo = padL.length + e.site.length;
+
+  const nt = (ch, i) => {
+    const d = document.createElement('div');
+    d.className = 'nt' + (i < siteFrom || i >= siteTo ? ' pad' : ' site');
+    if (i >= ovFrom && i < ovTo) d.className = 'nt site ov';
+    d.textContent = ch;
+    return d;
+  };
+  const blank = () => {
+    const d = document.createElement('div');
+    d.className = 'nt gap'; d.innerHTML = '&nbsp;';
+    return d;
+  };
+  function piece(side){
+    const w = document.createElement('div');
+    w.className = 'piece ' + side;
+    const t = document.createElement('div'); t.className = 'strand';
+    const b = document.createElement('div'); b.className = 'strand';
+    const lab = s => { const d = document.createElement('div'); d.className = 'nt lbl'; d.textContent = s; return d; };
+    if (side === 'left'){ t.appendChild(lab('5′')); b.appendChild(lab('3′')); }
+    for (let i = 0; i < topSeq.length; i++){
+      const lt = i < cutTop, lb = i < cutBot;
+      if (side === 'left'){
+        t.appendChild(lt ? nt(topSeq[i], i) : blank());
+        b.appendChild(lb ? nt(botSeq[i], i) : blank());
+      } else {
+        t.appendChild(!lt ? nt(topSeq[i], i) : blank());
+        b.appendChild(!lb ? nt(botSeq[i], i) : blank());
+      }
+    }
+    if (side === 'right'){ t.appendChild(lab('3′')); b.appendChild(lab('5′')); }
+    w.append(t, b);
+    return w;
+  }
+  const dup = zoom.querySelector('.duplex');
+  dup.innerHTML = '';
+  const pieceL = piece('left'), pieceR = piece('right');
+  dup.append(pieceL, pieceR);
+
+  zoom.querySelector('.zt').innerHTML = L.zt(enzId, molName(mol), at);
+  const ends = zoom.querySelector('.ends');
+  ends.innerHTML = '';
+  const p1 = document.createElement('span');
+  p1.className = 'pill ' + (k.kind === 'blunt' ? 'blunt' : 'sticky');
+  p1.textContent = k.kind === 'blunt' ? L.pillBlunt : L.pillSticky(k.len, k.dir, k.seq);
+  const p2 = document.createElement('span');
+  p2.className = 'pill';
+  p2.textContent = L.pillCounts(ALL_SITES.plasmid[enzId].length, ALL_SITES.viral[enzId].length);
+  ends.append(p1, p2);
+  zoom.querySelector('.zexp').innerHTML =
+    k.kind === 'blunt' ? L.zexpBlunt : L.zexpSticky(k.len);
+  if (window.DNA3D) DNA3D.cut(enzId);
+  render();
+  zoom.classList.add('on');
+  requestAnimationFrame(() => { pieceL.classList.add('cut'); pieceR.classList.add('cut'); });
+}
+zoom.querySelector('.zclose').onclick = () => zoom.classList.remove('on');
+
+/* ============================ step 3: check ============================ */
+function paneCheck(){
+  caption(L.capCheck);
+  const total = quizCount();
+  if (wantQuizSync){
+    wantQuizSync = false;
+    const first = QKEYS.findIndex(k => !S.qDone[k]);
+    S.qIndex = first < 0 ? total : first;
+  }
+  if (S.qIndex > total) S.qIndex = total;
+  if (S.qIndex >= total){
+    nowDo(L.qAllDone, '', true);
+    const d = document.createElement('div');
+    d.className = 'box';
+    d.innerHTML = `<h3>${L.yourAnswers}</h3>`;
+    for (let i = 0; i < total; i++){
+      const q = question(i);
+      const r = document.createElement('div');
+      r.className = 'rule';
+      r.innerHTML = `<i class="y">✓</i><span>${i + 1}. ${q.opts[q.a]}</span>`;
+      d.appendChild(r);
+    }
+    body.appendChild(d);
+    nextBtn(L.toStep4, () => { S.stage = 4; save(); render(); });
+    const again = document.createElement('button');
+    again.className = 'btn ghost wide';
+    again.textContent = L.againBtn;
+    again.onclick = () => { S.qDone = {}; S.qPick = {}; S.qIndex = 0; wantQuizSync = false; save(); render(); };
+    body.appendChild(again);
+    return;
+  }
+  const q = question(S.qIndex);
+  nowDo(L.qTask(S.qIndex + 1, total), L.qWhy);
+  const box = document.createElement('div');
+  box.className = 'box';
+  const head = document.createElement('p');
+  head.className = 'lede';
+  head.style.marginBottom = '10px';
+  head.textContent = q.q;
+  box.appendChild(head);
+  const picked = S.qPick[q.id];
+  q.opts.forEach((o, oi) => {
+    const lab = document.createElement('button');
+    lab.className = 'opt';
+    let mark = '';
+    if (picked != null && oi === picked){
+      lab.classList.add(oi === q.a ? 'right' : 'wrong');
+      mark = oi === q.a ? '✓' : '✗';
+    }
+    lab.innerHTML = `<span class="mark">${mark}</span><span>${o}</span>`;
+    lab.onclick = () => {
+      S.qPick[q.id] = oi;
+      if (oi === q.a) S.qDone[q.id] = true;
+      save(); render();
+    };
+    box.appendChild(lab);
+  });
+  body.appendChild(box);
+
+  if (picked != null){
+    const m = document.createElement('div');
+    const right = picked === q.a;
+    m.className = 'msg ' + (right ? 'good' : 'bad');
+    m.textContent = right ? q.why : L.notThat(q.why);
+    body.appendChild(m);
+    if (right){
+      nextBtn(S.qIndex === total - 1 ? L.finishQ : L.nextQ,
+        () => { S.qIndex++; save(); render(); });
+    }
+  }
+  const done = QKEYS.filter(k => S.qDone[k]).length;
+  const p = document.createElement('p');
+  p.className = 'tiny';
+  p.textContent = L.qScore(done, total);
+  body.appendChild(p);
+}
+
+/* ============================ step 4: choose ============================ */
+function panePick(){
+  caption(L.capPick);
+  nowDo(L.pickTask, L.pickWhy);
+
+  const job = document.createElement('div');
+  job.className = 'box';
+  job.innerHTML = `<h3>${L.jobH}</h3>`
+    + L.job.map((t, i) =>
+        `<div class="rule"><i class="d">${i + 1}</i><span>${typeof t === 'function' ? t(LIMIT) : t}</span></div>`)
+      .join('');
+  body.appendChild(job);
+
+  const tbl = document.createElement('div');
+  tbl.className = 'box';
+  tbl.innerHTML = `<h3>${L.foundH}</h3>`;
+  const t = document.createElement('table');
+  t.className = 'find';
+  t.innerHTML = '<tr>' + L.th.map(h => `<th>${h}</th>`).join('') + '</tr>';
+  ENZYMES.forEach(x => {
+    const k = endKind(x);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="color:${ec(x)}">${x.id}</td>`
+      + `<td>${ALL_SITES.plasmid[x.id].length}</td>`
+      + `<td>${ALL_SITES.viral[x.id].length}</td>`
+      + `<td>${k.kind === 'blunt' ? L.tdBlunt : L.tdSticky(k.dir)}</td>`;
+    t.appendChild(tr);
+  });
+  tbl.appendChild(t);
+  const foot = document.createElement('p');
+  foot.className = 'tiny'; foot.style.marginTop = '8px';
+  foot.textContent = L.foundFoot;
+  tbl.appendChild(foot);
+  body.appendChild(tbl);
+
+  const pick = document.createElement('div');
+  pick.className = 'box';
+  pick.innerHTML = `<h3>${L.myEnz}</h3>`;
+  ENZYMES.forEach(x => {
+    const b = document.createElement('button');
+    b.className = 'enz' + (S.choice === x.id ? ' sel' : '');
+    b.style.color = ec(x);
+    b.innerHTML = `<i class="sw"></i><span class="nm">${x.id}</span><span class="st">${x.site}</span>`;
+    b.onclick = () => { S.choice = x.id; S.defended = false; S.judged = ''; save(); render(); };
+    pick.appendChild(b);
+  });
+  body.appendChild(pick);
+
+  const ta = document.createElement('div');
+  ta.className = 'box';
+  ta.innerHTML = `<h3>${L.whyOne}</h3>`;
+  const area = document.createElement('textarea');
+  area.placeholder = L.whyPlaceholder;
+  area.value = S.why || '';
+  area.oninput = () => { S.why = area.value; save(); };
+  ta.appendChild(area);
+  const go = document.createElement('button');
+  go.className = 'btn pri wide'; go.style.marginTop = '9px';
+  go.textContent = L.submitBtn;
+  go.onclick = () => {
+    if (!S.choice){ note(L.pickFirst, 'warn'); return; }
+    if ((S.why || '').trim().length < 20){ note(L.writeFirst, 'warn'); return; }
+    const v = verdict(S.choice), picked = S.choice;
+    S.defended = v.ok; S.judged = picked; save(); render();
+    note(v.ok ? L.passesAll(picked) : L.failsN(picked, v.rules.filter(r => !r.ok).length),
+         v.ok ? 'good' : 'bad');
+  };
+  ta.appendChild(go);
+  body.appendChild(ta);
+
+  /* the rule-by-rule verdict appears only after Submit */
+  if (S.choice && S.judged === S.choice){
+    const v = verdict(S.choice);
+    const res = document.createElement('div');
+    res.className = 'box';
+    res.innerHTML = `<h3>${L.againstRules(S.choice)}</h3>`;
+    v.rules.forEach(r => {
+      const d = document.createElement('div');
+      d.className = 'rule';
+      d.innerHTML = `<i class="${r.ok ? 'y' : 'n'}">${r.ok ? '✓' : '✗'}</i><span>${r.text}</span>`;
+      res.appendChild(d);
+    });
+    body.appendChild(res);
+    if (v.ok){
+      const t = document.createElement('div');
+      t.className = 'msg good';
+      t.textContent = L.defendTeacher;
+      body.appendChild(t);
+      nextBtn(L.toStep5, () => { S.stage = 5; save(); render(); });
+    }
+  }
+}
+
+/* ============================ step 5: build ============================ */
+/* top-strand length of the piece between the outermost viral cuts */
+function pieceLen(enz){
+  const e = E[enz], v = ALL_SITES.viral[enz].map(x => cutAfter(e, x));
+  return Math.max(...v) - Math.min(...v);
+}
+const plasmidCut = enz => cutAfter(E[enz], ALL_SITES.plasmid[enz][0]);
+function paneBuild(){
+  const enz = ANSWER.includes(S.choice) ? S.choice : ANSWER[0];
+  const k = endKind(E[enz]);
+  caption(L.capBuild);
+
+  const step = !S.cutDone ? 1 : (!S.orient ? 2 : (!S.built ? 3 : 4));
+  nowDo(
+    step === 1 ? L.bTask1(enz) : step === 2 ? L.bTask2 : step === 3 ? L.bTask3 : L.bTask4,
+    step === 1 ? L.bWhy1(enz) : step === 2 ? L.bWhy2 : step === 3 ? L.bWhy3 : '',
+    step === 4);
+
+  const steps = document.createElement('div');
+  steps.className = 'box';
+  steps.innerHTML = `<h3>${L.withEnz(enz)}</h3>`;
+
+  const b1 = document.createElement('button');
+  b1.className = 'btn wide' + (step === 1 ? ' pri' : '');
+  b1.textContent = L.b1;
+  b1.onclick = () => {
+    S.cutDone = true; S.orient = ''; S.built = false; save(); render();
+    if (window.DNA3D) DNA3D.build('cut', enz);
+    note(L.cutNoteMsg(plasmidCut(enz), pieceLen(enz)), 'good');
+  };
+  steps.appendChild(b1);
+
+  const row = document.createElement('div');
+  row.className = 'btnrow'; row.style.marginTop = '8px';
+  const asis = document.createElement('button');
+  asis.className = 'btn' + (step === 2 ? ' pri' : '');
+  asis.textContent = L.b2a;
+  asis.disabled = !S.cutDone;
+  asis.onclick = () => fit('forward', enz);
+  const flip = document.createElement('button');
+  flip.className = 'btn';
+  flip.textContent = L.b2b;
+  flip.disabled = !S.cutDone;
+  flip.onclick = () => fit('reverse', enz);
+  row.append(asis, flip);
+  steps.appendChild(row);
+
+  const b3 = document.createElement('button');
+  b3.className = 'btn wide' + (step === 3 ? ' pri' : '');
+  b3.style.marginTop = '8px';
+  b3.textContent = L.b3;
+  b3.disabled = !S.orient;
+  b3.onclick = () => { S.built = true; save(); render(); if (window.DNA3D) DNA3D.build('seal', enz, S.orient); };
+  steps.appendChild(b3);
+  body.appendChild(steps);
+
+  if (S.orient){
+    const fwd = S.orient === 'forward';
+    const m = document.createElement('div');
+    m.className = 'msg good';
+    m.innerHTML = fwd ? L.fwdMsg(k.seq, comp(k.seq)) : L.revMsg(enz);
+    body.appendChild(m);
+  }
+
+  if (S.built){
+    const done = document.createElement('div');
+    done.className = 'box';
+    done.innerHTML = `<h3>${S.orient === 'forward' ? L.builtOk : L.builtRev}</h3>`;
+    [[L.kvPlasmid, L.kvPlasmidV(DATA.plasmid.seq.length, plasmidCut(enz))],
+     [L.kvPiece, L.kvPieceV(pieceLen(enz))],
+     [L.kvLen, L.kvLenV(DATA.plasmid.seq.length + pieceLen(enz))],
+     [L.kvJoins, L.kvJoinsV(k.len, k.dir)],
+     [L.kvDir, S.orient === 'forward' ? L.kvDirFwd : L.kvDirRev]]
+      .forEach(([a, v]) => {
+        const d = document.createElement('div');
+        d.className = 'kv';
+        d.innerHTML = `<span>${a}</span><b>${v}</b>`;
+        done.appendChild(d);
+      });
+    body.appendChild(done);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'msg good';
+    wrap.innerHTML = L.wrapOk;
+    body.appendChild(wrap);
+    const mate = document.createElement('div');
+    mate.className = 'msg';
+    mate.textContent = L.compareMate;
+    body.appendChild(mate);
+  }
+
+  const again = document.createElement('button');
+  again.className = 'btn ghost wide';
+  again.textContent = L.buildAgain;
+  again.onclick = () => {
+    S.orient = ''; S.built = false; S.cutDone = false; save(); render();
+    if (window.DNA3D) DNA3D.build('reset', enz);
+  };
+  body.appendChild(again);
+}
+function fit(dir, enz){
+  S.orient = dir; S.built = false; save(); render();
+  if (window.DNA3D) DNA3D.build('fit', enz, dir);
+}
+
+/* ============================ go ============================ */
+window.APP = {render, note};
+applyLang();
+applyTheme();
+window.DNA = {DATA, ALL_SITES, E, S, PROM, GENE, ENZYMES, endKind, ec, lab: () => L.lab,
+              labCuts: (a, b) => L.labCuts(a, b), labCutsN: n => L.labCutsN(n)};
+render();
+
+</script>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const {DATA, ALL_SITES, E, S, PROM, GENE, ec} = window.DNA;
+
+const canvas = document.getElementById('scene');
+let renderer = null;
+try { renderer = new THREE.WebGLRenderer({canvas, antialias:true}); }
+catch (err){
+  canvas.style.display = 'none';
+  document.getElementById('noGl').style.display = 'grid';
+  document.getElementById('scenehint').style.display = 'none';
+}
+if (renderer){
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const THEMES = {
+    dark: {bg:0x0a0e16, near:36, far:78, grid1:0x18202f, grid2:0x111823,
+           sky:0xbcd4ff, ground:0x090c13, keyI:1.4, rimI:0.6,
+           plate:'rgba(10,14,22,.82)', ink:'#eef2fb',
+           RC:{ori:0x4aa3ff, amp:0x3ddc97, backbone:0x7f8aa3, flank:0x5a6480,
+               promoter:0x7c5cff, gene:0xffd93d}},
+    light:{bg:0xe9eef7, near:40, far:92, grid1:0xc4d0e2, grid2:0xd9e1ee,
+           sky:0xffffff, ground:0xb9c4d6, keyI:1.1, rimI:0.35,
+           plate:'rgba(255,255,255,.92)', ink:'#111a28',
+           RC:{ori:0x1f7fd0, amp:0x0f9d63, backbone:0x6b7589, flank:0x8e97aa,
+               promoter:0x6a3fe0, gene:0xc99400}},
+  };
+  let T = THEMES[S.light ? 'light' : 'dark'];
+  let RC = T.RC;
+
+  /* layout: each molecule keeps to its own side, and nothing drifts */
+  const P = {x:-8.2, y:0, z:0, R:5.0, tilt:-0.36};
+  const V = {x:7.4, y:0, z:0, len:10.4};
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(T.bg);
+  scene.fog = new THREE.Fog(T.bg, T.near, T.far);
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
+  camera.position.set(-1.5, 7.5, 27);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.target.set(-0.5, 0, 0);
+  controls.minDistance = 6; controls.maxDistance = 60;
+
+  const sky = new THREE.HemisphereLight(T.sky, T.ground, 0.9);
+  const key = new THREE.DirectionalLight(0xffffff, T.keyI); key.position.set(6, 12, 10);
+  const rim = new THREE.DirectionalLight(0x6fa8ff, T.rimI); rim.position.set(-9, -5, -7);
+  scene.add(sky, key, rim);
+  let grid = new THREE.GridHelper(80, 40, T.grid1, T.grid2);
+  grid.position.y = -7; scene.add(grid);
+
+  const mat = () => new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.38, metalness:0.1});
+  function paint(geo, tubular, radial, pick){
+    const n = geo.attributes.position.count, arr = new Float32Array(n * 3), c = new THREE.Color();
+    for (let i = 0; i < n; i++){
+      c.setHex(pick(Math.floor(i / (radial + 1)) / tubular));
+      arr[i*3] = c.r; arr[i*3+1] = c.g; arr[i*3+2] = c.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  }
+  const rungGeo = new THREE.CylinderGeometry(0.05, 0.05, 1, 6);
+  function rung(p1, p2, hex){
+    const m = new THREE.Mesh(rungGeo, new THREE.MeshStandardMaterial(
+      {color:hex, roughness:0.6, transparent:true, opacity:0.7}));
+    m.position.copy(p1).lerp(p2, 0.5);
+    m.scale.y = p1.distanceTo(p2);
+    m.lookAt(p2); m.rotateX(Math.PI / 2);
+    return m;
+  }
+  /* center: where the gap sits, as a fraction of the way round from base 1 */
+  function ring(colorAt0, gap, R, center){
+    const g = new THREE.Group(), A = 0.55, TURNS = 26, N = 720;
+    const span = 1 - (gap || 0), start = (center || 0) + (gap || 0) / 2;
+    const colorAt = (gap || center) ? (u => colorAt0((((start + u * span) % 1) + 1) % 1)) : colorAt0;
+    const at = (u, k) => {
+      const f = start + u * span, a = f * Math.PI * 2, w = f * Math.PI * 2 * TURNS + k;
+      const r = R + Math.cos(w) * A;
+      return new THREE.Vector3(Math.cos(a) * r, Math.sin(w) * A, Math.sin(a) * r);
+    };
+    for (const k of [0, Math.PI]){
+      const pts = [];
+      for (let i = 0; i <= N; i++) pts.push(at(i / N, k));
+      const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false), N, 0.155, 7, false);
+      paint(geo, N, 7, colorAt);
+      g.add(new THREE.Mesh(geo, mat()));
+    }
+    for (let i = 0; i < 130; i++){
+      const u = (i + 0.5) / 130;
+      g.add(rung(at(u, 0), at(u, Math.PI), colorAt(u)));
+    }
+    return g;
+  }
+  function line(colorAt, len){
+    const g = new THREE.Group(), A = 0.52, TURNS = Math.max(4, Math.round(len * 0.95)), N = 500;
+    const at = (u, k) => {
+      const w = u * Math.PI * 2 * TURNS + k;
+      /* right-handed, like B-DNA: y = cos, z = sin as it runs along +x */
+      return new THREE.Vector3(-len/2 + u * len, Math.cos(w) * A, Math.sin(w) * A);
+    };
+    for (const k of [0, Math.PI]){
+      const pts = [];
+      for (let i = 0; i <= N; i++) pts.push(at(i / N, k));
+      const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false), N, 0.155, 7, false);
+      paint(geo, N, 7, colorAt);
+      g.add(new THREE.Mesh(geo, mat()));
+    }
+    for (let i = 0; i < 80; i++){
+      const u = (i + 0.5) / 80;
+      g.add(rung(at(u, 0), at(u, Math.PI), colorAt(u)));
+    }
+    return g;
+  }
+  const regionPick = (mol) => (u) => {
+    const len = DATA[mol].seq.length, pos = Math.min(len, Math.max(1, Math.round(u * len)));
+    for (const r of DATA[mol].regions) if (pos >= r.start && pos <= r.end) return RC[r.kind];
+    return RC.backbone;
+  };
+
+  let plasmid = null, viral = null, fragment = null, recomb = null, marksOn = false;
+  const cutU = id => (ALL_SITES.plasmid[id][0] + E[id].top - 1) / DATA.plasmid.seq.length;
+  /* turn a ring about its own axis so fraction u faces the camera (angle 90 degrees) */
+  const faceY = u => u * Math.PI * 2 - Math.PI / 2;
+  function makePlasmid(gap, center){
+    if (plasmid) scene.remove(plasmid);
+    plasmid = ring(regionPick('plasmid'), gap || 0, P.R, center || 0);
+    plasmid.position.set(P.x, P.y, P.z);
+    plasmid.rotation.x = P.tilt;
+    scene.add(plasmid);
+  }
+  function makeViral(){
+    if (viral) scene.remove(viral);
+    viral = line(regionPick('viral'), V.len);
+    viral.position.set(V.x, V.y, V.z);
+    scene.add(viral);
+  }
+
+  /* labels: world sprites, hidden when they would sit on one another */
+  const labels = [];
+  function sprite(text, hex, scale){
+    const f = 50, pad = 24, c = document.createElement('canvas'), g0 = c.getContext('2d');
+    g0.font = `600 ${f}px ui-sans-serif, system-ui, sans-serif`;
+    c.width = Math.ceil(g0.measureText(text).width) + pad * 2;
+    c.height = f + pad * 2;
+    const g = c.getContext('2d');
+    g.font = `600 ${f}px ui-sans-serif, system-ui, sans-serif`;
+    g.fillStyle = T.plate;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(0, 0, c.width, c.height, 20); else g.rect(0, 0, c.width, c.height);
+    g.fill();
+    g.strokeStyle = '#' + hex.toString(16).padStart(6, '0') + 'bb';
+    g.lineWidth = 3; g.stroke();
+    g.fillStyle = T.ink; g.textBaseline = 'middle';
+    g.fillText(text, pad, c.height / 2 + 2);
+    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial(
+      {map:tex, transparent:true, depthWrite:false, depthTest:false}));
+    const h = (scale || 1) * 0.95;
+    s.scale.set(h * c.width / c.height, h, 1);
+    return s;
+  }
+  function clearLabels(){
+    labels.forEach(s => { scene.remove(s); s.material.map.dispose(); s.material.dispose(); });
+    labels.length = 0;
+  }
+  function addLabel(text, pos, hex, scale){
+    const s = sprite(text, hex, scale);
+    s.position.copy(pos);
+    s.renderOrder = 10;
+    scene.add(s); labels.push(s);
+    return s;
+  }
+  function ringPoint(u, out){
+    const a = u * Math.PI * 2, r = P.R + (out == null ? 2.0 : out);
+    const v = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
+    v.applyAxisAngle(new THREE.Vector3(1, 0, 0), P.tilt);
+    return v.add(new THREE.Vector3(P.x, P.y, P.z));
+  }
+  const midU = (mol, r) => ((r.start + r.end) / 2) / DATA[mol].seq.length;
+  const viralX = (u) => V.x - V.len / 2 + u * V.len;
+
+  function baseLabels(){
+    clearLabels();
+    const ori = DATA.plasmid.regions.find(r => r.kind === 'ori');
+    const amp = DATA.plasmid.regions.find(r => r.kind === 'amp');
+    addLabel(LAB().plasmid, new THREE.Vector3(P.x, -4.0, 0), RC.backbone, 1.0);
+    addLabel(LAB().viral, new THREE.Vector3(V.x, -3.0, 0), RC.flank, 1.0);
+    addLabel(LAB().ori, ringPoint(midU('plasmid', ori)), RC.ori, 0.8);
+    addLabel(LAB().amp, ringPoint(midU('plasmid', amp)), RC.amp, 0.8);
+    addLabel(LAB().gene, new THREE.Vector3(viralX(midU('viral', GENE)), 3.4, 0), RC.gene, 0.85);
+    addLabel(LAB().promoter, new THREE.Vector3(viralX(midU('viral', PROM)), 1.9, 0), RC.promoter, 0.8);
+  }
+
+  const markGeo = new THREE.SphereGeometry(0.27, 14, 10);
+  function showMarks(){
+    [[plasmid, 'plasmid'], [viral, 'viral']].forEach(([g, mol]) => {
+      if (!g) return;
+      const old = g.getObjectByName('marks');
+      if (old) g.remove(old);
+      if (!marksOn) return;
+      const grp = new THREE.Group(); grp.name = 'marks';
+      for (const m of (S.marks[mol] || [])){
+        const good = ALL_SITES[mol][m.enz].includes(m.start) && m.len === E[m.enz].site.length;
+        if (!good) continue;
+        const u = (m.start - 1) / DATA[mol].seq.length;
+        const col = new THREE.Color(ec(E[m.enz]));
+        const mesh = new THREE.Mesh(markGeo, new THREE.MeshStandardMaterial(
+          {color:col, emissive:col, emissiveIntensity:0.85, roughness:0.3}));
+        if (mol === 'plasmid'){
+          const a = u * Math.PI * 2, r = P.R + 0.75;
+          mesh.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+        } else {
+          mesh.position.set(-V.len/2 + u * V.len, 1.0, 0);
+        }
+        grp.add(mesh);
+      }
+      g.add(grp);
+    });
+  }
+  function clearBuild(){
+    if (fragment){ scene.remove(fragment); fragment = null; }
+    if (recomb){ scene.remove(recomb); recomb = null; }
+  }
+
+  const LAB = () => DNA.lab();
+  let lastStage = null, lastBuild = null;
+  const API = {
+    /* repaint everything the theme touches, then let the next render rebuild */
+    theme(isLight){
+      T = THEMES[isLight ? 'light' : 'dark'];
+      RC = T.RC;
+      scene.background = new THREE.Color(T.bg);
+      scene.fog = new THREE.Fog(T.bg, T.near, T.far);
+      sky.color.setHex(T.sky); sky.groundColor.setHex(T.ground);
+      key.intensity = T.keyI; rim.intensity = T.rimI;
+      scene.remove(grid);
+      grid = new THREE.GridHelper(80, 40, T.grid1, T.grid2);
+      grid.position.y = -7; scene.add(grid);
+      lastStage = null;
+    },
+    stage(id){
+      const fresh = id !== lastStage;
+      lastStage = id;
+      marksOn = (id === 'scan');
+      if (fresh){
+        clearBuild();
+        makePlasmid(0); makeViral(); baseLabels();
+        if (id === 'build' && lastBuild){
+          const b = lastBuild;
+          API.build(b.what, b.enz, b.dir);
+        }
+      }
+      if (plasmid) plasmid.visible = true;
+      if (viral) viral.visible = true;
+      showMarks();
+    },
+    cut(enzId){
+      const n = ALL_SITES.plasmid[enzId].length;
+      if (plasmid) scene.remove(plasmid);
+      if (n > 1){
+        /* the real fragments: each arc runs from one cut to the next, at its true length */
+        plasmid = new THREE.Group();
+        const e = E[enzId], len = DATA.plasmid.seq.length;
+        const cuts = ALL_SITES.plasmid[enzId].map(x => (x + e.top - 1) / len).sort((a, b) => a - b);
+        const g = 0.012;
+        cuts.forEach((f0, i) => {
+          const f1 = i + 1 < cuts.length ? cuts[i + 1] : cuts[0] + 1, L = f1 - f0;
+          const arc = ring(regionPick('plasmid'), 1 - L + g, P.R, f0 - (1 - L) / 2);
+          const mid = (f0 + f1) / 2 * Math.PI * 2;
+          arc.position.set(Math.cos(mid) * 0.9, (i % 2 ? 0.25 : -0.25), Math.sin(mid) * 0.9);
+          plasmid.add(arc);
+        });
+        plasmid.position.set(P.x, P.y, P.z);
+        plasmid.rotation.x = P.tilt;
+        scene.add(plasmid);
+      } else {
+        makePlasmid(0.055, n === 1 ? cutU(enzId) : 0);
+        if (n === 1) plasmid.rotation.y = faceY(cutU(enzId));
+      }
+      if (!viral || !viral.parent) makeViral();
+      if (viral) viral.visible = true;
+      clearLabels();
+      const hex = new THREE.Color(ec(E[enzId])).getHex();
+      addLabel(DNA.labCuts(enzId, n),
+               new THREE.Vector3(P.x, -4.0, 0), hex, 1.0);
+      addLabel(DNA.labCutsN(ALL_SITES.viral[enzId].length),
+               new THREE.Vector3(V.x, -3.0, 0), hex, 1.0);
+    },
+    build(what, enzId, dir){
+      lastBuild = what === 'reset' ? null : {what, enz:enzId, dir};
+      if (what === 'reset'){
+        clearBuild(); makePlasmid(0); makeViral(); baseLabels();
+        if (viral) viral.visible = true;
+        return;
+      }
+      if (what === 'cut'){
+        clearBuild();
+        makePlasmid(0.07, cutU(enzId));
+        plasmid.rotation.y = faceY(cutU(enzId));
+        if (viral) viral.visible = false;
+        const promFrac = (PROM.end - PROM.start) / (GENE.end - PROM.start);
+        fragment = line(u => u < promFrac ? RC.promoter : RC.gene, 7.4);
+        fragment.position.set(V.x, V.y, V.z);
+        scene.add(fragment);
+        clearLabels();
+        addLabel(LAB().open, new THREE.Vector3(P.x, -4.0, 0), RC.backbone, 1.0);
+        addLabel(LAB().freed, new THREE.Vector3(V.x, -2.8, 0), RC.gene, 0.95);
+      }
+      if (what === 'fit' && fragment){
+        /* the opening faces the camera: line the piece up just in front of it */
+        if (viral) viral.visible = false;
+        const where = ringPoint(0.25, 1.9);
+        fragment.position.set(where.x, where.y + 0.6, where.z);
+        fragment.rotation.set(P.tilt, 0, dir === 'reverse' ? Math.PI : 0);
+        fragment.scale.setScalar(0.78);
+        clearLabels();
+        addLabel(dir === 'reverse' ? LAB().turned : LAB().lined,
+                 new THREE.Vector3(fragment.position.x, fragment.position.y + 2.0, fragment.position.z),
+                 dir === 'reverse' ? 0xffd166 : RC.gene, 0.9);
+        addLabel(LAB().plasmid, new THREE.Vector3(P.x, -4.0, 0), RC.backbone, 1.0);
+      }
+      if (what === 'seal'){
+        clearBuild();
+        if (plasmid) scene.remove(plasmid);
+        if (viral) viral.visible = false;
+        const pl = DATA.plasmid.seq.length, ins = GENE.end - PROM.start + 1;
+        const cut = ALL_SITES.plasmid[enzId][0] + E[enzId].top - 1, total = pl + ins;
+        const promShare = (PROM.end - PROM.start + 1) / ins;
+        const pickPlasmid = (pos) => {
+          for (const r of DATA.plasmid.regions) if (pos >= r.start && pos <= r.end) return RC[r.kind];
+          return RC.backbone;
+        };
+        recomb = ring((u) => {
+          const pos = u * total;
+          if (pos < cut) return pickPlasmid(pos);
+          if (pos < cut + ins){
+            const q = (pos - cut) / ins;
+            const isProm = dir === 'reverse' ? q > 1 - promShare : q < promShare;
+            return isProm ? RC.promoter : RC.gene;
+          }
+          return pickPlasmid(pos - ins);
+        }, 0, P.R * 1.12);
+        recomb.position.set(-1.0, 0, 0);
+        recomb.rotation.set(P.tilt, faceY((cut + ins / 2) / total), 0);
+        scene.add(recomb);
+        clearLabels();
+        addLabel(dir === 'reverse' ? LAB().sealedRev : LAB().rec,
+                 new THREE.Vector3(-1.0, -4.4, 0),
+                 dir === 'reverse' ? 0xffd166 : RC.gene, 1.05);
+      }
+    },
+  };
+  API.redraw = () => { lastStage = null; };
+  window.DNA3D = API;
+
+  /* keep labels from sitting on top of one another */
+  const v3 = new THREE.Vector3();
+  function declutter(){
+    const boxes = [];
+    for (const s of labels){
+      s.visible = true;
+      v3.copy(s.position).project(camera);
+      if (v3.z > 1){ s.visible = false; continue; }
+      const dist = Math.max(0.001, camera.position.distanceTo(s.position));
+      const hw = (s.scale.x / dist) * 0.95, hh = (s.scale.y / dist) * 0.95;
+      const box = {x0:v3.x - hw, x1:v3.x + hw, y0:v3.y - hh, y1:v3.y + hh};
+      if (boxes.some(b => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1))){
+        s.visible = false; continue;
+      }
+      boxes.push(box);
+    }
+  }
+  /* frame both molecules (about x = -15 to 14) until the student moves the camera */
+  let userMoved = false;
+  controls.addEventListener('start', () => { userMoved = true; });
+  const VIEW = new THREE.Vector3(-1, 7.5, 27);
+  function resize(){
+    const r = canvas.getBoundingClientRect();
+    const w = Math.max(1, r.width), h = Math.max(1, r.height);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    if (!userMoved){
+      const d = Math.max(28, 16.5 / (Math.tan(THREE.MathUtils.degToRad(21)) * camera.aspect));
+      camera.position.copy(controls.target).add(VIEW.clone().setLength(d));
+    }
+  }
+  addEventListener('resize', resize);
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+
+  function tick(){
+    controls.update();
+    declutter();
+    renderer.render(scene, camera);
+    requestAnimationFrame(tick);
+  }
+  tick();
+  API.theme(!!S.light);
+  if (window.APP) window.APP.render();
+}
+</script>
+</body>
+</html>

@@ -63,7 +63,8 @@ window.VL_CATALOG = [
     { key: 'latticeenergy', sym: 'Le', type: 'simulation', family: 'phys', link: 'simulations/lattice_energy_lab/' },
     { key: 'chiralitynobel', sym: 'Ch', type: 'simulation', family: 'chem', badge: 'Nobel', link: 'simulations/chirality_nobel_2026/' },
     { key: 'molecularstudio', sym: 'Ms', type: 'simulation', family: 'chem', badge: '3D', link: 'simulations/molecular-studio/b06-v2/' },
-    { key: 'lewisbuilder', sym: 'Lw', type: 'simulation', family: 'chem', link: 'simulations/lewis-structure-builder/' }
+    { key: 'lewisbuilder', sym: 'Lw', type: 'simulation', family: 'chem', link: 'simulations/lewis-structure-builder/' },
+    { key: 'recombinantplasmid', sym: 'Rp', type: 'simulation', family: 'life', badge: '3D', link: 'simulations/recombinant-plasmid/' }
 ];
 
 // ===== LINE ART =====
@@ -438,6 +439,20 @@ window.VL_CATALOG = [
                 <path class="art-ac draw" pathLength="1" d="M59.3 156.4A64 64 0 0 0 123 162"/>${head(127, 160, -28, 7)}
                 <text class="art-tx" x="96" y="190" text-anchor="middle">S</text>
                 <text class="art-tx" x="224" y="190" text-anchor="middle">R</text>`;
+        },
+
+        recombinantplasmid() {
+            // A plasmid ring carrying the inserted gene (accent arc), beside the HindIII sticky-end cut.
+            return `<circle class="art-ln" cx="112" cy="102" r="62" stroke-width="2.2"/>
+                <circle class="art-ln art-soft" cx="112" cy="102" r="52"/>
+                <path class="art-ac draw" pathLength="1" stroke-width="6" d="M112 40A62 62 0 0 1 165.7 71"/>
+                <circle class="art-fc" cx="112" cy="40" r="4"/>
+                <circle class="art-fc" cx="165.7" cy="71" r="4"/>
+                <text class="art-tx" x="112" y="106" text-anchor="middle">HBsAg</text>
+                <text class="art-tx" x="210" y="88">5′ A&#160;&#160;AGCTT 3′</text>
+                <text class="art-tx" x="210" y="106">3′ TTCGA&#160;&#160;A 5′</text>
+                <path class="art-ln art-dash art-soft" d="M210 118H300"/>
+                <text class="art-tx" x="210" y="136">HindIII</text>`;
         }
     };
 

@@ -85,7 +85,8 @@
                     latticeenergy: "Lattice Energy",
                     chiralitynobel: "Chirality Nobel",
                     molecularstudio: "Molecular Studio",
-                    lewisbuilder: "Lewis Builder"
+                    lewisbuilder: "Lewis Builder",
+                    recombinantplasmid: "Recombinant DNA"
                 },
                 about: {
                     eyebrow: "About",
@@ -134,6 +135,11 @@
                     title: "Lewis Structure Builder",
                     description: "Draw Lewis structures for practice molecules and ions, check shared and lone pairs, then turn the matching electron-domain geometry in 3D.",
                     tags: ["Lewis Structures", "Valence Electrons", "Molecular Geometry", "Chemistry"]
+                },
+                recombinantplasmid: {
+                    title: "Build a Recombinant Plasmid",
+                    description: "PLTW Medical Interventions 1.4.2 as a guided lab: find restriction sites on a plasmid and viral DNA, compare sticky and blunt ends, choose the one enzyme that meets the guidelines, then cut and ligate the hepatitis B surface antigen gene into the plasmid in 3D. In English and Spanish.",
+                    tags: ["Recombinant DNA", "Restriction Enzymes", "Vaccines", "Biology"]
                 }
             }
         },
@@ -215,7 +221,8 @@
                     latticeenergy: "Qəfəs enerjisi",
                     chiralitynobel: "Xirallıq Nobeli",
                     molecularstudio: "Molekulyar studiya",
-                    lewisbuilder: "Lyuis qurucusu"
+                    lewisbuilder: "Lyuis qurucusu",
+                    recombinantplasmid: "Rekombinant DNT"
                 },
                 about: {
                     eyebrow: "Haqqında",
@@ -264,6 +271,11 @@
                     title: "Lyuis strukturu qurucusu",
                     description: "Təcrübə molekulları və ionlar üçün Lyuis strukturlarını çəkin, ortaq və bölünməmiş elektron cütlərini yoxlayın, sonra uyğun elektron domen həndəsəsini 3D-də fırladın.",
                     tags: ["Lyuis strukturları", "Valent elektronlar", "Molekulun həndəsəsi", "Kimya"]
+                },
+                recombinantplasmid: {
+                    title: "Rekombinant plazmid qurun",
+                    description: "PLTW Medical Interventions 1.4.2 əsasında bələdçili laboratoriya: plazmid və viral DNT-də restriksiya saytlarını tapın, yapışqan və küt ucları müqayisə edin, qaydalara cavab verən yeganə fermenti seçin, sonra hepatit B səth antigeni genini 3D-də kəsib plazmidə birləşdirin. İngilis və ispan dillərində.",
+                    tags: ["Rekombinant DNT", "Restriksiya fermentləri", "Peyvəndlər", "Biologiya"]
                 }
             }
         },
@@ -345,7 +357,8 @@
                     latticeenergy: "Örgü enerjisi",
                     chiralitynobel: "Kiralite Nobeli",
                     molecularstudio: "Moleküler Stüdyo",
-                    lewisbuilder: "Lewis Kurucu"
+                    lewisbuilder: "Lewis Kurucu",
+                    recombinantplasmid: "Rekombinant DNA"
                 },
                 about: {
                     eyebrow: "Hakkında",
@@ -394,6 +407,11 @@
                     title: "Lewis Yapısı Kurucu",
                     description: "Alıştırma molekülleri ve iyonları için Lewis yapıları çizin, bağlayıcı ve ortaklanmamış elektron çiftlerini kontrol edin, ardından uygun elektron bölgesi geometrisini 3B olarak döndürün.",
                     tags: ["Lewis Yapıları", "Değerlik Elektronları", "Molekül Geometrisi", "Kimya"]
+                },
+                recombinantplasmid: {
+                    title: "Rekombinant Plazmit Oluşturun",
+                    description: "PLTW Medical Interventions 1.4.2 rehberli laboratuvar olarak: plazmit ve viral DNA üzerinde kesim bölgelerini bulun, yapışkan ve küt uçları karşılaştırın, kurallara uyan tek enzimi seçin, ardından hepatit B yüzey antijeni genini 3B olarak kesip plazmite bağlayın. İngilizce ve İspanyolca.",
+                    tags: ["Rekombinant DNA", "Restriksiyon Enzimleri", "Aşılar", "Biyoloji"]
                 }
             }
         },
@@ -475,7 +493,8 @@
                     latticeenergy: "Gitterenergie",
                     chiralitynobel: "Chiralitäts-Nobel",
                     molecularstudio: "Molekülstudio",
-                    lewisbuilder: "Lewis-Baukasten"
+                    lewisbuilder: "Lewis-Baukasten",
+                    recombinantplasmid: "Rekombinante DNA"
                 },
                 about: {
                     eyebrow: "Über",
@@ -524,6 +543,11 @@
                     title: "Lewis-Strukturen-Baukasten",
                     description: "Zeichne Lewis-Strukturen für Übungsmoleküle und Ionen, prüfe bindende und freie Elektronenpaare und drehe dann die passende Elektronendomänen-Geometrie in 3D.",
                     tags: ["Lewis-Strukturen", "Valenzelektronen", "Molekülgeometrie", "Chemie"]
+                },
+                recombinantplasmid: {
+                    title: "Ein rekombinantes Plasmid bauen",
+                    description: "PLTW Medical Interventions 1.4.2 als geführtes Labor: Finde die Schnittstellen auf Plasmid und viraler DNA, vergleiche klebrige und glatte Enden, wähle das einzige Enzym, das alle Vorgaben erfüllt, und schneide das Gen für das Hepatitis-B-Oberflächenantigen in 3D aus und ligiere es in das Plasmid. Auf Englisch und Spanisch.",
+                    tags: ["Rekombinante DNA", "Restriktionsenzyme", "Impfstoffe", "Biologie"]
                 }
             }
         }
