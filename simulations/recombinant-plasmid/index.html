@@ -129,6 +129,27 @@
   .btn[disabled]{opacity:.4;cursor:not-allowed}
   .btn.wide{width:100%}
   .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible,.quiet:focus-visible{outline:2px solid var(--line-strong);outline-offset:2px}
+  .btn svg,.quiet svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  /* the Find step's action panel: one main action, two helpers, two quiet links */
+  .box h3.tag{display:flex;align-items:center;gap:7px}
+  .box h3.tag i{width:9px;height:9px;border-radius:3px;flex:none}
+  .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .acts .btn{min-height:40px;padding:8px 10px;border-radius:11px;line-height:1.25;text-align:center}
+  .acts .btn.pri{grid-column:1/-1;min-height:44px;font-size:13.5px;font-weight:650;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 14px rgba(255,140,66,.3)}
+  .acts .btn:not(.pri){background:var(--field);color:var(--text)}
+  .acts .btn:not(.pri):hover{background:var(--chip2);border-color:var(--line-strong)}
+  .acts .btn:not(.pri) svg{color:var(--dim)}
+  .quietrow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;
+    margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+  .quiet{display:inline-flex;align-items:center;gap:6px;padding:5px 7px;margin:0 -3px;border:none;
+    background:none;border-radius:8px;font-size:12px;color:var(--dim);text-align:left}
+  .quiet:hover{background:var(--chip2);color:var(--text)}
+  .quiet svg{width:13px;height:13px}
+  @media (prefers-reduced-motion:reduce){.btn:active{transform:none}}
 
   .msg{font-size:12.5px;line-height:1.55;border-radius:10px;padding:9px 11px;
     border:1px solid var(--line);background:var(--panel3);color:var(--dim)}
@@ -1246,11 +1267,13 @@ function paneScan(){
 
   const act = document.createElement('div');
   act.className = 'box';
-  act.innerHTML = `<h3>${L.enzInMol(S.pen, molName(S.mol))}</h3>`;
+  act.innerHTML = `<h3 class="tag"><i style="background:${ec(e)}"></i>${L.enzInMol(S.pen, molName(S.mol))}</h3>`;
+  const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const row = document.createElement('div');
-  row.className = 'btnrow';
+  row.className = 'acts';
   const chk = document.createElement('button');
-  chk.className = 'btn pri'; chk.textContent = L.checkBtn;
+  chk.className = 'btn pri';
+  chk.innerHTML = ico('<path d="M5 12.5l4.5 4.5L19 7.5"/>') + `<span>${L.checkBtn}</span>`;
   chk.onclick = () => {
     const wasEnz = S.pen, wasMol = S.mol;
     const st = markState(wasMol, wasEnz);
@@ -1265,7 +1288,7 @@ function paneScan(){
   };
   const none = document.createElement('button');
   none.className = 'btn';
-  none.textContent = L.noneBtn;
+  none.innerHTML = ico('<circle cx="12" cy="12" r="8"/><path d="M6.4 17.6L17.6 6.4"/>') + `<span>${L.noneBtn}</span>`;
   none.onclick = () => {
     const list = S.noneCalled[S.pen] || (S.noneCalled[S.pen] = []);
     const truth = ALL_SITES[S.mol][S.pen], wasEnz = S.pen, wasMol = S.mol;
@@ -1280,24 +1303,29 @@ function paneScan(){
          truth.length === 0 ? 'good' : 'bad');
   };
   const hint = document.createElement('button');
-  hint.className = 'btn ghost'; hint.textContent = L.hintBtn;
+  hint.className = 'btn';
+  hint.innerHTML = ico('<path d="M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.7 10.7c.8.7 1.2 1.4 1.2 2.3h5c0-.9.4-1.6 1.2-2.3A6 6 0 0 0 12 3z"/>')
+    + `<span>${L.hintBtn}</span>`;
   hint.onclick = giveHint;
   row.append(chk, none, hint);
   act.appendChild(row);
+  const quiet = document.createElement('div');
+  quiet.className = 'quietrow';
   const clr = document.createElement('button');
-  clr.className = 'btn ghost wide'; clr.style.marginTop = '8px';
-  clr.textContent = L.clearHere(S.pen);
+  clr.className = 'quiet';
+  clr.innerHTML = ico('<path d="M6 6l12 12M18 6L6 18"/>') + `<span>${L.clearHere(S.pen)}</span>`;
   clr.onclick = () => {
     S.marks[S.mol] = S.marks[S.mol].filter(m => m.enz !== S.pen);
     save(); render();
   };
-  act.appendChild(clr);
+  quiet.appendChild(clr);
+  act.appendChild(quiet);
   if (!S.guided){
     const g = document.createElement('button');
-    g.className = 'btn ghost wide'; g.style.marginTop = '6px';
-    g.textContent = L.backGuided;
+    g.className = 'quiet';
+    g.innerHTML = ico('<path d="M10 6l-6 6 6 6M4 12h16"/>') + `<span>${L.backGuided}</span>`;
     g.onclick = () => { S.guided = true; wantAdvance = true; S.lastCheck = null; save(); render(); };
-    act.appendChild(g);
+    quiet.appendChild(g);
   }
   body.appendChild(act);
 
