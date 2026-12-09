@@ -274,7 +274,7 @@
                 },
                 recombinantplasmid: {
                     title: "Rekombinant plazmid qurun",
-                    description: "PLTW Medical Interventions 1.4.2 əsasında bələdçili laboratoriya: plazmid və viral DNT-də restriksiya saytlarını tapın, yapışqan və küt ucları müqayisə edin, qaydalara cavab verən yeganə fermenti seçin, sonra hepatit B səth antigeni genini 3D-də kəsib plazmidə birləşdirin. İngilis və ispan dillərində.",
+                    description: "PLTW Medical Interventions 1.4.2 əsasında bələdçili laboratoriya: plazmid və viral DNT-də restriksiya sahələrini tapın, yapışqan və küt ucları müqayisə edin, qaydalara cavab verən yeganə fermenti seçin, sonra hepatit B səth antigeni genini 3D-də kəsib plazmidə birləşdirin. İngilis və ispan dillərində.",
                     tags: ["Rekombinant DNT", "Restriksiya fermentləri", "Peyvəndlər", "Biologiya"]
                 }
             }
