@@ -1051,7 +1051,8 @@ class HandUI {
     const now = performance.now();
     if (!force && now - this.targetsT < 300) return;
     this.targetsT = now;
-    this.targets = [...document.querySelectorAll(INTERACTIVE)].filter(n => {
+    /* the splitters' grips are targets too: a thin strip next to buttons is otherwise hard to land on */
+    this.targets = [...document.querySelectorAll(INTERACTIVE + ', #split .grip, #hsplit .grip')].filter(n => {
       if (n.closest('#hcCursor, #hcLens') || n.classList.contains('b')) return false;
       const r = n.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
@@ -1091,7 +1092,8 @@ class HandUI {
         for (const t of this.targets){
           const r = t.r, cx = clamp(x, r.left, r.right), cy = clamp(y, r.top, r.bottom);
           const d = Math.hypot(x - cx, y - cy);
-          const lim = t.n === this.lastSnap ? 40 : 28;
+          /* a grip pulls only from close by, so it does not catch a cursor resting on the panel beside it */
+          const lim = t.n.classList.contains('grip') ? (t.n === this.lastSnap ? 16 : 12) : t.n === this.lastSnap ? 40 : 28;
           if (d <= lim && d < bd){ bd = d; best = t; }
         }
         if (best && bd > 0){
@@ -1163,6 +1165,7 @@ class HandUI {
         // modes that track the hand every frame, 1:1
         if (this.mode === 'bench'){ window.BENCH.pointer('move', x, y); }
         else if (this.mode === 'split'){ APP().split.move(x); }
+        else if (this.mode === 'hsplit'){ APP().hsplit.move(y); }
         else if (!this.mode && window.BENCH && window.BENCH.active()){ window.BENCH.hoverAt(x, y); }
         if (this.mode === 'insert' && window.DNA3D){ DNA3D.dragInsert(x, y); }
         else if (this.mode === 'orbit' && this.press){
@@ -1284,6 +1287,8 @@ class HandUI {
     }
     /* the boundary between the 3D view and the panel: a pinch on its grip drags it */
     if (hit && hit.closest && hit.closest('#split') && APP().split){ this.mode = 'split'; APP().split.start(p.x); return; }
+    /* and the line between the 3D view and the sequence, on its own grip */
+    if (hit && hit.closest && hit.closest('#hsplit') && APP().hsplit){ this.mode = 'hsplit'; APP().hsplit.start(p.y); return; }
     /* bench view: a pinch on the mat is a pointer press there, the same call the mouse makes */
     if (window.BENCH && window.BENCH.active() && window.BENCH.wants(p.x, p.y)){
       this.mode = 'bench'; this.press.grabbed = window.BENCH.pointer('down', p.x, p.y);
@@ -1325,6 +1330,7 @@ class HandUI {
   up(e, S, stage){
     if (this.practice){ this.practiceUp(e); this.press = null; return; }
     if (this.mode === 'split'){ APP().split.end(); this.mode = null; this.press = null; return; }
+    if (this.mode === 'hsplit'){ APP().hsplit.end(); this.mode = null; this.press = null; return; }
     if (this.mode === 'bench'){
       if (window.BENCH) window.BENCH.pointer(e.reason === 'lost' || e.reason === 'pause' ? 'cancel' : 'up', this.cur ? this.cur.x : e.x, this.cur ? this.cur.y : e.y);
       this.mode = null; this.press = null;
@@ -1389,6 +1395,7 @@ class HandUI {
     if (this.mode === 'bench' && window.BENCH) window.BENCH.pointer('cancel', this.cur ? this.cur.x : 0, this.cur ? this.cur.y : 0);
     if (this.mode === 'seq') APP().cancelSeqDrag();
     if (this.mode === 'split' && APP().split) APP().split.end();
+    if (this.mode === 'hsplit' && APP().hsplit) APP().hsplit.end();
     if (this.mode === 'insert' && window.DNA3D) DNA3D.releaseInsert();
     if (this.mode === 'piece' && this.press) this.press.piece.classList.remove('held');
     if (this.press && this.press.el) this.press.el.classList.remove('h-press');

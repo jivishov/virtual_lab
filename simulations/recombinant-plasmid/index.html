@@ -134,6 +134,28 @@
   #split:focus-visible .knob{outline:2px solid var(--focus);outline-offset:2px}
   body.splitting,body.splitting *{cursor:col-resize !important;-webkit-user-select:none !important;user-select:none !important}
   body.splitting #scene{pointer-events:none}
+  /* the second splitter, between the 3D view and the sequence: a zero-height item at the top of the sequence's area whose
+     grip straddles that line. It stops short of the first splitter's grip, so the two never overlap. Under the header
+     and the goal card, over the 3D view */
+  #hsplit{grid-area:seq;align-self:start;position:relative;z-index:3;height:0;min-width:0;outline:none}
+  #hsplit[hidden]{display:none}
+  #hsplit .grip{position:absolute;left:0;right:10px;top:-7px;height:14px;cursor:row-resize;touch-action:none;
+    display:grid;place-items:center}
+  #hsplit .grip::before{content:"";position:absolute;left:0;right:-10px;top:6.5px;height:1px;background:transparent;
+    pointer-events:none;transition:background-color 120ms ease}
+  #hsplit .knob{position:relative;width:44px;height:6px;border-radius:var(--r-pill);background:var(--panel);
+    border:1px solid var(--line-strong);box-shadow:var(--e-1);transition:transform 160ms var(--ease-out),background-color 120ms ease,border-color 120ms ease}
+  #hsplit .knob::before{content:"";position:absolute;left:50%;top:50%;width:2px;height:2px;margin:-1px 0 0 -1px;border-radius:50%;
+    background:var(--dim2);box-shadow:-5px 0 0 var(--dim2),5px 0 0 var(--dim2)}
+  @media (hover:hover) and (pointer:fine){
+    #hsplit .grip:hover::before{background:var(--line-strong)}
+    #hsplit .grip:hover .knob{transform:scaleX(1.12)}
+  }
+  #hsplit.drag .grip::before{background:var(--line-strong)}
+  #hsplit.drag .knob{transform:scaleX(1.12);background:var(--chip2)}
+  #hsplit:focus-visible .knob{outline:2px solid var(--focus);outline-offset:2px}
+  body.hsplitting,body.hsplitting *{cursor:row-resize !important;-webkit-user-select:none !important;user-select:none !important}
+  body.hsplitting #scene{pointer-events:none}
 
   /* top bar: brand, language and theme on the first row, the stepper below */
   #top{grid-area:top;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;
@@ -416,9 +438,10 @@
   .bstep .btn:not(.pri){background:var(--field)}
 
   /* sequence strips */
-  #seq{grid-area:seq;border-top:1px solid var(--line);background:var(--panel-top);display:flex;flex-direction:column}
+  #seq{grid-area:seq;border-top:1px solid var(--line);background:var(--panel-top);display:flex;flex-direction:column;min-height:0}
   /* the rows set the height: as many bases per row as the width allows, and the same height for both molecules
-     (the longer one's), so switching never resizes the 3D stage */
+     (the longer one's), so switching never resizes the 3D stage. Moved with the splitter, the panel keeps the height it was
+     given: taller leaves paper under the rows, shorter scrolls them */
   #seq.hide{display:none}
   #seqbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:7px 14px;border-bottom:1px solid var(--line)}
   #seqbar .mt{font-size:var(--fs-label);letter-spacing:.09em;text-transform:uppercase;color:var(--dim);font-weight:700}
@@ -442,7 +465,8 @@
   #hunt .kbh svg{width:14px;height:14px}
   #selerr{font-size:var(--fs-md);color:var(--warn-ink);flex-basis:100%}
   #selerr:empty{display:none}
-  #seqscroll{overflow:hidden;padding:4px 14px 12px;flex:none}
+  #seqscroll{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:4px 14px 12px;
+    scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
   .srow{display:flex;align-items:center;gap:10px;line-height:1}
   .srow+.srow{margin-top:3px}
   .pos{width:46px;text-align:right;font:11px/1 var(--font-mono);color:var(--dim2);
@@ -631,6 +655,8 @@
       grid-template-areas:"top" "stage" "side" "seq"}
     body[data-stage="scan"] #app,body[data-stage="pick"] #app{grid-template-areas:"top" "stage" "seq" "side"}
     #split{display:none}
+    #hsplit .grip{right:0}
+    #hsplit .grip::before{right:0}
     #top,#stage,#side,#seq{min-width:0}
     #side{min-height:0;border-left:none;border-top:1px solid var(--line)}
     #seqbar{flex-wrap:wrap;row-gap:6px}
@@ -644,6 +670,7 @@
     #app{height:auto;min-height:100%;grid-template-rows:auto 38vh auto auto}
     body[data-stage="scan"] #app,body[data-stage="pick"] #app{grid-template-rows:auto 30vh auto auto}
     #sidebody{overflow:visible;flex:none}
+    #hsplit{display:none}
     #seq{border-bottom:1px solid var(--line)}
     #seqscroll{max-height:60vh;overflow:auto}
     #scene{touch-action:pan-y}
@@ -679,7 +706,7 @@
   #handsBtn[aria-busy="true"]{cursor:progress;opacity:.75}
   #handsBtn[aria-disabled="true"]{color:var(--dim2)}
   #handsBtn:active,#handsGuideBtn:active{background:var(--chip2)}
-  body.hands #scenehint{display:none}
+  body.hands #scenehint,#stage.short #scenehint{display:none}
 
   /* the hand cursor: shape as well as colour says what it is doing */
   #hcCursor{position:fixed;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;z-index:60;
@@ -949,7 +976,7 @@
     .seg:active,.tab:active,.quiet:active,.evc:active,#benchBtn:active,#handsBtn:active,#handsGuideBtn:active,.gclose:active,.ptab:active,#goalBtn:active{transform:none}
     .b.mk.land,.c.mk.land,.ct.tick>span,.verdict.arrive .rule,.box.built.arrive{animation-name:fadeIn}
     .enz.justsel .sw,.tab.justdone .dot,.tab.justdone .dot svg path,.tab.justdone + .tab::before,.box.built.arrive h3 svg{animation:none}
-    #split .knob{transition:background-color 120ms ease,border-color 120ms ease}
+    #split .knob,#hsplit .knob{transition:background-color 120ms ease,border-color 120ms ease}
     #sidebody.enter>*{animation-name:fadeIn}
     #zoom.on{animation-name:fadeIn}
     .piece{transition:none}
@@ -999,6 +1026,7 @@
   <div id="live" class="sr" aria-live="polite" aria-atomic="true"></div>
   <div id="liveSeq" class="sr" aria-live="polite" aria-atomic="true"></div>
 
+  <div id="hsplit" role="separator" aria-orientation="horizontal" tabindex="0" hidden><div class="grip"><span class="knob"></span></div></div>
   <section id="seq" class="hide">
     <div id="seqbar">
       <div class="mt">Sequence</div>
@@ -1084,6 +1112,7 @@ en: {
   bpShort:(n) => `${n} bp`,
   pagerLabel:'Parts of this step', partN:(n) => `Part ${n}`, tabGuide:'Guidelines', tabVerdict:'Verdict', tabDNA:'Recombinant DNA', tabCompare:'Step 17',
   splitLabel:'Resize the 3D view and the panel', splitTitle:'Drag, or use the arrow keys. Double-click or Enter resets it.',
+  hsplitLabel:'Resize the 3D view and the sequence', hsplitTitle:'Drag, or use the up and down arrow keys. Double-click or Enter resets it.',
   clearAll:'Clear my work and start over',
   clearArm:'Press again to clear everything',
 
@@ -1456,6 +1485,7 @@ es: {
   bpShort:(n) => `${n} pb`,
   pagerLabel:'Partes de este paso', partN:(n) => `Parte ${n}`, tabGuide:'Reglas', tabVerdict:'Resultado', tabDNA:'ADN recombinante', tabCompare:'Paso 17',
   splitLabel:'Cambiar el ancho de la vista 3D y del panel', splitTitle:'Arrastra o usa las flechas. Doble clic o Enter lo restablece.',
+  hsplitLabel:'Cambiar el alto de la vista 3D y de la secuencia', hsplitTitle:'Arrastra o usa las flechas arriba y abajo. Doble clic o Enter lo restablece.',
   clearAll:'Borrar mi trabajo y empezar de nuevo',
   clearArm:'Presiona otra vez para borrar todo',
 
@@ -2149,6 +2179,8 @@ function applyLang(){
   el('#noGl').textContent = L.noGl;
   split.setAttribute('aria-label', L.splitLabel);
   split.title = L.splitTitle;
+  el('#hsplit').setAttribute('aria-label', L.hsplitLabel);
+  el('#hsplit').title = L.hsplitTitle;
   el('#scenehint').textContent = L.sceneHint;
   el('#seqbar .mt').textContent = L.seqTitle;
   const rv = el('#resetView');
@@ -2296,10 +2328,28 @@ function splitDefault(){
   if (w >= 1250) return h < 700 ? 0.44 : 0.42;
   return 0.42;
 }
-/* the 3D view keeps room for the sequence rows (30 bases) and the molecules; the panel keeps a readable width */
+/* the 3D view keeps room for the sequence rows (30 bases) and the molecules; the panel keeps a readable width.
+   Where the sequence is shown, the column also stays wide enough for its rows and the 3D view's minimum height */
 function sideLimits(){
-  const stageMin = Math.max(470, Math.round(innerWidth * 0.34));
+  const stageMin = Math.max(470, Math.round(innerWidth * 0.34), seqFitWidth());
   return {min: SIDE_MIN, max: Math.max(SIDE_MIN, innerWidth - stageMin)};
+}
+/* the narrowest column at which both molecules' rows fit over a 3D view of its minimum height (0: no sequence, or no
+   width fits, in which case the sequence scrolls rather than the 3D view closing) */
+const fitWCache = new Map();
+function seqFitWidth(){
+  if (!TWO_COL.matches || !hsplitOn() || !seqWrap.dataset.row) return 0;
+  const room = hBase() - stageMinH();
+  const key = [innerWidth, room, seqReadOnly(), S.lang, S.pen, document.body.classList.contains('hands'), document.fonts ? document.fonts.status : ''].join('|');
+  if (fitWCache.has(key)) return fitWCache.get(key);
+  const need = w => Math.max(seqNatural('plasmid', false, w), seqNatural('viral', false, w));
+  let lo = 470, hi = innerWidth - SIDE_MIN, out = 0;
+  if (hi > lo && need(hi) <= room){
+    while (hi - lo > 8){ const mid = (lo + hi) >> 1; if (need(mid) <= room) hi = mid; else lo = mid; }
+    out = hi;
+  }
+  fitWCache.set(key, out);
+  return out;
 }
 let sideW = 0;
 function setSide(px, persist){
@@ -2359,7 +2409,132 @@ split.addEventListener('keydown', ev => {
   if (to != null){ ev.preventDefault(); setSide(to, true); }
   else if (ev.key === 'Enter'){ ev.preventDefault(); resetSplit(); }
 });
-addEventListener('resize', () => applySplit());
+addEventListener('resize', () => { applySplit(); applyHSplit(); });
+
+/* ===================== the second splitter: 3D view and sequence ===================== */
+/* where the sequence is shown (Find and Choose), the line between it and the 3D view moves too. By default the sequence
+   takes the height of its rows, the longer molecule's, so switching between the two never moves the line, and the 3D view
+   takes the rest. Moved, it is kept as the sequence's share of the height the two split, in its own key, so it survives a
+   reload, a resize and a move of the first splitter */
+const HSPLIT_KEY = 'recdna.hsplit.v1';
+let hsplitFrac = null, seqH = 0;
+try { const v = parseFloat(localStorage.getItem(HSPLIT_KEY)); if (v > 0.02 && v < 0.98) hsplitFrac = v; } catch(e){}
+const hsplit = el('#hsplit'), hgrip = hsplit.querySelector('.grip');
+const hsplitOn = () => !FLOW.matches && !seqWrap.classList.contains('hide');
+/* the 3D view keeps room to be read (less in Choose, where it is not used); the sequence keeps its header and one row pair */
+const stageMinH = () => STAGE_IDS[S.stage] === 'pick' ? 100 : 130;
+/* the sequence's height with a molecule's rows (all of them, or only the first pair), measured on a copy laid out off
+   screen at the same width. A row's height does not depend on its letters, so the copy holds one base a row */
+const seqNatCache = new Map();
+function seqNatural(m, first, width){
+  const ro = seqReadOnly(), w = width || seqWrap.offsetWidth, rowLen = rowLenAt(w), n = DATA[m].seq.length;
+  const key = [m, first ? 1 : 0, ro, rowLen, w, S.lang, S.pen, document.body.classList.contains('hands'),
+    document.fonts ? document.fonts.status : ''].join('|');
+  if (seqNatCache.has(key)) return seqNatCache.get(key);
+  if (seqNatCache.size > 400) seqNatCache.clear();
+  const c = seqWrap.cloneNode(true);
+  c.querySelector('#seqlegend').innerHTML = seqLegendHTML(m, ro);
+  c.querySelector('#hunt').innerHTML = huntHTML(m, ro);
+  const sc = c.querySelector('#seqscroll'), edge = p => p <= LIMIT || p > n - LIMIT;
+  let html = '';
+  for (let r = 0, rows = first ? 1 : Math.ceil(n / rowLen); r < rows; r++){
+    const a = 1 + r * rowLen, b = Math.min(a + rowLen, n + 1) - 1;
+    html += '<div class="srow"><div class="pos">5′ 1</div><div class="bases"><span class="b">A</span></div></div>'
+          + '<div class="srow crow"><div class="pos">3′</div><div class="bases"><span class="c">T</span></div></div>';
+    if (m === 'viral' && (edge(a) || edge(b))) html += '<div class="srow brow"><div class="pos"></div><div class="bases"><span class="k"></span></div></div>';
+  }
+  sc.innerHTML = html;
+  c.classList.remove('hide');
+  c.setAttribute('aria-hidden', 'true');
+  c.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:auto;min-height:0;visibility:hidden;pointer-events:none`;
+  seqWrap.after(c);
+  const h = c.offsetHeight;
+  c.remove();
+  seqNatCache.set(key, h);
+  return h;
+}
+/* the default: the sequence at its content height, the same for both molecules */
+const seqDefaultH = () => seqWrap.classList.contains('hide') ? 0 : Math.max(seqNatural('plasmid'), seqNatural('viral'));
+/* the height the 3D view and the sequence share: on two columns everything under the header; on one column, also less the
+   panel (which is packed for the sequence at its default height, so moving the line never pushes the panel) */
+function hBase(){
+  const h = el('#app').clientHeight - el('#top').offsetHeight;
+  return TWO_COL.matches ? h : h - el('#side').offsetHeight;
+}
+function hLimits(){
+  const base = hBase(), min = Math.max(seqNatural('plasmid', true), seqNatural('viral', true));
+  /* the rows are never cut at the default while the 3D view keeps 100 px: on a narrow column the limit makes way for them */
+  return {base, min, max: Math.max(min, base - stageMinH(), Math.min(seqDefaultH(), base - 100))};
+}
+/* px: a height asked for (a drag or a key); none: the kept share, or the default */
+function applyHSplit(px, persist){
+  if (!hsplitOn()){
+    hsplit.hidden = true;
+    seqWrap.style.height = ''; seqWrap.style.minHeight = '';
+    return;
+  }
+  if (px == null && hsplitDrag.on) return;
+  hsplit.hidden = false;
+  const {base, min, max} = hLimits();
+  const want = px != null ? px : hsplitFrac != null ? hsplitFrac * base : null, def = seqDefaultH();
+  seqH = Math.round(clampN(want ?? def, min, max));
+  /* the default is a floor, so a message under the hint can still add its line; a chosen height is kept as it is, and so is
+     a default the rows outgrow (they scroll, the 3D view keeps its room) */
+  if (want == null && def <= max){ seqWrap.style.height = ''; seqWrap.style.minHeight = seqH + 'px'; }
+  else { seqWrap.style.minHeight = ''; seqWrap.style.height = seqH + 'px'; }
+  const pct = v => Math.round(v / base * 100);
+  hsplit.setAttribute('aria-valuemin', pct(min)); hsplit.setAttribute('aria-valuemax', pct(max)); hsplit.setAttribute('aria-valuenow', pct(seqH));
+  if (persist){
+    hsplitFrac = seqH / base;
+    try { localStorage.setItem(HSPLIT_KEY, hsplitFrac.toFixed(4)); } catch(e){}
+  }
+}
+function resetHSplit(){
+  hsplitFrac = null;
+  try { localStorage.removeItem(HSPLIT_KEY); } catch(e){}
+  applyHSplit();
+}
+/* one drag at a time, the pointer's or the hand's, as with the first splitter */
+const hsplitDrag = {
+  on: false, y0: 0, h0: 0, raf: 0, y: 0,
+  start(y){
+    if (!hsplitOn()) return;
+    this.on = true; this.y0 = this.y = y; this.h0 = seqH || seqWrap.offsetHeight;
+    hsplit.classList.add('drag'); document.body.classList.add('hsplitting');
+  },
+  move(y){
+    if (!this.on) return;
+    this.y = y;
+    if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; applyHSplit(this.h0 - (this.y - this.y0), false); });
+  },
+  end(){
+    if (!this.on) return;
+    cancelAnimationFrame(this.raf); this.raf = 0;
+    this.on = false;
+    applyHSplit(this.h0 - (this.y - this.y0), true);
+    hsplit.classList.remove('drag'); document.body.classList.remove('hsplitting');
+  },
+};
+hgrip.addEventListener('pointerdown', ev => {
+  if (ev.button !== 0 || !hsplitOn()) return;
+  ev.preventDefault();
+  hgrip.setPointerCapture(ev.pointerId);
+  hsplitDrag.start(ev.clientY);
+});
+hgrip.addEventListener('pointermove', ev => { if (hsplitDrag.on) hsplitDrag.move(ev.clientY); });
+const endHDrag = ev => { if (hsplitDrag.on){ hsplitDrag.end(); try { hgrip.releasePointerCapture(ev.pointerId); } catch(e){} } };
+hgrip.addEventListener('pointerup', endHDrag);
+hgrip.addEventListener('pointercancel', endHDrag);
+hgrip.addEventListener('dblclick', () => resetHSplit());
+hsplit.addEventListener('keydown', ev => {
+  if (!hsplitOn()) return;
+  const step = ev.shiftKey ? 64 : 16, {min, max} = hLimits();
+  /* up makes the sequence taller, down makes it shorter */
+  const to = ev.key === 'ArrowUp' ? seqH + step : ev.key === 'ArrowDown' ? seqH - step
+           : ev.key === 'Home' ? max : ev.key === 'End' ? min : null;
+  if (to != null){ ev.preventDefault(); applyHSplit(to, true); }
+  else if (ev.key === 'Enter'){ ev.preventDefault(); resetHSplit(); }
+});
 
 /* ============================ side panel pager ============================ */
 /* the panel shows one screenful. "Do this now" stays on top and the step's main button at the foot; the cards between
@@ -2412,7 +2587,7 @@ function packSide(level = 0){
   /* one column, tablet upright: the panel gets what the header, the sequence and a 3D view of at least 130 px leave
      (100 px in Choose, where the 3D view is not used) */
   if (!TWO_COL.matches){
-    const fixed = body.offsetHeight - view.offsetHeight, sq = seqWrap.classList.contains('hide') ? 0 : seqWrap.offsetHeight;
+    const fixed = body.offsetHeight - view.offsetHeight, sq = seqDefaultH();
     avail = Math.max(160, Math.min(Math.round(innerHeight * 0.6), innerHeight - el('#top').offsetHeight - sq - (S.stage === 4 ? 100 : 130))
       - el('#sidehead').offsetHeight - fixed) - 6;
   }
@@ -2512,6 +2687,8 @@ function packSide(level = 0){
   }
   if (active && document.activeElement !== active && !active.closest('[hidden]')) active.focus({preventScroll: true});
   packW = body.clientWidth; packH = TWO_COL.matches ? body.clientHeight : innerHeight;
+  /* one column: the 3D view and the sequence share what the packed panel leaves */
+  if (!TWO_COL.matches) applyHSplit();
 }
 function fitTabs(){
   const t = body.querySelector('.ptabs'); if (!t) return;
@@ -2643,8 +2820,11 @@ function render(){
   ({intro:paneIntro, scan:paneScan, ends:paneEnds, check:paneCheck,
     pick:panePick, build:paneBuild})[st.id]();
   if (st.id === 'pick') drawSeq();
+  /* Find and Choose may need a wider column for the sequence */
+  applySplit();
   pager.items = [...body.children];
   packSide();
+  applyHSplit();
   if (window.DNA3D) DNA3D.stage(st.id);
   save();
   /* focus: a new step starts at its title; otherwise the same control as before (opening the part it is in) */
@@ -2884,18 +3064,33 @@ function setErr(msg){
 const seqReadOnly = () => STAGE_IDS[S.stage] !== 'scan';
 let seqMarksSeen = null;
 /* as many bases a row as the sequence panel is wide, in tens, between 20 and 60 */
-function seqRowLen(){
-  const w = seqWrap.clientWidth;
-  if (!w) return 60;
-  return Math.max(20, Math.min(60, Math.floor((w - 28 - 56) / 12.5 / 10) * 10));
-}
-/* the rows take the height they need for the molecule on screen; the 3D view gets everything else */
-function seqFit(){
-  seqScroll.style.height = '';
-}
+const rowLenAt = w => w ? Math.max(20, Math.min(60, Math.floor((w - 28 - 56) / 12.5 / 10) * 10)) : 60;
+function seqRowLen(){ return rowLenAt(seqWrap.clientWidth); }
+/* a change of width can rewrap the rows or the header: the default height follows */
+let seqW = 0;
 new ResizeObserver(() => {
-  if (!seqWrap.classList.contains('hide') && seqRowLen() !== +seqWrap.dataset.row) drawSeq();
+  if (seqWrap.classList.contains('hide')) return;
+  if (seqRowLen() !== +seqWrap.dataset.row) drawSeq();
+  else if (seqWrap.offsetWidth !== seqW) applyHSplit();
+  seqW = seqWrap.offsetWidth;
 }).observe(seqWrap);
+function seqLegendHTML(m, ro){
+  return (m === 'plasmid' ? `<span><i style="background:var(--pre-bg)"></i>${L.preLegend}</span>` : '')
+    + DATA[m].regions
+    .filter((r, i, a) => a.findIndex(x => x.kind === r.kind) === i)
+    .map(r => `<span><i style="background:${regionColor(r.kind)}"></i>${L.region[r.kind] || r.kind}</span>`)
+    .join('')
+    + (m === 'viral' ? `<span><i class="brk"></i>${L.edgeLegend(LIMIT)}</span>` : '')
+    + (ro ? ENZYMES.map(x => `<span><i style="background:${ec(x)};border-radius:50%"></i>${x.id}</span>`).join('') : '');
+}
+function huntHTML(m, ro){
+  const e = E[S.pen];
+  const kb = L.kbHint.replace(/\b(Tab|Enter)\b/g, '<kbd>$1</kbd>');
+  return ro ? `<span class="say">${L.seqRead}</span>`
+    : `<span class="chip" style="background:${ec(e)};color:${eon(e)}">${e.id}<code>${e.site}</code></span>
+    <span class="say">${m === 'plasmid' ? L.huntSayP(e.site) : L.huntSay(e.site)}</span>
+    <span id="selerr" role="alert"></span><span class="kbh">${ico('keyboard')}<span>${kb}</span></span>`;
+}
 function drawSeq(){
   const ro = seqReadOnly();
   molsegs.innerHTML = '';
@@ -2909,21 +3104,8 @@ function drawSeq(){
     b.onclick = () => { S.mol = m; if (!ro){ S.guided = false; S.lastCheck = null; } save(); render(); };
     molsegs.appendChild(b);
   });
-  seqLegend.innerHTML = (S.mol === 'plasmid'
-      ? `<span><i style="background:var(--pre-bg)"></i>${L.preLegend}</span>` : '')
-    + DATA[S.mol].regions
-    .filter((r, i, a) => a.findIndex(x => x.kind === r.kind) === i)
-    .map(r => `<span><i style="background:${regionColor(r.kind)}"></i>${L.region[r.kind] || r.kind}</span>`)
-    .join('')
-    + (S.mol === 'viral' ? `<span><i class="brk"></i>${L.edgeLegend(LIMIT)}</span>` : '')
-    + (ro ? ENZYMES.map(x => `<span><i style="background:${ec(x)};border-radius:50%"></i>${x.id}</span>`).join('') : '');
-
-  const e = E[S.pen];
-  const kb = L.kbHint.replace(/\b(Tab|Enter)\b/g, '<kbd>$1</kbd>');
-  hunt.innerHTML = ro ? `<span class="say">${L.seqRead}</span>`
-    : `<span class="chip" style="background:${ec(e)};color:${eon(e)}">${e.id}<code>${e.site}</code></span>
-    <span class="say">${S.mol === 'plasmid' ? L.huntSayP(e.site) : L.huntSay(e.site)}</span>
-    <span id="selerr" role="alert"></span><span class="kbh">${ico('keyboard')}<span>${kb}</span></span>`;
+  seqLegend.innerHTML = seqLegendHTML(S.mol, ro);
+  hunt.innerHTML = huntHTML(S.mol, ro);
   seqScroll.tabIndex = 0;
   seqScroll.setAttribute('role', 'application');
   seqScroll.setAttribute('aria-label', L.seqLabel);
@@ -3016,7 +3198,7 @@ function drawSeq(){
   seqScroll.innerHTML = '';
   seqScroll.appendChild(frag);
   seqMarksSeen = {mol: S.mol, set: marksNow};
-  seqFit();
+  applyHSplit();
   if (kbPos > seq.length) kbPos = seq.length;
   paintKb(false);
 }
@@ -3042,7 +3224,7 @@ function sayBase(){
 }
 seqScroll.addEventListener('keydown', ev => {
   const n = DATA[S.mol].seq.length, k = ev.key;
-  const step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-60, ArrowDown:60}[k];
+  const row = +seqWrap.dataset.row || 60, step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-row, ArrowDown:row}[k];
   if (step){ kbPos = Math.min(n, Math.max(1, kbPos + step)); }
   else if (k === 'Home'){ kbPos = 1; }
   else if (k === 'End'){ kbPos = n; }
@@ -3755,7 +3937,7 @@ TWO_COL.addEventListener('change', () => { applySplit(); render(); });
 FLOW.addEventListener('change', () => render());
 
 /* ============================ go ============================ */
-window.APP = {render, note, say, ico, S, L: () => L, stageId: () => STAGE_IDS[S.stage], save, split: splitDrag, pageWith,
+window.APP = {render, note, say, ico, S, L: () => L, stageId: () => STAGE_IDS[S.stage], save, split: splitDrag, hsplit: hsplitDrag, pageWith,
   /* hand control needs to end a sequence drag without committing it (a lost hand is not a release) */
   cancelSeqDrag: () => { dragFrom = null; clearSel(); },
   guide: f => toggleGuide(f), paintHands: () => paintHands(), readOnlySeq: () => seqReadOnly(),
@@ -3775,7 +3957,7 @@ window.DNA = {DATA, ALL_SITES, E, S, PROM, GENE, ENZYMES, endKind, ec, lab: () =
 el('#resetView').onclick = () => { if (window.DNA3D) DNA3D.resetView(); };
 render();
 /* the faces arrive after the first paint: measure the panel again, and redraw the 3D labels in them */
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { body.classList.remove('enter'); packSide(); if (window.DNA3D && DNA3D.redraw) DNA3D.redraw(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { body.classList.remove('enter'); packSide(); applyHSplit(); if (window.DNA3D && DNA3D.redraw) DNA3D.redraw(); });
 /* if three.js never arrived (a blocked CDN), say so instead of leaving an empty stage */
 addEventListener('load', () => setTimeout(() => {
   if (window.DNA3D) return;
@@ -4258,8 +4440,21 @@ if (renderer){
 
   /* keep labels from sitting on top of one another */
   const pv = new THREE.Vector3();
+  /* the cards laid over the 3D view, as boxes in its own coordinates: a label under one is left out like any overlap */
+  const OVERLAYS = ['caption', 'scenehint', 'stagetools', 'hcTile'].map(id => document.getElementById(id));
+  function overlayBoxes(){
+    const c = canvas.getBoundingClientRect(), out = [];
+    if (!c.width || !c.height) return out;
+    for (const n of OVERLAYS){
+      if (!n || n.hidden || n.offsetParent === null) continue;
+      const r = n.getBoundingClientRect(); if (!r.width || !r.height) continue;
+      out.push({x0: (r.left - c.left) / c.width * 2 - 1, x1: (r.right - c.left) / c.width * 2 - 1,
+                y0: 1 - (r.bottom - c.top) / c.height * 2, y1: 1 - (r.top - c.top) / c.height * 2});
+    }
+    return out;
+  }
   function declutter(){
-    const boxes = [];
+    const boxes = overlayBoxes();
     const pe = camera.projectionMatrix.elements;
     for (const s of labels){
       s.visible = true;
@@ -4288,6 +4483,8 @@ if (renderer){
     const w = Math.max(1, r.width), h = Math.max(1, r.height);
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
+    /* a short view keeps its room for the molecules: the drag hint steps aside */
+    document.getElementById('stage').classList.toggle('short', h < 240);
     if (!userMoved){
       /* frame both molecules to the view's shape: their width (about 33 units with room for the labels) or
          their height (about 12), whichever needs the camera further back */
@@ -4297,6 +4494,10 @@ if (renderer){
     }
     labels.forEach(sizeLabel);
     dirty = true;
+    /* a new size clears the canvas: draw again before it is shown, so a splitter drag does not flicker
+       (the bench fits its own camera to the new size right after, and draws again on the next frame) */
+    if (bench) renderer.render(scene, bench.camera);
+    else { declutter(); renderer.render(scene, camera); dirty = false; }
   }
   addEventListener('resize', resize);
   new ResizeObserver(resize).observe(canvas);
