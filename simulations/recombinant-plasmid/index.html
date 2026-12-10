@@ -8,6 +8,17 @@
 <meta name="claude:search" content="An interactive 3D biology lab activity. Students find restriction enzyme cut sites in a plasmid and a piece of viral DNA, compare sticky and blunt ends, answer five check questions, choose the one enzyme that meets the guidelines, then cut, fit and seal a recombinant plasmid. A 3D view of the molecules sits beside a step-by-step panel, in a dark or light theme, in English or Spanish. Also called a recombinant DNA or gene cloning simulation.">
 <meta name="description" content="PLTW Medical Interventions 1.4.2 as a guided lab: find restriction sites, compare sticky and blunt ends, choose the enzyme that meets the guidelines, and ligate the hepatitis B surface antigen gene into a plasmid in 3D. English and Spanish.">
 <style>
+  /* ---------- type: IBM Plex Sans for reading, Source Serif 4 for step titles, IBM Plex Mono for the bases and numbers. From the same CDN as three.js, pinned; the system faces stand in until they load ---------- */
+  @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;
+    src:url(https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.3.0/files/ibm-plex-sans-latin-400-normal.woff2) format("woff2")}
+  @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:600;font-display:swap;
+    src:url(https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.3.0/files/ibm-plex-sans-latin-600-normal.woff2) format("woff2")}
+  @font-face{font-family:"Source Serif 4";font-style:normal;font-weight:600;font-display:swap;
+    src:url(https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5.3.1/files/source-serif-4-latin-600-normal.woff2) format("woff2")}
+  @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;
+    src:url(https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5.3.0/files/ibm-plex-mono-latin-400-normal.woff2) format("woff2")}
+  @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:600;font-display:swap;
+    src:url(https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5.3.0/files/ibm-plex-mono-latin-600-normal.woff2) format("woff2")}
   /* ---------- tokens: dark is the default theme, body.light swaps the values ---------- */
   :root{
     --bg:#0a0e16; --stage1:#121a2c; --stage2:#0a0e16;
@@ -42,37 +53,49 @@
     --ease:cubic-bezier(.2,.7,.2,1); --t-fast:140ms;
     --ease-out:cubic-bezier(.23,1,.32,1); --ease-in-out:cubic-bezier(.77,0,.175,1);
     --side-w:432px;
+    --sticky-ink:#ffa366; --sticky-line:rgba(255,140,66,.6); --sticky-bg:rgba(255,140,66,.13);
+    --next-glow:0 8px 22px rgba(255,140,66,.36);
+    --blunt-line:rgba(199,125,255,.6); --blunt-bg:rgba(199,125,255,.13);
+    --font-ui:"IBM Plex Sans",ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --font-title:"Source Serif 4",Georgia,"Times New Roman",serif;
+    --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   }
+  /* light: a lab notebook. Warm paper surfaces stepped by hairlines rather than shadows, blue-black ink for text and
+     for the interface's own actions, so the five enzyme colours and four region colours are the only saturated
+     colour on screen and always mean data. Values chosen in OKLCH; contrast and colour-blind checks in the commit notes */
   body.light{
-    --bg:#eef2f8; --stage1:#ffffff; --stage2:#dbe4f0;
-    --panel:#ffffff; --panel2:#f6f8fc; --panel3:#f1f5fb; --panel-top:#ffffff;
-    --chip:#eef2f8; --chip2:#e3eaf4; --chip3:#d6e0ee; --field:#ffffff;
-    --line:#d3dcea; --line-strong:#8a9fbe;
-    --text:#111a28; --dim:#465570; --dim2:#5d6b85;
-    --veil:rgba(255,255,255,.72); --veil2:rgba(255,255,255,.8); --veil3:rgba(255,255,255,.95);
-    --sel:#16213a;
-    --ori:#1f7fd0; --amp:#0f9d63; --bone:#6b7589; --site:#ff8c42;
-    --prom:#6a3fe0; --gene:#c99400; --flank:#8e97aa;
-    --ok:#0f9d63; --bad:#c62f55; --warn:#a9771a;
-    --ok-ink:#0a6342; --bad-ink:#8e1f3b; --warn-ink:#6d4a00; --ok-on:#ffffff; --bad-on:#ffffff;
-    --ok-soft:rgba(15,157,99,.09); --bad-soft:rgba(198,47,85,.08); --warn-soft:rgba(169,119,26,.1);
-    --ok-line:rgba(15,157,99,.4); --bad-line:rgba(198,47,85,.4); --warn-line:rgba(169,119,26,.45);
-    --site-ink:#a8490a; --blunt-ink:#5b2a8f;
-    --nt-bg:#e7ecf5; --nt-fg:#243149; --nt-site-bg:#cdd8ea; --nt-site-fg:#0e1726;
-    --ov-bg:rgba(255,140,66,.3); --pre-bg:#b4c3dc; --pre-bg2:#9fb2d2; --pre-line:#5d6e8f;
-    --t-ori:rgba(31,127,208,.16); --t-amp:rgba(15,157,99,.16);
-    --t-backbone:rgba(107,117,137,.13); --t-flank:rgba(120,130,150,.15);
-    --t-promoter:rgba(106,63,224,.16); --t-gene:rgba(201,148,0,.2);
-    --accent-text:#a8490a; --accent-soft:rgba(255,140,66,.12); --accent-line:rgba(214,104,30,.45);
-    --accent-glow:0 6px 16px rgba(230,110,30,.28);
-    --focus:#1f5fd0;
-    --e-1:0 1px 2px rgba(20,30,50,.07); --e-2:0 6px 18px rgba(20,30,50,.1); --e-3:0 16px 44px rgba(20,30,50,.18);
+    --bg:#efe9de; --stage1:#f9f5ee; --stage2:#e7e0d4;
+    --panel:#f9f5ee; --panel2:#fcfaf4; --panel3:#f4efe6; --panel-top:#f6f2ea;
+    --chip:#f2ede4; --chip2:#e9e3d8; --chip3:#e1dace; --field:#fefcf9;
+    --line:#dad1c4; --line-strong:#918472;
+    --text:#152131; --dim:#445161; --dim2:#576372;
+    --veil:rgba(249,245,238,.8); --veil2:rgba(249,245,238,.88); --veil3:rgba(252,250,244,.96);
+    --sel:#152131;
+    --ori:#2a83bc; --amp:#1f906f; --bone:#6b6157; --site:#9a6a12;
+    --prom:#464cb2; --gene:#e4ca5f; --flank:#9a9185;
+    --ok:#1f7d77; --bad:#aa342e; --warn:#8a6a1e;
+    --ok-ink:#0f5a55; --bad-ink:#862723; --warn-ink:#6b4a0e; --ok-on:#fcfaf4; --bad-on:#fcfaf4;
+    --ok-soft:#e6f1ee; --bad-soft:#f8e6e1; --warn-soft:#f6edd9;
+    --ok-line:#9cc7c1; --bad-line:#dba79f; --warn-line:#d8bf8a;
+    --site-ink:#6b4a0e; --blunt-ink:#445161;
+    --sticky-ink:#1c446e; --sticky-line:#8fa6c2; --sticky-bg:#e7edf3;
+    --blunt-line:#b7ad9f; --blunt-bg:#efe9df;
+    --nt-bg:#f0ebe1; --nt-fg:#152131; --nt-site-bg:#ded6c9; --nt-site-fg:#152131;
+    --ov-bg:rgba(240,200,60,.38); --pre-bg:#d9d0c1; --pre-bg2:#cbbfaf; --pre-line:#7d6f5f;
+    --t-ori:rgba(42,131,188,.15); --t-amp:rgba(31,144,111,.15);
+    --t-backbone:rgba(107,97,87,.09); --t-flank:rgba(154,145,133,.16);
+    --t-promoter:rgba(70,76,178,.15); --t-gene:rgba(228,202,95,.32);
+    --accent:#1b3d62; --accent-ink:#fcfaf4; --accent-text:#1c446e;
+    --accent-soft:#e3e9ef; --accent-line:#9fb1c6;
+    --accent-glow:0 1px 0 rgba(27,61,98,.25); --next-glow:0 1px 0 rgba(27,61,98,.3),0 6px 16px rgba(27,61,98,.14);
+    --focus:#2466c3;
+    --e-1:0 1px 0 rgba(70,55,35,.07); --e-2:0 1px 2px rgba(70,55,35,.08); --e-3:0 12px 32px rgba(60,45,25,.16);
   }
 
   /* ---------- base ---------- */
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
-    font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-family:var(--font-ui);
     font-size:14px;-webkit-text-size-adjust:100%}
   html{-webkit-tap-highlight-color:transparent;color-scheme:dark}
   body.light{color-scheme:light}
@@ -85,13 +108,32 @@
     stroke-linecap:round;stroke-linejoin:round}
   :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-  kbd{display:inline-block;font:600 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 6px 2px;
+  kbd{display:inline-block;font:600 10.5px/1 var(--font-mono);padding:3px 6px 2px;
     border-radius:5px;border:1px solid var(--line-strong);background:var(--chip);color:var(--text)}
 
   /* ---------- layout ---------- */
   #app{display:grid;height:100%;
-    grid-template-columns:minmax(0,1fr) var(--side-w); grid-template-rows:auto 1fr auto;
-    grid-template-areas:"top side" "stage side" "seq side"}
+    grid-template-columns:minmax(0,1fr) 0 var(--side-w); grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"top split side" "stage split side" "seq split side"}
+  /* the splitter: a zero-width column whose grip straddles the boundary between the 3D view and the panel */
+  #split{grid-area:split;position:relative;z-index:7;width:0;min-height:0;outline:none}
+  #split .grip{position:absolute;top:0;bottom:0;left:-7px;width:14px;cursor:col-resize;touch-action:none;
+    display:grid;place-items:center}
+  #split .grip::before{content:"";position:absolute;top:0;bottom:0;left:6.5px;width:1px;background:transparent;
+    transition:background-color 120ms ease}
+  #split .knob{position:relative;width:6px;height:44px;border-radius:var(--r-pill);background:var(--panel);
+    border:1px solid var(--line-strong);box-shadow:var(--e-1);transition:transform 160ms var(--ease-out),background-color 120ms ease,border-color 120ms ease}
+  #split .knob::before{content:"";position:absolute;left:50%;top:50%;width:2px;height:2px;margin:-1px 0 0 -1px;border-radius:50%;
+    background:var(--dim2);box-shadow:0 -5px 0 var(--dim2),0 5px 0 var(--dim2)}
+  @media (hover:hover) and (pointer:fine){
+    #split .grip:hover::before{background:var(--line-strong)}
+    #split .grip:hover .knob{transform:scaleY(1.12)}
+  }
+  #split.drag .grip::before{background:var(--line-strong)}
+  #split.drag .knob{transform:scaleY(1.12);background:var(--chip2)}
+  #split:focus-visible .knob{outline:2px solid var(--focus);outline-offset:2px}
+  body.splitting,body.splitting *{cursor:col-resize !important;-webkit-user-select:none !important;user-select:none !important}
+  body.splitting #scene{pointer-events:none}
 
   /* top bar: brand, language and theme on the first row, the stepper below */
   #top{grid-area:top;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;
@@ -99,7 +141,7 @@
   #top .brand{display:flex;align-items:center;gap:10px;min-width:0}
   .brand .mark{width:28px;height:28px;flex:none;color:var(--text)}
   .brand .bt{display:flex;flex-direction:column;min-width:0;line-height:1.2}
-  .brand .bt b{font-size:var(--fs-lg);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand .bt b{font-family:var(--font-title);font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .brand .bt small{font-size:var(--fs-xs);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #langBtn,#themeBtn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:6px 12px 6px 10px;border-radius:var(--r-pill);
     border:1px solid var(--line);background:var(--chip);font-size:var(--fs-sm);color:var(--dim);
@@ -155,7 +197,7 @@
   #side{grid-area:side;border-left:1px solid var(--line);background:var(--panel);
     display:flex;flex-direction:column;min-height:0}
   #sidehead{position:relative;padding:13px 18px 11px;border-bottom:1px solid var(--line)}
-  #sidehead h2{font-size:var(--fs-xl);font-weight:650;letter-spacing:-.01em;line-height:1.3}
+  #sidehead h2{font-family:var(--font-title);font-size:19px;font-weight:600;letter-spacing:-.005em;line-height:1.3}
   #sidehead h2:focus{outline:none}
   #sidehead p{font-size:var(--fs-md);color:var(--dim);line-height:1.5;margin-top:4px}
   /* where you are: the step count and a five-part meter, under the lede (not an eyebrow) */
@@ -165,9 +207,35 @@
   .sprog i{flex:1;height:4px;border-radius:4px;background:var(--line)}
   .sprog i.y{background:var(--ok)}
   .sprog i.cur{background:var(--accent)}
-  #sidebody{padding:14px 18px 22px;overflow-y:auto;flex:1;min-height:0;overscroll-behavior:contain}
-  #sidebody>*+*{margin-top:12px}
+  #sidebody{padding:14px 18px 18px;overflow:hidden;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+  #sidebody>*{flex:none}
   #sidebody.enter>*{animation:rise .18s var(--ease-out) both}
+  /* the pager: the cards between "Do this now" and the main button, in columns, a screenful at a time */
+  .pview{flex:1 1 auto !important;min-height:0;position:relative}
+  .page{display:grid;gap:12px;align-items:start;height:100%}
+  .page[hidden]{display:none}
+  .pcol{display:flex;flex-direction:column;gap:12px;min-width:0;max-height:100%;overflow:hidden}
+  .pcol.tall{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+  .punit{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .pmeasure{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;display:flex;flex-direction:column;gap:0}
+  .pfoot{display:flex;flex-direction:column;gap:8px}
+  .ptabs{display:flex;gap:2px;padding:2px;background:var(--chip);border:1px solid var(--line);border-radius:var(--r-sm);min-width:0}
+  .ptab{flex:1 1 0;min-width:0;min-height:32px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 8px;border:none;
+    border-radius:7px;background:transparent;font-size:var(--fs-sm);color:var(--dim);white-space:nowrap;
+    transition:background-color 120ms ease,color 120ms ease,transform 160ms var(--ease-out)}
+  .ptab span{overflow:hidden;text-overflow:ellipsis}
+  .ptab i{font-style:normal;font-variant-numeric:tabular-nums;font-weight:700;color:var(--dim2)}
+  .ptab[aria-selected="true"]{color:var(--text);background:var(--field);box-shadow:var(--e-1);font-weight:650}
+  .ptab[aria-selected="true"] i{color:var(--accent-text)}
+  .ptab:active{transform:scale(.97)}
+  /* short of room: the panel heading folds to one row (the stepper above the 3D view already shows progress),
+     and the guidelines rules sit a little closer */
+  #side.tight #sidehead{display:flex;align-items:center;gap:12px;padding:10px 18px 9px}
+  #side.tight #sidehead h2{flex:1;min-width:0;font-size:16.5px;line-height:1.35}
+  #side.tight #sidehead p,#side.tight .sprog{display:none}
+  #side.tight .smeta{margin-top:0}
+  #side.tight .goal .rule{padding:4px 0}
+  #side.tighter .nowdo .w{display:none}
   @keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
   /* "do this now" card */
@@ -199,7 +267,7 @@
   .enz:active{transform:scale(.985)}
   .enz .sw{width:16px;height:16px;border-radius:50%;flex:none;border:2px solid currentColor;background:transparent}
   .enz .nm{color:var(--text);font-weight:600;font-size:var(--fs-md)}
-  .enz .st{margin-left:auto;font:12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim);letter-spacing:.04em}
+  .enz .st{margin-left:auto;font:12.5px/1 var(--font-mono);color:var(--dim);letter-spacing:.04em}
   .enz.sel{background:var(--chip2);background:color-mix(in srgb,currentColor 14%,var(--field));
     border-color:currentColor;box-shadow:0 0 0 1px currentColor}
   .enz.sel .sw{border-color:currentColor;background:radial-gradient(circle,currentColor 0 3.6px,transparent 4.2px)}
@@ -226,7 +294,7 @@
   .btn[aria-pressed="true"]:not(.pri){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
   /* the one button that moves the student on: the strongest thing on the pane */
   .btn.next{min-height:48px;font-size:var(--fs-lg);border-radius:var(--r-md);justify-content:space-between;padding:10px 16px;
-    text-align:left;box-shadow:0 8px 22px rgba(255,140,66,.36)}
+    text-align:left;box-shadow:var(--next-glow)}
   .btn.next svg{width:18px;height:18px;stroke-width:2.4;transition:transform var(--t-fast) var(--ease-out)}
   .btnrow{display:flex;gap:8px;flex-wrap:wrap}
   .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -347,9 +415,9 @@
   .bstep .btn:not(.pri){background:var(--field)}
 
   /* sequence strips */
-  #seq{grid-area:seq;border-top:1px solid var(--line);background:var(--panel-top);
-    display:flex;flex-direction:column;height:min(320px,50vh)}
-  /* one fixed height for both molecules, so switching never resizes the 3D stage */
+  #seq{grid-area:seq;border-top:1px solid var(--line);background:var(--panel-top);display:flex;flex-direction:column}
+  /* the rows set the height: as many bases per row as the width allows, and the same height for both molecules
+     (the longer one's), so switching never resizes the 3D stage */
   #seq.hide{display:none}
   #seqbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:7px 14px;border-bottom:1px solid var(--line)}
   #seqbar .mt{font-size:var(--fs-label);letter-spacing:.09em;text-transform:uppercase;color:var(--dim);font-weight:700}
@@ -366,19 +434,19 @@
   #hunt:empty{display:none}
   #hunt .chip{display:inline-flex;align-items:center;gap:8px;padding:3px 4px 3px 11px;border-radius:var(--r-pill);
     font-size:13px;font-weight:700;color:#0b0f17;box-shadow:var(--e-1)}
-  #hunt .chip code{font:700 12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;
+  #hunt .chip code{font:700 12.5px/1 var(--font-mono);letter-spacing:.08em;
     background:rgba(255,255,255,.38);padding:4px 8px;border-radius:var(--r-pill)}
   #hunt .say{font-size:var(--fs-md);color:var(--dim)}
   #hunt .kbh{display:inline-flex;align-items:center;gap:6px;flex-basis:100%;font-size:var(--fs-xs);color:var(--dim2)}
   #hunt .kbh svg{width:14px;height:14px}
   #selerr{font-size:var(--fs-md);color:var(--warn-ink);flex-basis:100%}
   #selerr:empty{display:none}
-  #seqscroll{overflow:auto;padding:4px 14px 14px;flex:1;min-height:0}
+  #seqscroll{overflow:hidden;padding:4px 14px 12px;flex:none}
   .srow{display:flex;align-items:center;gap:10px;line-height:1}
   .srow+.srow{margin-top:3px}
-  .pos{width:46px;text-align:right;font:11px/1 ui-monospace,Menlo,monospace;color:var(--dim2);
+  .pos{width:46px;text-align:right;font:11px/1 var(--font-mono);color:var(--dim2);
     flex:none;user-select:none}
-  .bases{display:flex;font:13px/1 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .bases{display:flex;font:13px/1 var(--font-mono)}
   .b{width:12.5px;height:21px;display:grid;place-items:center;user-select:none;cursor:pointer;
     position:relative;border-radius:2px}
   .b.ori{background:var(--t-ori)} .b.amp{background:var(--t-amp)}
@@ -426,7 +494,7 @@
   /* both halves share one column grid, so the overhangs sit side by side like jigsaw pieces,
      then part by a little more than one base: the authored moment of step 2 */
   .duplex{display:grid;justify-content:safe center;padding:0 18px;
-    font:15px/1 ui-monospace,SFMono-Regular,Menlo,monospace}
+    font:15px/1 var(--font-mono)}
   .piece{grid-area:1/1;display:flex;flex-direction:column;gap:4px;transition:transform .6s var(--ease-out)}
   .piece .strand{display:flex;gap:2px}
   .piece.held{transition:none}
@@ -444,8 +512,8 @@
   #zoom .ends{margin:14px 18px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .pill{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);padding:4px 10px;
     border-radius:var(--r-pill);border:1px solid var(--line);background:var(--chip);color:var(--dim)}
-  .pill.sticky{border-color:rgba(255,140,66,.6);color:var(--site-ink);background:rgba(255,140,66,.13)}
-  .pill.blunt{border-color:rgba(199,125,255,.6);color:var(--blunt-ink);background:rgba(199,125,255,.13)}
+  .pill.sticky{border-color:var(--sticky-line);color:var(--sticky-ink);background:var(--sticky-bg)}
+  .pill.blunt{border-color:var(--blunt-line);color:var(--blunt-ink);background:var(--blunt-bg)}
   .pill.xs{font-size:var(--fs-xs);padding:2px 8px;font-weight:600;white-space:nowrap}
   #zoom .zexp{margin:12px 18px 0;font-size:var(--fs-md);line-height:1.6;color:var(--dim)}
   #zoom .zexp b{color:var(--text)}
@@ -455,7 +523,7 @@
   .kv+.kv{border-top:1px dashed var(--line)}
   .kv span{color:var(--dim)} .kv b{font-weight:600;text-align:right}
   .tiny{font-size:var(--fs-xs);color:var(--dim2);line-height:1.5}
-  .mono{font:12.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .mono{font:12.5px/1.3 var(--font-mono)}
   .lede{font-size:var(--fs-md);line-height:1.6;color:var(--dim)}
   .inlerr{font-size:var(--fs-sm);color:var(--warn-ink);margin-top:7px}
   .inlerr:empty{display:none}
@@ -483,9 +551,7 @@
   details.more[open] summary svg{transform:rotate(90deg)}
   details.more .lede{margin-top:4px}
   /* the Start button stays in view at the foot of the panel while the intro scrolls under it */
-  .startbar{position:sticky;bottom:-22px;z-index:1;margin:12px -18px -22px;padding:14px 18px 16px;
-    background:linear-gradient(to bottom,transparent,var(--panel) 12px)}
-  #sidebody>.startbar+*{margin-top:26px}
+  .startbar{display:flex;flex-direction:column}
   /* goal and guidelines: one card, on the intro, in Choose and in the popover from the stepper row */
   .goal .goalp{font-size:var(--fs-md);line-height:1.5;color:var(--text);font-weight:600;margin:-2px 0 4px}
   #top{position:relative}
@@ -517,10 +583,10 @@
   .brow .k.st::before{left:1px} .brow .k.en::before{right:1px}
   .brow .k.st::after{left:1px} .brow .k.en::after{right:1px}
   .brow em{position:absolute;z-index:1;left:50%;top:-1px;transform:translateX(-50%);padding:0 4px;background:var(--panel-top);
-    font:600 10px/12px ui-monospace,SFMono-Regular,Menlo,monospace;font-style:normal;color:var(--dim);white-space:nowrap}
+    font:600 10px/12px var(--font-mono);font-style:normal;color:var(--dim);white-space:nowrap}
   #seqlegend .brk{width:14px;height:7px;border-radius:0;background:none;
     box-shadow:inset 1.5px 0 0 var(--dim2),inset -1.5px 0 0 var(--dim2),inset 0 -1.5px 0 var(--dim2)}
-  .cutpat{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;color:var(--text);
+  .cutpat{font:12.5px/1.5 var(--font-mono);white-space:pre;color:var(--text);
     background:var(--field);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 9px;margin-top:4px;
     overflow-x:auto}
   .cutrow{display:flex;align-items:center;gap:10px}
@@ -530,24 +596,29 @@
   .kv .kn{display:inline-flex;align-items:center;gap:7px;color:var(--text);font-weight:600}
   .kv .kn i{width:8px;height:8px;border-radius:50%}
 
-  /* narrow screens: one column, and the page itself grows and scrolls */
-  @media (max-width:1040px){
-    html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
-    #app{height:auto;min-height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 38vh auto auto;
+  /* below 900 px, one column. From 700 to 899 px (a tablet held upright) it still fits the screen with no page scroll:
+     the panel is packed into at most about 60% of the height and the 3D view takes what is left.
+     Where the sequence is the work (Find) or the evidence (Choose), it comes straight after the 3D view */
+  @media (max-width:899px){
+    #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(130px,1fr) auto auto;
       grid-template-areas:"top" "stage" "side" "seq"}
-    /* where the sequence is the work (Find) or the evidence (Choose), it comes straight after the 3D view,
-       and the action panel rises to just under "Do this now", so Check is one short scroll from the bases */
-    body[data-stage="scan"] #app,body[data-stage="pick"] #app{grid-template-rows:auto 30vh auto auto;
-      grid-template-areas:"top" "stage" "seq" "side"}
+    body[data-stage="scan"] #app,body[data-stage="pick"] #app{grid-template-areas:"top" "stage" "seq" "side"}
+    #split{display:none}
     #top,#stage,#side,#seq{min-width:0}
-    #side{min-height:auto;border-left:none;border-top:1px solid var(--line)}
-    #sidebody{overflow:visible;flex:none}
-    #seq{height:auto;max-height:none;border-bottom:1px solid var(--line)}
+    #side{min-height:0;border-left:none;border-top:1px solid var(--line)}
     #seqbar{flex-wrap:wrap;row-gap:6px}
     #seqlegend{margin-left:0;justify-content:flex-start;flex-basis:100%}
-    #seqscroll{max-height:60vh}
     #caption{max-width:70%}
     .msg.toast{top:auto;bottom:16px;left:12px;right:12px;max-width:none}
+  }
+  /* phones: the page itself grows and scrolls, as before */
+  @media (max-width:699px){
+    html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
+    #app{height:auto;min-height:100%;grid-template-rows:auto 38vh auto auto}
+    body[data-stage="scan"] #app,body[data-stage="pick"] #app{grid-template-rows:auto 30vh auto auto}
+    #sidebody{overflow:visible;flex:none}
+    #seq{border-bottom:1px solid var(--line)}
+    #seqscroll{max-height:60vh;overflow:auto}
     #scene{touch-action:pan-y}
   }
   @media (max-width:640px){
@@ -565,15 +636,8 @@
   }
   /* Find: the action panel and its result sit right under "Do this now", at every size, so Check is never
      below the fold (a maximised Chromebook browser is about 1366x650) and never a long scroll from the bases */
-  body[data-stage="scan"] #sidebody{display:flex;flex-direction:column;gap:12px}
-  body[data-stage="scan"] #sidebody>*+*{margin-top:0}
-  body[data-stage="scan"] #sidebody>.nowdo{order:-4}
-  body[data-stage="scan"] #sidebody>.next{order:-3}
-  body[data-stage="scan"] #sidebody>.actbox{order:-2}
-  body[data-stage="scan"] #sidebody>.checkmsg{order:-1}
-  @media (max-height:720px) and (min-width:1041px){
+  @media (max-height:720px) and (min-width:900px){
     #caption p{display:none}
-    #seq{height:min(320px,44vh)}
   }
   /* ---------- hand control (the module that drives it loads only when it is turned on) ---------- */
   #handsWrap{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--chip);
@@ -611,7 +675,7 @@
   #hcLens{position:fixed;left:0;top:0;z-index:58;pointer-events:none;display:none;padding:6px 8px 8px;border-radius:var(--r-md);
     background:var(--veil3);border:1px solid var(--line-strong);box-shadow:var(--e-3)}
   #hcLens.on{display:block}
-  #hcLens .lr{display:flex;gap:2px;font:700 22px/1 ui-monospace,SFMono-Regular,Menlo,monospace}
+  #hcLens .lr{display:flex;gap:2px;font:700 22px/1 var(--font-mono)}
   #hcLens .lc{width:30px;height:46px;display:grid;place-items:center;border-radius:5px;background:var(--nt-bg);color:var(--nt-fg)}
   #hcLens .lc.mk{color:#0b0f17}
   #hcLens .lc.on{outline:3px solid var(--focus);outline-offset:-3px;box-shadow:inset 0 0 0 5px var(--bg)}
@@ -706,6 +770,7 @@
   body.hands .bstep .btn{min-height:52px}
   .evchips{display:flex;flex-direction:column;gap:8px;margin-top:10px}
   .evchips h4{font-size:var(--fs-sm);font-weight:650;color:var(--dim);margin:0}
+  .box>.evchips{margin-top:0}
   .evc{display:block;width:100%;text-align:left;min-height:48px;padding:10px 12px;border-radius:var(--r-sm);border:1px dashed var(--line-strong);
     background:var(--field);font-size:var(--fs-md);line-height:1.4;color:var(--text)}
   .evc[aria-pressed="true"]{border-style:solid;border-color:var(--ok-line);background:var(--ok-soft)}
@@ -781,7 +846,7 @@
     #bench .bmap .tk:hover circle{stroke:var(--accent)}
   }
   #bench .btl:active{transform:scale(.97)}
-  @media (max-width:1040px){ #benchBtn{display:none !important} }
+  @media (max-width:899px){ #benchBtn{display:none !important} }
   @media (max-width:640px){
     #handsBtn span{display:none}
     #hcTile{width:132px}
@@ -816,8 +881,48 @@
     .seg:not(.on):hover{color:var(--text)}
     #zoom .zclose:hover{background:var(--chip2);color:var(--text)}
   }
+  /* ---------- motion: each one acknowledges an action or makes a change legible. Short, transform and opacity
+     only, a strong ease-out, nothing on keyboard-repeated actions; the rare moments (a step finished, the ring
+     sealed) get a little more ---------- */
+  /* press: every pressable control gives a little under the pointer, 160 ms */
+  .seg{transition:background var(--t-fast),color var(--t-fast),transform 160ms var(--ease-out)}
+  .tab{transition:background var(--t-fast),color var(--t-fast),transform 160ms var(--ease-out)}
+  .quiet{transition:background var(--t-fast),color var(--t-fast),transform 160ms var(--ease-out)}
+  .seg:active,.tab:active,.quiet:active,.evc:active,#benchBtn:active,#handsBtn:active,#handsGuideBtn:active,.gclose:active{transform:scale(.97)}
+  /* a mark lands on its site, 180 ms */
+  .b.mk.land,.c.mk.land{animation:land 180ms var(--ease-out) both}
+  @keyframes land{from{transform:scale(.82);opacity:.35}}
+  /* the count on an enzyme row ticks over when a site is found, 220 ms */
+  .ct.tick>span{display:inline-block;animation:tick 220ms var(--ease-out) both}
+  @keyframes tick{from{transform:translateY(-45%);opacity:0}}
+  /* the radio dot of a newly chosen enzyme, 200 ms */
+  .enz.justsel .sw{animation:pop 200ms var(--ease-out) both}
+  @keyframes pop{from{transform:scale(.6)}}
+  /* a part of the panel swapped in by its tab: a short fade, no travel (it is used often) */
+  .page.swap{animation:fadeIn 150ms var(--ease-out) both}
+  /* a step finished: its check draws itself and the connector to the next step fills, 300 ms */
+  .tab.justdone .dot{animation:pop 260ms var(--ease-out) both}
+  .tab.justdone .dot svg path{stroke-dasharray:22;animation:draw 300ms 60ms var(--ease-out) both}
+  .tab.justdone + .tab::before{transform-origin:left center;animation:fill 320ms 120ms var(--ease-out) both}
+  @keyframes draw{from{stroke-dashoffset:22}to{stroke-dashoffset:0}}
+  @keyframes fill{from{transform:scaleX(0)}}
+  /* the verdict's rules arrive one after another, the gaps shrinking, under 300 ms in all */
+  .verdict.arrive .rule{animation:rise 220ms var(--ease-out) both}
+  .verdict.arrive .rule:nth-child(3){animation-delay:50ms}
+  .verdict.arrive .rule:nth-child(4){animation-delay:90ms}
+  .verdict.arrive .rule:nth-child(5){animation-delay:120ms}
+  .verdict.arrive .rule:nth-child(6){animation-delay:140ms}
+  /* the ring sealed: the one moment that earns a settle with a little give, once */
+  .box.built.arrive{animation:sealIn 380ms cubic-bezier(.34,1.3,.64,1) both}
+  .box.built.arrive h3 svg{animation:sealIcon 560ms 90ms cubic-bezier(.34,1.56,.64,1) both}
+  @keyframes sealIn{from{transform:scale(.96);opacity:0}}
+  @keyframes sealIcon{from{transform:rotate(-40deg) scale(.4);opacity:0}}
   /* reduced motion: no travel, no scaling; state changes stay visible as fades */
   @media (prefers-reduced-motion:reduce){
+    .seg:active,.tab:active,.quiet:active,.evc:active,#benchBtn:active,#handsBtn:active,#handsGuideBtn:active,.gclose:active,.ptab:active,#goalBtn:active{transform:none}
+    .b.mk.land,.c.mk.land,.ct.tick>span,.verdict.arrive .rule,.box.built.arrive{animation-name:fadeIn}
+    .enz.justsel .sw,.tab.justdone .dot,.tab.justdone .dot svg path,.tab.justdone + .tab::before,.box.built.arrive h3 svg{animation:none}
+    #split .knob{transition:background-color 120ms ease,border-color 120ms ease}
     #sidebody.enter>*{animation-name:fadeIn}
     #zoom.on{animation-name:fadeIn}
     .piece{transition:none}
@@ -858,6 +963,7 @@
     </div>
   </section>
 
+  <div id="split" role="separator" aria-orientation="vertical" tabindex="0"><div class="grip"><span class="knob"></span></div></div>
   <aside id="side">
     <div id="sidehead"><h2 tabindex="-1"></h2><p></p>
       <div class="smeta"><span class="crumb"></span><div class="sprog" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i></div></div></div>
@@ -949,6 +1055,8 @@ en: {
   goalBtn:'Goal and guidelines', goalBtnTitle:'Show the goal and the guidelines for choosing the enzyme',
   edgeLegend:(n) => `${n} base pairs from each end`,
   bpShort:(n) => `${n} bp`,
+  pagerLabel:'Parts of this step', partN:(n) => `Part ${n}`, tabGuide:'Guidelines', tabVerdict:'Verdict',
+  splitLabel:'Resize the 3D view and the panel', splitTitle:'Drag, or use the arrow keys. Double-click or Enter resets it.',
   clearAll:'Clear my work and start over',
   clearArm:'Press again to clear everything',
 
@@ -1319,6 +1427,8 @@ es: {
   goalBtn:'Meta y reglas', goalBtnTitle:'Mostrar la meta y las reglas para elegir la enzima',
   edgeLegend:(n) => `${n} pares de bases desde cada extremo`,
   bpShort:(n) => `${n} pb`,
+  pagerLabel:'Partes de este paso', partN:(n) => `Parte ${n}`, tabGuide:'Reglas', tabVerdict:'Resultado',
+  splitLabel:'Cambiar el ancho de la vista 3D y del panel', splitTitle:'Arrastra o usa las flechas. Doble clic o Enter lo restablece.',
   clearAll:'Borrar mi trabajo y empezar de nuevo',
   clearArm:'Presiona otra vez para borrar todo',
 
@@ -1643,11 +1753,13 @@ const DATA = {
 };
 
 const ENZYMES = [
-  {id:'BamHI',  site:'GGATCC', top:1, bot:5, color:'#ff8c42'},
-  {id:'EcoRI',  site:'GAATTC', top:1, bot:5, color:'#ef476f'},
-  {id:'HindIII',site:'AAGCTT', top:1, bot:5, color:'#00c2ff', lc:'#0a9ed1'},
-  {id:'HaeIII', site:'GGCC',   top:2, bot:2, color:'#c77dff', lc:'#a657f5'},
-  {id:'PstI',   site:'CTGCAG', top:5, bot:1, color:'#8ac926', lc:'#67a117'},
+  /* color: dark theme; lc: the paper (light) theme, tuned to stay apart from each other under red-green colour
+     blindness; lon: the text that sits on a mark of that colour on paper */
+  {id:'BamHI',  site:'GGATCC', top:1, bot:5, color:'#ff8c42', lc:'#f68f31', lon:'#152131'},
+  {id:'EcoRI',  site:'GAATTC', top:1, bot:5, color:'#ef476f', lc:'#cd2e73', lon:'#fcfaf4'},
+  {id:'HindIII',site:'AAGCTT', top:1, bot:5, color:'#00c2ff', lc:'#28a0c7', lon:'#152131'},
+  {id:'HaeIII', site:'GGCC',   top:2, bot:2, color:'#c77dff', lc:'#7b4cb4', lon:'#fcfaf4'},
+  {id:'PstI',   site:'CTGCAG', top:5, bot:1, color:'#8ac926', lc:'#296b24', lon:'#fcfaf4'},
 ];
 const E = {}; ENZYMES.forEach(e => E[e.id] = e);
 const COMP = {A:'T', T:'A', G:'C', C:'G'};
@@ -1773,6 +1885,7 @@ const S = {
 };
 /* which enzyme colour to draw with: the vivid one on dark, a deeper twin on white */
 const ec = e => (S.light && e.lc) ? e.lc : e.color;
+const eon = e => (S.light && e.lon) ? e.lon : '#0b0f17';
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 function load(){
   try{
@@ -1851,6 +1964,8 @@ const tabs = el('#tabs'), crumb = el('#sidehead .crumb'), sideH = el('#sidehead 
       capH = el('#caption h3'), capP = el('#caption p'),
       seqWrap = el('#seq'), seqScroll = el('#seqscroll'), hunt = el('#hunt'),
       molsegs = el('#molsegs'), seqLegend = el('#seqlegend'), zoom = el('#zoom');
+/* layout modes: two columns from 900 px wide; one column that still fits the screen from 700 px; below that the page scrolls */
+const TWO_COL = matchMedia('(min-width:900px)'), FLOW = matchMedia('(max-width:699px)');
 
 /* ============================ icons ============================ */
 /* small 24px stroke icons; always decorative, the meaning travels in text or aria-label */
@@ -1902,7 +2017,7 @@ const tag = (label, o = {}) => `<h3 class="tag">${o.dot ? `<i style="background:
 /* the guidelines for choosing the enzyme: one card with the same words for every enzyme, shown on the intro,
    in Choose and in the "Goal and guidelines" popover. The five lines map one to one onto the rule-by-rule verdict */
 function goalCard(hid){
-  return `<h3 class="tag"${hid ? ` id="${hid}"` : ''}>${ico('list')}<span>${L.jobH}</span></h3>`
+  return `<h3 class="tag"${hid ? ` id="${hid}"` : ''} data-tab="${L.tabGuide}">${ico('list')}<span>${L.jobH}</span></h3>`
     + `<p class="goalp">${L.jobGoal}</p>`
     + L.job.map((t, i) => `<div class="rule"><i class="d">${i + 1}</i><span>${typeof t === 'function' ? t(LIMIT) : t}</span></div>`).join('');
 }
@@ -1934,8 +2049,10 @@ const MARK = '<svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable
   + '<circle cx="16" cy="4.5" r="1.9" style="fill:var(--accent)"/><circle cx="26" cy="10.3" r="1.9" style="fill:var(--accent)"/></svg>';
 
 /* the stepper: numbered dots joined by a line; done shows a check, locked a lock */
+let tabsDone = null;
 function drawTabs(){
   tabs.innerHTML = '';
+  const doneNow = new Set();
   STAGE_IDS.forEach((id, i) => {
     const st = stage(i);
     const b = document.createElement('button');
@@ -1943,7 +2060,9 @@ function drawTabs(){
     const open = unlocked(i), cur = i === S.stage;
     /* a sealed ring finishes the last step too */
     const passed = open && (i < S.stage || (i === STAGE_IDS.length - 1 && !!S.built));
-    b.className = 'tab' + (cur ? ' on' : '') + (!open ? ' locked' : '') + (passed ? ' done' : '');
+    b.className = 'tab' + (cur ? ' on' : '') + (!open ? ' locked' : '') + (passed ? ' done' : '')
+      + (passed && tabsDone && !tabsDone.has(i) ? ' justdone' : '');
+    if (passed) doneNow.add(i);
     const dot = passed ? ico('check') : !open ? ico('lock') : (i === 0 ? ico('info') : st.n);
     b.innerHTML = `<span class="dot">${dot}</span><span class="lbl">${st.label}</span>`;
     b.dataset.fk = 'tab' + i;
@@ -1955,6 +2074,7 @@ function drawTabs(){
     };
     tabs.appendChild(b);
   });
+  tabsDone = doneNow;
   /* on a narrow screen the stepper scrolls: keep the current step in view */
   const on = tabs.querySelector('.tab.on');
   if (on && tabs.scrollWidth > tabs.clientWidth + 1){
@@ -1986,6 +2106,8 @@ function applyLang(){
   el('#brand').innerHTML = MARK + `<span class="bt"><b role="heading" aria-level="1">${L.brand}</b><small>${L.brandSub}</small></span>`;
   langBtn.lang = L.code === 'en' ? 'es' : 'en';
   el('#noGl').textContent = L.noGl;
+  split.setAttribute('aria-label', L.splitLabel);
+  split.title = L.splitTitle;
   el('#scenehint').textContent = L.sceneHint;
   el('#seqbar .mt').textContent = L.seqTitle;
   const rv = el('#resetView');
@@ -2105,7 +2227,7 @@ function toggleGoal(force){
   goalBtn.setAttribute('aria-expanded', 'true');
   /* it opens over the 3D view, never over the side panel: on one column it stops where the 3D view ends and scrolls */
   const top = el('#top').getBoundingClientRect(), st = el('#stage').getBoundingClientRect();
-  const room = (matchMedia('(max-width:1040px)').matches ? st.bottom : innerHeight) - top.bottom - 16;
+  const room = (TWO_COL.matches ? innerHeight : el('#side').getBoundingClientRect().top) - top.bottom - 16;
   goalPop.style.maxHeight = Math.max(200, Math.round(room)) + 'px';
   goalPop.querySelector('.gclose').focus({preventScroll: true});
 }
@@ -2116,6 +2238,259 @@ document.addEventListener('keydown', ev => {
 document.addEventListener('pointerdown', ev => {
   if (!goalPop.hidden && !goalPop.contains(ev.target) && !goalBtn.contains(ev.target)) toggleGoal(false);
 });
+
+/* ============================ splitter ============================ */
+/* the boundary between the 3D view and the panel: dragged with the pointer or a pinch, or moved with the arrow keys.
+   Its place is kept as a share of the width, in its own key, so it survives a resize and a reload */
+const SPLIT_KEY = 'recdna.split.v1', SIDE_MIN = 340;
+const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+let splitFrac = null;
+try { const v = parseFloat(localStorage.getItem(SPLIT_KEY)); if (v > 0.1 && v < 0.9) splitFrac = v; } catch(e){}
+/* the default share lets each step fit at that size: a wider panel where its cards can sit in columns */
+function splitDefault(){
+  const w = innerWidth, h = innerHeight;
+  if (w >= 1700) return 0.36;
+  if (w >= 1250) return h < 700 ? 0.44 : 0.42;
+  return 0.42;
+}
+/* the 3D view keeps room for the sequence rows (30 bases) and the molecules; the panel keeps a readable width */
+function sideLimits(){
+  const stageMin = Math.max(470, Math.round(innerWidth * 0.34));
+  return {min: SIDE_MIN, max: Math.max(SIDE_MIN, innerWidth - stageMin)};
+}
+let sideW = 0;
+function setSide(px, persist){
+  const {min, max} = sideLimits();
+  sideW = Math.round(clampN(px, min, max));
+  document.documentElement.style.setProperty('--side-w', sideW + 'px');
+  const pct = v => Math.round(v / innerWidth * 100);
+  split.setAttribute('aria-valuemin', pct(min)); split.setAttribute('aria-valuemax', pct(max)); split.setAttribute('aria-valuenow', pct(sideW));
+  if (persist){
+    splitFrac = sideW / innerWidth;
+    try { localStorage.setItem(SPLIT_KEY, splitFrac.toFixed(4)); } catch(e){}
+  }
+}
+function applySplit(){
+  if (!TWO_COL.matches){ document.documentElement.style.removeProperty('--side-w'); return; }
+  setSide((splitFrac ?? splitDefault()) * innerWidth, false);
+}
+function resetSplit(){
+  splitFrac = null;
+  try { localStorage.removeItem(SPLIT_KEY); } catch(e){}
+  applySplit();
+}
+const split = el('#split'), grip = split.querySelector('.grip');
+/* one drag at a time: the pointer's, or the hand's (hand control calls start, move, end) */
+const splitDrag = {
+  on: false, x0: 0, w0: 0, raf: 0, x: 0,
+  start(x){ this.on = true; this.x0 = this.x = x; this.w0 = sideW; split.classList.add('drag'); document.body.classList.add('splitting'); },
+  move(x){
+    if (!this.on) return;
+    this.x = x;
+    if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; setSide(this.w0 - (this.x - this.x0), false); });
+  },
+  end(){
+    if (!this.on) return;
+    this.on = false;
+    cancelAnimationFrame(this.raf); this.raf = 0;
+    setSide(this.w0 - (this.x - this.x0), true);
+    split.classList.remove('drag'); document.body.classList.remove('splitting');
+  },
+};
+grip.addEventListener('pointerdown', ev => {
+  if (ev.button !== 0 || !TWO_COL.matches) return;
+  ev.preventDefault();
+  grip.setPointerCapture(ev.pointerId);
+  splitDrag.start(ev.clientX);
+});
+grip.addEventListener('pointermove', ev => { if (splitDrag.on) splitDrag.move(ev.clientX); });
+const endDrag = ev => { if (splitDrag.on){ splitDrag.end(); try { grip.releasePointerCapture(ev.pointerId); } catch(e){} } };
+grip.addEventListener('pointerup', endDrag);
+grip.addEventListener('pointercancel', endDrag);
+grip.addEventListener('dblclick', () => resetSplit());
+split.addEventListener('keydown', ev => {
+  const step = ev.shiftKey ? 64 : 16, {min, max} = sideLimits();
+  /* the keys move the boundary: left makes the panel wider, right makes it narrower */
+  const to = ev.key === 'ArrowLeft' ? sideW + step : ev.key === 'ArrowRight' ? sideW - step
+           : ev.key === 'Home' ? max : ev.key === 'End' ? min : null;
+  if (to != null){ ev.preventDefault(); setSide(to, true); }
+  else if (ev.key === 'Enter'){ ev.preventDefault(); resetSplit(); }
+});
+addEventListener('resize', () => applySplit());
+
+/* ============================ side panel pager ============================ */
+/* the panel shows one screenful. "Do this now" stays on top and the step's main button at the foot; the cards between
+   go into as many columns as the panel is wide, and where they still do not fit they are split into parts, with tabs.
+   A result message stays with the card it answers */
+const pager = {stage: -1, page: 0, focus: null, items: null, units: null, key: ''};
+function packSide(level = 0){
+  const items = pager.items; if (!items) return;
+  const side = el('#side');
+  side.classList.toggle('tight', level >= 1); side.classList.toggle('tighter', level >= 2);
+  const top = items.filter(n => n.classList.contains('nowdo'));
+  const bot = items.filter(n => n.matches('.btn.next, .startbar'));
+  const order = n => n.classList.contains('actbox') ? -2 : n.classList.contains('checkmsg') ? -1 : 0;
+  const rest = items.filter(n => !top.includes(n) && !bot.includes(n))
+    .map((n, i) => [n, i]).sort((a, b) => order(a[0]) - order(b[0]) || a[1] - b[1]).map(a => a[0]);
+  const units = [];
+  rest.forEach(n => {
+    const last = units[units.length - 1];
+    const glue = last && (n.matches('.quietrow') || !n.className || (n.matches('.msg') && !last[last.length - 1].matches('.msg')));
+    if (glue) last.push(n); else units.push([n]);
+  });
+  const active = document.activeElement && body.contains(document.activeElement) ? document.activeElement : null;
+  body.replaceChildren();
+  top.forEach(n => body.appendChild(n));
+  if (FLOW.matches){
+    units.flat().forEach(n => body.appendChild(n));
+    bot.forEach(n => body.appendChild(n));
+    if (active && document.activeElement !== active) active.focus({preventScroll: true});
+    return;
+  }
+  const view = document.createElement('div');
+  view.className = 'pview';
+  body.appendChild(view);
+  if (bot.length){
+    const foot = document.createElement('div');
+    foot.className = 'pfoot';
+    bot.forEach(n => foot.appendChild(n));
+    body.appendChild(foot);
+  }
+  const w = view.clientWidth, gap = 12;
+  const els = units.map(u => { const g = document.createElement('div'); g.className = 'punit'; u.forEach(n => g.appendChild(n)); return g; });
+  const meas = document.createElement('div');
+  meas.className = 'pmeasure';
+  view.appendChild(meas);
+  els.forEach(g => meas.appendChild(g));
+  /* each card's height at a given column width */
+  const measure = C => { meas.style.width = (w - gap * (C - 1)) / C + 'px'; return els.map(g => Math.ceil(g.getBoundingClientRect().height)); };
+  /* a few pixels of slack: measured and laid-out heights round differently */
+  let avail = view.clientHeight - 6;
+  /* one column, tablet upright: the panel gets what the header, the sequence and a 3D view of at least 130 px leave */
+  if (!TWO_COL.matches){
+    const fixed = body.offsetHeight - view.offsetHeight, sq = seqWrap.classList.contains('hide') ? 0 : seqWrap.offsetHeight;
+    avail = Math.max(160, Math.min(Math.round(innerHeight * 0.6), innerHeight - el('#top').offsetHeight - sq - 130)
+      - el('#sidehead').offsetHeight - fixed) - 6;
+  }
+  const pack = H => {
+    const pages = []; let page = [[]], col = 0, h = 0;
+    hs.forEach((uh, i) => {
+      if (h > 0 && h + gap + uh > H){
+        col++; h = 0;
+        if (col >= C){ pages.push(page); page = [[]]; col = 0; } else page.push([]);
+      }
+      page[col].push(i); h += (h > 0 ? gap : 0) + uh;
+    });
+    pages.push(page);
+    return pages;
+  };
+  /* columns: as many as keep each at least 300 px wide, but only where they save a part or keep a card whole */
+  let C = 1, hs = measure(1), pages = pack(avail);
+  for (let c = 2; c <= 3 && (w - gap * (c - 1)) / c >= 300; c++){
+    const h2 = measure(c), C0 = C, hs0 = hs; C = c; hs = h2;
+    const p2 = pack(avail), worst = x => Math.max(0, ...x.map(v => v - (avail - 46)));
+    if (worst(h2) > worst(hs0) || p2.length >= pages.length){ C = C0; hs = hs0; break; }
+    pages = p2;
+  }
+  /* a result message stays with its card unless, with everything else folded, the two cannot share a part */
+  let parted = false;
+  for (let i = els.length - 1; i >= 0; i--){
+    if (level === 2 && hs[i] > avail - 46 && els[i].children.length > 1){
+      const parts = [...els[i].children].map(k => { const g = document.createElement('div'); g.className = 'punit'; g.appendChild(k); return g; });
+      els[i].replaceWith(...parts); els.splice(i, 1, ...parts); parted = true;
+    }
+  }
+  if (parted){ hs = measure(C); pages = pack(avail); }
+  meas.remove();
+  /* short of room: fold the heading (and then the second line of "Do this now") and try again */
+  const over = pages.length > 1 || hs.some(x => x > avail);
+  if (over && level < 2 && (level === 0 || hs.some(x => x > avail - 46))){ packSide(level + 1); return; }
+  if (pages.length > 1){
+    const tabs = document.createElement('div');
+    tabs.className = 'ptabs';
+    view.before(tabs);
+    pages = pack(Math.max(120, avail - 34 - gap));
+  } else if (C > 1){
+    /* everything fits: even the columns out */
+    const max = Math.max(...hs, 0);
+    for (let H = max; H <= avail; H += 16){ const p = pack(H); if (p.length === 1){ pages = p; break; } }
+  }
+  if (!TWO_COL.matches && pages.length === 1){
+    /* the panel takes only the height it needs */
+    view.style.height = Math.max(...pages[0].map(c => c.reduce((a, i, k) => a + hs[i] + (k ? gap : 0), 0)), 0) + 'px';
+  } else if (!TWO_COL.matches) view.style.height = Math.max(120, avail - 34 - gap) + 'px';
+  /* which part to show: the one with a new result in it, the one holding focus, or the one already open */
+  const fcard = els.findIndex(g => g.querySelector('[data-focus]') || g.matches('[data-focus]'));
+  const fkey = fcard >= 0 ? (els[fcard].querySelector('[data-focus]') || els[fcard]).dataset.focus || '' : '';
+  const pageOf = i => pages.findIndex(p => p.some(c => c.includes(i)));
+  let cur = S.stage !== pager.stage ? 0 : Math.min(pager.page, pages.length - 1);
+  if (fkey && fkey !== pager.focus && fcard >= 0) cur = pageOf(fcard);
+  if (active){ const ai = els.findIndex(g => g.contains(active)); if (ai >= 0) cur = pageOf(ai); }
+  pager.stage = S.stage; pager.focus = fkey; pager.page = cur;
+  pages.forEach((pg, pi) => {
+    const d = document.createElement('div');
+    d.className = 'page'; d.id = 'page' + pi;
+    d.style.gridTemplateColumns = `repeat(${C}, minmax(0, 1fr))`;
+    d.hidden = pi !== cur;
+    if (pages.length > 1){ d.setAttribute('role', 'tabpanel'); d.setAttribute('aria-labelledby', 'ptab' + pi); }
+    pg.forEach(c => {
+      const col = document.createElement('div');
+      col.className = 'pcol';
+      c.forEach(i => col.appendChild(els[i]));
+      if (c.length === 1 && hs[c[0]] > (pages.length > 1 ? avail - 46 : avail)) col.classList.add('tall');
+      d.appendChild(col);
+    });
+    view.appendChild(d);
+  });
+  const tabs = body.querySelector('.ptabs');
+  if (tabs){
+    tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', L.pagerLabel);
+    /* a part is named by its first card: a short name where one is given, else the card's heading up to a colon or dot */
+    const title = pg => {
+      for (const c of pg) for (const i of c){
+        const t = els[i].querySelector('[data-tab]'); if (t) return t.dataset.tab;
+        const h = els[i].querySelector('h3');
+        if (h){ const sp = h.querySelector('span:not(.cnt)'); return (sp || h).textContent.trim().split(/\s+·\s+|:\s+/)[0]; }
+        /* a part that opens with a message is named by its first words */
+        const t2 = els[i].textContent.trim(); if (t2) return t2.length > 34 ? t2.slice(0, 32).replace(/\s+\S*$/, '') + '…' : t2;
+      }
+      return '';
+    };
+    pages.forEach((pg, pi) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'ptab'; b.id = 'ptab' + pi; b.dataset.fk = 'ptab' + pi;
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(pi === cur)); b.setAttribute('aria-controls', 'page' + pi);
+      const t = title(pg) || L.partN(pi + 1);
+      b.title = t;
+      b.innerHTML = `<i>${pi + 1}</i><span>${t}</span>`;
+      b.onclick = () => showPage(pi);
+      tabs.appendChild(b);
+    });
+  }
+  if (active && document.activeElement !== active && !active.closest('[hidden]')) active.focus({preventScroll: true});
+  packW = body.clientWidth; packH = TWO_COL.matches ? body.clientHeight : innerHeight;
+}
+function showPage(i){
+  const pages = body.querySelectorAll('.page');
+  if (!pages[i]) return;
+  if (pager.page !== i){ pages[i].classList.remove('swap'); void pages[i].offsetWidth; pages[i].classList.add('swap'); }
+  pager.page = i;
+  pages.forEach((p, k) => { p.hidden = k !== i; });
+  body.querySelectorAll('.ptab').forEach((b, k) => b.setAttribute('aria-selected', String(k === i)));
+}
+/* a part that holds the focused control opens with it */
+function pageWith(n){
+  const pg = n && n.closest && n.closest('.page');
+  if (pg && pg.hidden) showPage([...body.querySelectorAll('.page')].indexOf(pg));
+}
+let packRaf = 0, packW = 0, packH = 0;
+new ResizeObserver(() => {
+  const w = body.clientWidth, h = TWO_COL.matches ? body.clientHeight : innerHeight;
+  if (Math.abs(w - packW) < 2 && Math.abs(h - packH) < 2) return;
+  packW = w; packH = h;
+  /* a resize re-packs the same cards: no entrance animation */
+  if (!packRaf) packRaf = requestAnimationFrame(() => { packRaf = 0; body.classList.remove('enter'); packSide(); });
+}).observe(body);
 langBtn.onclick = () => {
   S.lang = S.lang === 'es' ? 'en' : 'es';
   applyLang();
@@ -2218,26 +2593,44 @@ function render(){
   ({intro:paneIntro, scan:paneScan, ends:paneEnds, check:paneCheck,
     pick:panePick, build:paneBuild})[st.id]();
   if (st.id === 'pick') drawSeq();
+  pager.items = [...body.children];
+  packSide();
   if (window.DNA3D) DNA3D.stage(st.id);
   save();
-  /* focus: a new step starts at its title; otherwise the same control as before */
+  /* focus: a new step starts at its title; otherwise the same control as before (opening the part it is in) */
   if (hadFocus && (!document.activeElement || document.activeElement === document.body || !document.contains(document.activeElement))){
     const back = fk && (fk[0] === '#' ? el(fk) : document.querySelector(`[data-fk="${fk}"]`));
     if (entered || !back) sideH.focus({preventScroll: true});
-    else back.focus({preventScroll: true});
+    else { pageWith(back); back.focus({preventScroll: true}); }
   }
   /* one column: a new step starts at the top of the page, not where the last one ended */
-  if (entered && !firstRender && matchMedia('(max-width:1040px)').matches) window.scrollTo(0, 0);
+  if (entered && !firstRender && FLOW.matches) window.scrollTo(0, 0);
   else if (entered && !firstRender) body.scrollTop = 0;
   firstRender = false;
-  if (qFocus){ qFocus = false; const q = el('#qhead'); if (q && hadFocus){ q.tabIndex = -1; q.focus({preventScroll:true}); } }
+  if (qFocus){ qFocus = false; const q = el('#qhead'); if (q && hadFocus){ pageWith(q); q.tabIndex = -1; q.focus({preventScroll:true}); } }
   const g = el('#handsGuide');
   if (g && !g.hidden && entered) drawGuide(g);
   if (handsMod && handsMod.onRender) handsMod.onRender(entered);
   paintBench();
   benchSync();
+  afterRender(entered);
 }
 let firstRender = true, qFocus = false;
+/* what changed since the last render of this step: a count that went up ticks over, a newly chosen enzyme's dot pops */
+const lastSeen = {counts: new Map(), sel: null};
+function afterRender(entered){
+  const counts = new Map();
+  body.querySelectorAll('.enz').forEach(r => { const c = r.querySelector('.ct > span'); if (c) counts.set(r.dataset.fk, c.textContent); });
+  const sel = body.querySelector('.enz.sel'), selKey = sel ? sel.dataset.fk : null;
+  if (!entered){
+    body.querySelectorAll('.enz').forEach(r => {
+      const was = lastSeen.counts.get(r.dataset.fk), now = counts.get(r.dataset.fk);
+      if (was != null && now != null && was !== now) r.querySelector('.ct').classList.add('tick');
+    });
+    if (sel && selKey !== lastSeen.sel) sel.classList.add('justsel');
+  }
+  lastSeen.counts = counts; lastSeen.sel = selKey;
+}
 
 /* ============================ step 0: intro ============================ */
 /* the intro: the goal, how to start, the guidelines, the steps against the PLTW page, and what is on screen.
@@ -2335,7 +2728,7 @@ function paneScan(){
                 + (st.wrong.length ? L.lcWrong(st.wrong.length) : '') + '.',
          good ? 'good' : (st.wrong.length ? 'bad' : 'warn'));
     const m = body.querySelector('.checkmsg');
-    if (m && !good) m.scrollIntoView({block:'nearest'});
+    if (m && !good && FLOW.matches) m.scrollIntoView({block:'nearest'});
   };
   const none = document.createElement('button');
   none.type = 'button';
@@ -2439,6 +2832,23 @@ function setErr(msg){
 }
 /* Find marks the sequence; Choose shows the same strips read-only, as the evidence the guidelines ask for */
 const seqReadOnly = () => STAGE_IDS[S.stage] !== 'scan';
+let seqMarksSeen = null;
+/* as many bases a row as the sequence panel is wide, in tens, between 20 and 60 */
+function seqRowLen(){
+  const w = seqWrap.clientWidth;
+  if (!w) return 60;
+  return Math.max(20, Math.min(60, Math.floor((w - 28 - 56) / 12.5 / 10) * 10));
+}
+/* the rows' height: the longer molecule's, so switching between them never resizes the 3D view */
+function seqFit(rowLen){
+  if (FLOW.matches){ seqScroll.style.height = ''; return; }
+  seqScroll.style.height = 'auto';
+  const est = m => { const r = Math.ceil(DATA[m].seq.length / rowLen); return r * 39 + (r - 1) * 9 + (m === 'viral' ? r * 11 : 0) + 16; };
+  seqScroll.style.height = Math.max(seqScroll.scrollHeight, est('plasmid'), est('viral')) + 'px';
+}
+new ResizeObserver(() => {
+  if (!seqWrap.classList.contains('hide') && seqRowLen() !== +seqWrap.dataset.row) drawSeq();
+}).observe(seqWrap);
 function drawSeq(){
   const ro = seqReadOnly();
   molsegs.innerHTML = '';
@@ -2464,7 +2874,7 @@ function drawSeq(){
   const e = E[S.pen];
   const kb = L.kbHint.replace(/\b(Tab|Enter)\b/g, '<kbd>$1</kbd>');
   hunt.innerHTML = ro ? `<span class="say">${L.seqRead}</span>`
-    : `<span class="chip" style="background:${ec(e)}">${e.id}<code>${e.site}</code></span>
+    : `<span class="chip" style="background:${ec(e)};color:${eon(e)}">${e.id}<code>${e.site}</code></span>
     <span class="say">${S.mol === 'plasmid' ? L.huntSayP(e.site) : L.huntSay(e.site)}</span>
     <span id="selerr" role="alert"></span><span class="kbh">${ico('keyboard')}<span>${kb}</span></span>`;
   seqScroll.tabIndex = 0;
@@ -2491,8 +2901,12 @@ function drawSeq(){
   }
   const hint = hinted && hinted.mol === S.mol && !ro ? hinted : null;
   const frag = document.createDocumentFragment();
-  for (let start = 1; start <= seq.length; start += 60){
-    const end = Math.min(start + 60, seq.length + 1);
+  const rowLen = seqRowLen();
+  seqWrap.dataset.row = rowLen;
+  /* marks drawn for the first time land; a redraw for any other reason leaves them still */
+  const marksShown = seqMarksSeen && seqMarksSeen.mol === S.mol ? seqMarksSeen.set : null, marksNow = new Set();
+  for (let start = 1; start <= seq.length; start += rowLen){
+    const end = Math.min(start + rowLen, seq.length + 1);
     const row = document.createElement('div');
     row.className = 'srow';
     const pos = document.createElement('div');
@@ -2516,12 +2930,15 @@ function drawSeq(){
       c.className = 'c ' + kind;
       c.textContent = COMP[seq[p - 1]];
       const mk = byBase[p];
+      if (mk) marksNow.add(S.mol + p);
+      const landing = mk && marksShown && !marksShown.has(S.mol + p);
       if (mk){
+        if (landing){ b.classList.add('land'); c.classList.add('land'); }
         b.classList.add('mk');
         if (!mk.good && mk.shown) b.classList.add('err');
-        b.style.background = ec(E[mk.enz]);
+        b.style.background = ec(E[mk.enz]); b.style.color = eon(E[mk.enz]);
         c.classList.add('mk');
-        c.style.background = ec(E[mk.enz]);
+        c.style.background = ec(E[mk.enz]); c.style.color = eon(E[mk.enz]);
       }
       bases.appendChild(b); cb.appendChild(c);
     }
@@ -2551,6 +2968,8 @@ function drawSeq(){
   }
   seqScroll.innerHTML = '';
   seqScroll.appendChild(frag);
+  seqMarksSeen = {mol: S.mol, set: marksNow};
+  seqFit(rowLen);
   if (kbPos > seq.length) kbPos = seq.length;
   paintKb(false);
 }
@@ -2876,7 +3295,7 @@ function showCut(enzId){
   zoom.classList.add('on');
   /* the close-up takes focus so Esc and the close button are one key away; closing gives it back */
   zoom.querySelector('.zclose').focus({preventScroll:true});
-  if (matchMedia('(max-width:1040px)').matches) el('#stage').scrollIntoView({block:'start'});
+  if (FLOW.matches) el('#stage').scrollIntoView({block:'start'});
   requestAnimationFrame(() => requestAnimationFrame(() => { pieceL.classList.add('cut'); pieceR.classList.add('cut'); }));
   if (window.BENCH && BENCH.active()) BENCH.onCut(enzId);
 }
@@ -3041,11 +3460,15 @@ function panePick(){
   err.id = 'whyErr';
   err.className = 'inlerr';
   ta.appendChild(err);
-  /* with hand control on there is no keyboard to hand: the student builds the reason from sentences */
+  /* with hand control on there is no keyboard to hand: the student builds the reason from sentences.
+     They sit in a card of their own, before the reason they build, so the panel can give them a part of their own */
+  let evBox = null;
   if (document.body.classList.contains('hands')){
     const ev = document.createElement('div');
     ev.className = 'evchips';
-    ev.innerHTML = `<h4>${L.hcEvidenceH}</h4>`;
+    evBox = document.createElement('div');
+    evBox.className = 'box';
+    evBox.innerHTML = tag(L.hcEvidenceH, {icon:'hand'});
     L.hcEvidence.forEach((t, i) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'evc'; b.dataset.fk = 'ev' + i;
@@ -3059,7 +3482,7 @@ function panePick(){
       };
       ev.appendChild(b);
     });
-    ta.appendChild(ev);
+    evBox.appendChild(ev);
   }
   const acts = document.createElement('div');
   acts.className = 'acts one';
@@ -3073,15 +3496,16 @@ function panePick(){
     if (!S.choice){ err.textContent = L.pickFirst; note(L.pickFirst, 'warn'); return; }
     if ((S.why || '').trim().length < 20){ err.textContent = L.writeFirst; note(L.writeFirst, 'warn'); area.focus(); return; }
     const v = verdict(S.choice), picked = S.choice;
-    S.defended = v.ok; S.judged = picked; save(); render();
+    S.defended = v.ok; S.judged = picked; save(); justJudged = true; render();
     note(v.ok ? L.passesAll(picked) : L.failsN(picked, v.rules.filter(r => !r.ok).length),
          v.ok ? 'good' : 'bad');
     /* the verdict is the answer to the click: bring it into view */
     const res = body.querySelector('.verdict');
-    if (res) res.scrollIntoView({block:'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    if (res && FLOW.matches) res.scrollIntoView({block:'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   };
   acts.appendChild(go);
   ta.appendChild(acts);
+  if (evBox) body.appendChild(evBox);
   body.appendChild(ta);
 
   /* the rule-by-rule verdict appears only after Submit */
@@ -3090,6 +3514,8 @@ function panePick(){
     const passN = v.rules.filter(r => r.ok).length;
     const res = document.createElement('div');
     res.className = 'box verdict';
+    res.dataset.tab = L.tabVerdict; res.dataset.focus = 'verdict-' + S.choice;
+    if (justJudged){ res.classList.add('arrive'); justJudged = false; }
     res.innerHTML = tag(L.againstRules(S.choice), {dot: ec(E[S.choice]), count: `${passN}/${v.rules.length}`});
     v.rules.forEach(r => {
       const d = document.createElement('div');
@@ -3185,7 +3611,9 @@ function paneBuild(){
 
   if (S.built){
     const done = document.createElement('div');
-    done.className = 'box';
+    done.className = 'box built' + (justSealed ? ' arrive' : '');
+    justSealed = false;
+    done.dataset.focus = 'built-' + S.orient;
     done.innerHTML = tag(S.orient === 'forward' ? L.builtOk : L.builtRev, {icon:'seal'});
     [[L.kvPlasmid, L.kvPlasmidV(DATA.plasmid.seq.length, plasmidCut(enz))],
      [L.kvPiece, L.kvPieceV(pieceLen(enz))],
@@ -3231,8 +3659,9 @@ function buildCut(enz){
   render();
   note(L.cutNoteMsg(plasmidCut(enz), pieceLen(enz)), 'good');
 }
+let justSealed = false, justJudged = false;
 function buildSeal(enz){
-  S.built = true; save();
+  S.built = true; save(); justSealed = true;
   if (window.DNA3D) DNA3D.build('seal', enz, S.orient);
   render();
 }
@@ -3250,7 +3679,7 @@ const benchBtn = el('#benchBtn'), BENCH_KEY = 'recdna.bench.v1';
 const benchPref = () => { try { return !!(JSON.parse(localStorage.getItem(BENCH_KEY) || 'null') || {}).on; } catch (e){ return false; } };
 const setBenchPref = v => { try { const o = JSON.parse(localStorage.getItem(BENCH_KEY) || 'null') || {}; o.on = !!v; localStorage.setItem(BENCH_KEY, JSON.stringify(o)); } catch (e){} };
 const benchStage = () => STAGE_IDS[S.stage] === 'ends' || STAGE_IDS[S.stage] === 'build';
-const benchWide = () => !matchMedia('(max-width:1040px)').matches;
+const benchWide = () => TWO_COL.matches;
 /* the bench will be showing for this step (the side panel then describes the bench's actions) */
 const benchWanted = () => benchStage() && benchPref() && benchWide() && !!window.DNA3D;
 let benchMod = null, benchLoading = null;
@@ -3282,10 +3711,11 @@ benchBtn.onclick = () => {
   setBenchPref(!(benchMod && benchMod.active()));
   render();
 };
-matchMedia('(max-width:1040px)').addEventListener('change', () => render());
+TWO_COL.addEventListener('change', () => { applySplit(); render(); });
+FLOW.addEventListener('change', () => render());
 
 /* ============================ go ============================ */
-window.APP = {render, note, say, ico, S, L: () => L, stageId: () => STAGE_IDS[S.stage], save,
+window.APP = {render, note, say, ico, S, L: () => L, stageId: () => STAGE_IDS[S.stage], save, split: splitDrag, pageWith,
   /* hand control needs to end a sequence drag without committing it (a lost hand is not a release) */
   cancelSeqDrag: () => { dragFrom = null; clearSel(); },
   guide: f => toggleGuide(f), paintHands: () => paintHands(), readOnlySeq: () => seqReadOnly(),
@@ -3296,6 +3726,7 @@ window.APP = {render, note, say, ico, S, L: () => L, stageId: () => STAGE_IDS[S.
   unfit: enzId => unfit(enzId)};
 applyLang();
 applyTheme();
+applySplit();
 window.DNA = {DATA, ALL_SITES, E, S, PROM, GENE, ENZYMES, endKind, ec, lab: () => L.lab,
               labCuts: (a, b) => L.labCuts(a, b), labCutsN: n => L.labCutsN(n),
               /* what the 3D needs to rebuild itself from saved state alone */
@@ -3303,6 +3734,8 @@ window.DNA = {DATA, ALL_SITES, E, S, PROM, GENE, ENZYMES, endKind, ec, lab: () =
               lastCut: () => lastCut};
 el('#resetView').onclick = () => { if (window.DNA3D) DNA3D.resetView(); };
 render();
+/* the faces arrive after the first paint: measure the panel again, and redraw the 3D labels in them */
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { body.classList.remove('enter'); packSide(); if (window.DNA3D && DNA3D.redraw) DNA3D.redraw(); });
 /* if three.js never arrived (a blocked CDN), say so instead of leaving an empty stage */
 addEventListener('load', () => setTimeout(() => {
   if (window.DNA3D) return;
@@ -3339,11 +3772,11 @@ if (renderer){
            plate:'rgba(10,14,22,.82)', ink:'#eef2fb',
            RC:{ori:0x4aa3ff, amp:0x3ddc97, backbone:0x7f8aa3, flank:0x5a6480,
                promoter:0x7c5cff, gene:0xffd93d}},
-    light:{bg:0xe9eef7, near:40, far:92, grid1:0xc4d0e2, grid2:0xd9e1ee,
-           sky:0xffffff, ground:0xb9c4d6, keyI:1.1, rimI:0.35,
-           plate:'rgba(255,255,255,.92)', ink:'#111a28',
-           RC:{ori:0x1f7fd0, amp:0x0f9d63, backbone:0x6b7589, flank:0x8e97aa,
-               promoter:0x6a3fe0, gene:0xc99400}},
+    light:{bg:0xefe9de, near:40, far:96, grid1:0xd3c8b6, grid2:0xe3dbcd,
+           sky:0xfffaf0, ground:0xb8ab95, keyI:1.05, rimI:0.25, rimC:0xffe2b8,
+           plate:'rgba(252,250,244,.94)', ink:'#152131', edge:'rgba(145,132,114,.55)',
+           RC:{ori:0x2a83bc, amp:0x1f906f, backbone:0x6b6157, flank:0x9a9185,
+               promoter:0x464cb2, gene:0xd6b443}},
   };
   let T = THEMES[S.light ? 'light' : 'dark'];
   let RC = T.RC;
@@ -3370,7 +3803,7 @@ if (renderer){
 
   const sky = new THREE.HemisphereLight(T.sky, T.ground, 0.9);
   const key = new THREE.DirectionalLight(0xffffff, T.keyI); key.position.set(6, 12, 10);
-  const rim = new THREE.DirectionalLight(0x6fa8ff, T.rimI); rim.position.set(-9, -5, -7);
+  const rim = new THREE.DirectionalLight(T.rimC || 0x6fa8ff, T.rimI); rim.position.set(-9, -5, -7);
   scene.add(sky, key, rim);
   let grid = new THREE.GridHelper(80, 40, T.grid1, T.grid2);
   grid.position.y = -7; scene.add(grid);
@@ -3484,11 +3917,11 @@ if (renderer){
   const labels = [];
   function sprite(text, hex, scale){
     const f = 50, pad = 24, c = document.createElement('canvas'), g0 = c.getContext('2d');
-    g0.font = `600 ${f}px ui-sans-serif, system-ui, sans-serif`;
+    g0.font = `600 ${f}px "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif`;
     c.width = Math.ceil(g0.measureText(text).width) + pad * 2;
     c.height = f + pad * 2;
     const g = c.getContext('2d');
-    g.font = `600 ${f}px ui-sans-serif, system-ui, sans-serif`;
+    g.font = `600 ${f}px "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif`;
     g.fillStyle = T.plate;
     g.beginPath();
     if (g.roundRect) g.roundRect(0, 0, c.width, c.height, 20); else g.rect(0, 0, c.width, c.height);
@@ -3708,7 +4141,7 @@ if (renderer){
       scene.background = new THREE.Color(T.bg);
       scene.fog = new THREE.Fog(T.bg, T.near, T.far);
       sky.color.setHex(T.sky); sky.groundColor.setHex(T.ground);
-      key.intensity = T.keyI; rim.intensity = T.rimI;
+      key.intensity = T.keyI; rim.intensity = T.rimI; rim.color.setHex(T.rimC || 0x6fa8ff);
       scene.remove(grid); grid.geometry.dispose(); grid.material.dispose();
       grid = new THREE.GridHelper(80, 40, T.grid1, T.grid2);
       grid.position.y = -7; scene.add(grid);

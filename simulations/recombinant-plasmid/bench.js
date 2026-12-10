@@ -29,11 +29,12 @@ const saveSettings = o => { try { localStorage.setItem(STORE, JSON.stringify(Obj
 function theme(){
   const light = !!APP.S.light;
   return light ? {
-    bench: '#e9eef6', grid: 'rgba(80,100,140,.10)', tile: '#ffffff', tileLine: 'rgba(40,60,100,.28)', ink: '#13203a', dim: '#5b6a86',
-    rail: '#55627c', railFar: 'rgba(85,98,124,.38)', tick: 'rgba(30,50,90,.55)', pair: '#0f9d63', bad: '#c62f55', ov: '#d4661c', handle: '#6b7a96', tape: 'rgba(240,196,90,.78)',
-    region: {backbone: '#e6ebf3', ori: '#d6e7f8', amp: '#d3f0e2', flank: '#e7e9ef', promoter: '#e3dbfb', gene: '#f8edc6'},
-    regionHi: {backbone: '#6b7589', ori: '#1f7fd0', amp: '#0f9d63', flank: '#8e97aa', promoter: '#6a3fe0', gene: '#c99400'},
-    hand: 0x8a6e5a, handPrimary: 0xd9773a,
+    /* paper, ink and graphite: the light theme's lab notebook */
+    bench: '#efe9de', grid: 'rgba(120,100,70,.10)', tile: '#fcfaf4', tileLine: 'rgba(110,95,75,.32)', ink: '#152131', dim: '#576372',
+    rail: '#5a5249', railFar: 'rgba(90,82,73,.36)', tick: 'rgba(60,50,40,.5)', pair: '#1f7d77', bad: '#aa342e', ov: '#9a6a12', handle: '#7d6f5f', tape: 'rgba(240,200,90,.72)',
+    region: {backbone: '#ebe4d7', ori: '#dbe7ef', amp: '#d9ebe2', flank: '#ece6dc', promoter: '#e1e0f1', gene: '#f6ecc6'},
+    regionHi: {backbone: '#6b6157', ori: '#2a83bc', amp: '#1f906f', flank: '#9a9185', promoter: '#464cb2', gene: '#b39226'},
+    hand: 0x8a6e5a, handPrimary: 0x1b3d62,
   } : {
     bench: '#0f1521', grid: 'rgba(150,170,210,.07)', tile: '#1c2436', tileLine: 'rgba(190,205,235,.22)', ink: '#eef2fb', dim: '#9aa7c4',
     rail: '#8f9bb6', railFar: 'rgba(143,155,182,.38)', tick: 'rgba(210,220,240,.5)', pair: '#3ddc97', bad: '#ef476f', ov: '#ffa366', handle: '#7f8aa3', tape: 'rgba(255,214,102,.7)',

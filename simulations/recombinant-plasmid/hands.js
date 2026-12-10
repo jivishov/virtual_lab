@@ -1162,6 +1162,7 @@ class HandUI {
         this.lensUpdate();
         // modes that track the hand every frame, 1:1
         if (this.mode === 'bench'){ window.BENCH.pointer('move', x, y); }
+        else if (this.mode === 'split'){ APP().split.move(x); }
         else if (!this.mode && window.BENCH && window.BENCH.active()){ window.BENCH.hoverAt(x, y); }
         if (this.mode === 'insert' && window.DNA3D){ DNA3D.dragInsert(x, y); }
         else if (this.mode === 'orbit' && this.press){
@@ -1281,6 +1282,8 @@ class HandUI {
       this.mouse('mousedown', base, p.x, p.y);
       return;
     }
+    /* the boundary between the 3D view and the panel: a pinch on its grip drags it */
+    if (hit && hit.closest && hit.closest('#split') && APP().split){ this.mode = 'split'; APP().split.start(p.x); return; }
     /* bench view: a pinch on the mat is a pointer press there, the same call the mouse makes */
     if (window.BENCH && window.BENCH.active() && window.BENCH.wants(p.x, p.y)){
       this.mode = 'bench'; this.press.grabbed = window.BENCH.pointer('down', p.x, p.y);
@@ -1321,6 +1324,7 @@ class HandUI {
   }
   up(e, S, stage){
     if (this.practice){ this.practiceUp(e); this.press = null; return; }
+    if (this.mode === 'split'){ APP().split.end(); this.mode = null; this.press = null; return; }
     if (this.mode === 'bench'){
       if (window.BENCH) window.BENCH.pointer(e.reason === 'lost' || e.reason === 'pause' ? 'cancel' : 'up', this.cur ? this.cur.x : e.x, this.cur ? this.cur.y : e.y);
       this.mode = null; this.press = null;
@@ -1384,6 +1388,7 @@ class HandUI {
   endMode(reason){
     if (this.mode === 'bench' && window.BENCH) window.BENCH.pointer('cancel', this.cur ? this.cur.x : 0, this.cur ? this.cur.y : 0);
     if (this.mode === 'seq') APP().cancelSeqDrag();
+    if (this.mode === 'split' && APP().split) APP().split.end();
     if (this.mode === 'insert' && window.DNA3D) DNA3D.releaseInsert();
     if (this.mode === 'piece' && this.press) this.press.piece.classList.remove('held');
     if (this.press && this.press.el) this.press.el.classList.remove('h-press');
