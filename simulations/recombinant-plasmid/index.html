@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d1220">
 <title>Build a recombinant plasmid</title>
+<meta name="claude:search" content="An interactive 3D biology lab activity. Students find restriction enzyme cut sites in a plasmid and a piece of viral DNA, compare sticky and blunt ends, answer five check questions, choose the one enzyme that meets the guidelines, then cut, fit and seal a recombinant plasmid. A 3D view of the molecules sits beside a step-by-step panel, in a dark or light theme, in English or Spanish. Also called a recombinant DNA or gene cloning simulation.">
 <meta name="description" content="PLTW Medical Interventions 1.4.2 as a guided lab: find restriction sites, compare sticky and blunt ends, choose the enzyme that meets the guidelines, and ligate the hepatitis B surface antigen gene into a plasmid in 3D. English and Spanish.">
 <style>
   /* ---------- tokens: dark is the default theme, body.light swaps the values ---------- */
@@ -1755,6 +1756,8 @@ function paintHands(){
   handsBtn.setAttribute('aria-pressed', String(on));
   handsBtn.setAttribute('aria-label', L.hc);
   const why = on ? null : handsUnavailable();
+  /* where the frame refuses the camera outright there is nothing to offer: no dead button */
+  el('#handsWrap').style.display = why === 'hcBlocked' ? 'none' : '';
   handsBtn.title = why ? L[why] : (on ? L.hcOnTitle : L.hcOffTitle);
   if (why) handsBtn.setAttribute('aria-disabled', 'true'); else handsBtn.removeAttribute('aria-disabled');
   handsGuideBtn.innerHTML = ico('help');
