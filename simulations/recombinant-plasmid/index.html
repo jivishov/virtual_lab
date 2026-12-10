@@ -586,7 +586,8 @@
   .pickgrid .ph span:last-child,.prow .pe{text-align:right}
   .prow .pn{display:flex;align-items:center;gap:9px;min-width:0}
   .prow .pc{font:600 13px/1 var(--font-mono);color:var(--text);font-variant-numeric:tabular-nums}
-  .prow{min-height:34px;padding:4px 10px}
+  /* 32 px rows leave room for the column headings to wrap where the web fonts are blocked and a wider face is used */
+  .prow{min-height:32px;padding:4px 10px}
   .whyrow{margin-top:11px;padding-top:10px;border-top:1px dashed var(--line)}
   .whybox .whyrow{margin-top:0;padding-top:0;border-top:0}
   .whyrow h4{display:flex;align-items:center;gap:7px;font-size:var(--fs-label);letter-spacing:.09em;text-transform:uppercase;
@@ -708,6 +709,18 @@
   #handsBtn[aria-disabled="true"]{color:var(--dim2)}
   #handsBtn:active,#handsGuideBtn:active{background:var(--chip2)}
   body.hands #scenehint,#stage.short #scenehint{display:none}
+  /* one column, a part that needs the room: the 3D view folds to a strip. It is still drawn and framed (no caption, no
+     labels at that height), and its grip, on the line under it, opens it again */
+  @media (min-width:700px) and (max-width:899px){
+    body.strip3d #app{grid-template-rows:auto minmax(56px,1fr) auto auto}
+  }
+  #stage.strip #caption{display:none}
+  #striphint{position:absolute;right:12px;bottom:8px;z-index:3;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;
+    border-radius:var(--r-pill);background:var(--veil2);border:1px solid var(--line);font-size:var(--fs-xs);color:var(--dim);
+    box-shadow:var(--e-1);pointer-events:none}
+  #striphint[hidden]{display:none}
+  #striphint::after{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;
+    transform:translateY(-2px) rotate(45deg)}
 
   /* the hand cursor: shape as well as colour says what it is doing */
   #hcCursor{position:fixed;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;z-index:60;
@@ -1009,6 +1022,7 @@
       and the sequences below are the part you need.</div>
     <div id="caption"><h3></h3><p></p></div>
     <div id="scenehint">Drag to turn &middot; scroll to zoom &middot; right-drag to pan</div>
+    <div id="striphint" hidden></div>
     <div id="stagetools"><button id="benchBtn" type="button" aria-pressed="false" hidden></button><button id="resetView" type="button" hidden></button></div>
     <div id="zoom" role="dialog" aria-modal="false" aria-labelledby="zoomTitle">
       <button class="zclose" type="button" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
@@ -1115,6 +1129,7 @@ en: {
   tabEvidence:'Evidence', tabWhy:'Why',
   pagerLabel:'Parts of this step', partN:(n) => `Part ${n}`, tabGuide:'Guidelines', tabVerdict:'Verdict', tabDNA:'Recombinant DNA', tabCompare:'Step 17',
   splitLabel:'Resize the 3D view and the panel', splitTitle:'Drag, or use the arrow keys. Double-click or Enter resets it.',
+  stripHint:'Drag the grip down to open the 3D view',
   hsplitLabel:'Resize the 3D view and the sequence', hsplitTitle:'Drag, or use the up and down arrow keys. Double-click or Enter resets it.',
   clearAll:'Clear my work and start over',
   clearArm:'Press again to clear everything',
@@ -1489,6 +1504,7 @@ es: {
   tabEvidence:'Evidencia', tabWhy:'Por qué',
   pagerLabel:'Partes de este paso', partN:(n) => `Parte ${n}`, tabGuide:'Reglas', tabVerdict:'Resultado', tabDNA:'ADN recombinante', tabCompare:'Paso 17',
   splitLabel:'Cambiar el ancho de la vista 3D y del panel', splitTitle:'Arrastra o usa las flechas. Doble clic o Enter lo restablece.',
+  stripHint:'Arrastra el control hacia abajo para abrir la vista 3D',
   hsplitLabel:'Cambiar el alto de la vista 3D y de la secuencia', hsplitTitle:'Arrastra o usa las flechas arriba y abajo. Doble clic o Enter lo restablece.',
   clearAll:'Borrar mi trabajo y empezar de nuevo',
   clearArm:'Presiona otra vez para borrar todo',
@@ -2426,7 +2442,17 @@ try { const v = parseFloat(localStorage.getItem(HSPLIT_KEY)); if (v > 0.02 && v 
 const hsplit = el('#hsplit'), hgrip = hsplit.querySelector('.grip');
 const hsplitOn = () => !FLOW.matches && !seqWrap.classList.contains('hide');
 /* the 3D view keeps room to be read (less in Choose, where it is not used); the sequence keeps its header and one row pair */
-const stageMinH = () => STAGE_IDS[S.stage] === 'pick' ? 100 : 130;
+const STRIP = 56;
+const stageMinH = () => document.body.classList.contains('strip3d') ? STRIP : STAGE_IDS[S.stage] === 'pick' ? 100 : 130;
+/* the folded 3D view says, until it has been opened once, that its grip opens it */
+const STRIP_KEY = 'recdna.strip.v1';
+let stripSeen = false;
+try { stripSeen = localStorage.getItem(STRIP_KEY) === '1'; } catch(e){}
+function paintStripHint(){
+  const h = el('#striphint');
+  h.textContent = L.stripHint;
+  h.hidden = stripSeen || !document.body.classList.contains('strip3d') || TWO_COL.matches || FLOW.matches;
+}
 /* the sequence's height with a molecule's rows (all of them, or only the first pair), measured on a copy laid out off
    screen at the same width. A row's height does not depend on its letters, so the copy holds one base a row */
 const seqNatCache = new Map();
@@ -2503,6 +2529,10 @@ const hsplitDrag = {
   on: false, y0: 0, h0: 0, raf: 0, y: 0,
   start(y){
     if (!hsplitOn()) return;
+    if (document.body.classList.contains('strip3d') && !stripSeen){
+      stripSeen = true; try { localStorage.setItem(STRIP_KEY, '1'); } catch(e){}
+      paintStripHint();
+    }
     this.on = true; this.y0 = this.y = y; this.h0 = seqH || seqWrap.offsetHeight;
     hsplit.classList.add('drag'); document.body.classList.add('hsplitting');
   },
@@ -2564,6 +2594,7 @@ function packSide(level = 0){
   body.replaceChildren();
   top.forEach(n => body.appendChild(n));
   if (FLOW.matches){
+    document.body.classList.remove('strip3d');
     units.flat().forEach(n => body.appendChild(n));
     bot.forEach(n => body.appendChild(n));
     if (active && document.activeElement !== active) active.focus({preventScroll: true});
@@ -2589,11 +2620,15 @@ function packSide(level = 0){
   /* a few pixels of slack: measured and laid-out heights round differently */
   let avail = view.clientHeight - 6;
   /* one column, tablet upright: the panel gets what the header, the sequence and a 3D view of at least 130 px leave
-     (100 px in Choose, where the 3D view is not used) */
+     (100 px in Choose, where the 3D view is not used; with the cut close-up open, the close-up's own height).
+     A part that still does not fit may have what a 3D strip of STRIP px leaves: see the parts below */
+  let availC = 0;
   if (!TWO_COL.matches){
-    const fixed = body.offsetHeight - view.offsetHeight, sq = seqDefaultH();
-    avail = Math.max(160, Math.min(Math.round(innerHeight * 0.6), innerHeight - el('#top').offsetHeight - sq - (S.stage === 4 ? 100 : 130))
-      - el('#sidehead').offsetHeight - fixed) - 6;
+    const fixed = body.offsetHeight - view.offsetHeight, sq = seqDefaultH(), top = el('#top').offsetHeight, head = el('#sidehead').offsetHeight;
+    const zoomNeed = zoom.classList.contains('on') ? zoom.scrollHeight + 18 : 0;
+    const stageMin = Math.max(S.stage === 4 ? 100 : 130, zoomNeed);
+    avail = Math.max(160, Math.min(Math.round(innerHeight * 0.6), innerHeight - top - sq - stageMin) - head - fixed) - 6;
+    if (sq && !zoomNeed) availC = Math.max(avail, innerHeight - top - sq - STRIP - head - fixed - 6);
   }
   const pack = H => {
     const pages = []; let page = [[]], col = 0, h = 0;
@@ -2638,10 +2673,14 @@ function packSide(level = 0){
     const max = Math.max(...hs, 0);
     for (let H = max; H <= avail; H += 16){ const p = pack(H); if (p.length === 1){ pages = p; break; } }
   }
-  if (!TWO_COL.matches && pages.length === 1){
-    /* the panel takes only the height it needs */
-    view.style.height = Math.max(...pages[0].map(c => c.reduce((a, i, k) => a + hs[i] + (k ? gap : 0), 0)), 0) + 'px';
-  } else if (!TWO_COL.matches) view.style.height = Math.max(120, avail - 34 - gap) + 'px';
+  /* one column: each part's height. The panel takes only the height it needs; a part whose cards are taller than the
+     room left over a 3D view of its normal height folds the 3D view to a strip and takes that room instead */
+  const partH = n => pages.length > 1 ? Math.max(120, n - 34 - gap) : n;
+  const needOf = pg => Math.max(...pg.map(c => c.reduce((a, i, k) => a + hs[i] + (k ? gap : 0), 0)), 0);
+  const partInfo = pages.map(pg => {
+    const need = needOf(pg), room = partH(avail), strip = !TWO_COL.matches && availC > 0 && need > room + 1;
+    return {strip, h: strip ? Math.min(need, partH(availC)) : pages.length > 1 ? room : need};
+  });
   /* which part to show: the one with a new result in it, the one holding focus, or the one already open */
   const fcard = els.findIndex(g => g.querySelector('[data-focus]') || g.matches('[data-focus]'));
   const fkey = fcard >= 0 ? (els[fcard].querySelector('[data-focus]') || els[fcard]).dataset.focus || '' : '';
@@ -2655,12 +2694,14 @@ function packSide(level = 0){
     d.className = 'page'; d.id = 'page' + pi;
     d.style.gridTemplateColumns = `repeat(${C}, minmax(0, 1fr))`;
     d.hidden = pi !== cur;
+    if (!TWO_COL.matches){ d.dataset.h = partInfo[pi].h; d.dataset.strip = partInfo[pi].strip ? '1' : ''; }
     if (pages.length > 1){ d.setAttribute('role', 'tabpanel'); d.setAttribute('aria-labelledby', 'ptab' + pi); }
     pg.forEach(c => {
       const col = document.createElement('div');
       col.className = 'pcol';
       c.forEach(i => col.appendChild(els[i]));
-      if (c.length === 1 && hs[c[0]] > (pages.length > 1 ? avail - 46 : avail)) col.classList.add('tall');
+      const room = TWO_COL.matches ? (pages.length > 1 ? avail - 46 : avail) : partInfo[pi].h;
+      if (c.length === 1 && hs[c[0]] > room) col.classList.add('tall');
       d.appendChild(col);
     });
     view.appendChild(d);
@@ -2691,8 +2732,17 @@ function packSide(level = 0){
   }
   if (active && document.activeElement !== active && !active.closest('[hidden]')) active.focus({preventScroll: true});
   packW = body.clientWidth; packH = TWO_COL.matches ? body.clientHeight : innerHeight;
-  /* one column: the 3D view and the sequence share what the packed panel leaves */
-  if (!TWO_COL.matches) applyHSplit();
+  /* one column: the open part sets the panel's height (and the strip), and the 3D view and the sequence share the rest */
+  if (!TWO_COL.matches) fitPart(cur);
+  else document.body.classList.remove('strip3d');
+}
+function fitPart(i){
+  const pg = body.querySelectorAll('.page')[i], view = body.querySelector('.pview');
+  if (!pg || !view || TWO_COL.matches || FLOW.matches){ document.body.classList.remove('strip3d'); applyHSplit(); return; }
+  view.style.height = pg.dataset.h + 'px';
+  document.body.classList.toggle('strip3d', pg.dataset.strip === '1');
+  applyHSplit();
+  paintStripHint();
 }
 function fitTabs(){
   const t = body.querySelector('.ptabs'); if (!t) return;
@@ -2707,6 +2757,7 @@ function showPage(i){
   pages.forEach((p, k) => { p.hidden = k !== i; });
   body.querySelectorAll('.ptab').forEach((b, k) => b.setAttribute('aria-selected', String(k === i)));
   fitTabs();
+  if (!TWO_COL.matches) fitPart(i);
 }
 /* a part that holds the focused control opens with it */
 function pageWith(n){
@@ -3524,8 +3575,8 @@ function showCut(enzId){
     k.kind === 'blunt' ? L.zexpBlunt : L.zexpSticky(k.len);
   if (window.DNA3D) DNA3D.cut(enzId);
   lastCut = enzId;
-  render();
   zoom.classList.add('on');
+  render();
   /* the close-up takes focus so Esc and the close button are one key away; closing gives it back */
   zoom.querySelector('.zclose').focus({preventScroll:true});
   if (FLOW.matches) el('#stage').scrollIntoView({block:'start'});
@@ -3537,6 +3588,8 @@ function closeZoom(returnFocus){
   if (!zoom.classList.contains('on')) return;
   const had = zoom.contains(document.activeElement);
   zoom.classList.remove('on');
+  /* (closed by the student: the panel may have its room back; a step change re-packs anyway) */
+  if (returnFocus !== false && !TWO_COL.matches && !FLOW.matches) packSide();
   if (returnFocus !== false && had){
     const b = body.querySelector('[data-fk="cut"]');
     if (b) b.focus({preventScroll:true});
@@ -3710,11 +3763,12 @@ function panePick(){
     });
     evBox.appendChild(ev);
   }
-  if (evBox){
+  /* on one column the reason is a card of its own too, kept with the rows above it while they fit together */
+  if (evBox || !TWO_COL.matches){
     const wb = document.createElement('div');
     wb.className = 'box whybox'; wb.dataset.glue = ''; wb.dataset.tab = L.tabWhy;
     wb.appendChild(ta);
-    body.append(evBox, wb);
+    if (evBox) body.append(evBox, wb); else body.append(wb);
   } else tbl.appendChild(ta);
   /* Submit is the step's main button, pinned at the foot, until the choice passes */
   if (!(S.choice && S.judged === S.choice && S.defended)){
@@ -4455,7 +4509,7 @@ if (renderer){
   const pv = new THREE.Vector3();
   /* the cards laid over the 3D view, as boxes in its own coordinates: a label under one is left out like any overlap */
   /* (the hand camera's tile exists only once hand control has been turned on, so they are looked up each time) */
-  const overlays = () => ['caption', 'scenehint', 'stagetools', 'hcTile'].map(id => document.getElementById(id));
+  const overlays = () => ['caption', 'scenehint', 'stagetools', 'hcTile', 'striphint'].map(id => document.getElementById(id));
   function overlayBoxes(){
     const c = canvas.getBoundingClientRect(), out = [];
     if (!c.width || !c.height) return out;
@@ -4467,7 +4521,9 @@ if (renderer){
     }
     return out;
   }
+  const stripView = () => canvas.clientHeight < 96;
   function declutter(){
+    if (stripView()){ labels.forEach(s => { s.visible = false; }); return; }
     const boxes = overlayBoxes();
     const pe = camera.projectionMatrix.elements;
     for (const s of labels){
@@ -4541,7 +4597,7 @@ if (renderer){
       });
       groups.push(out);
     }
-    const labs = labels.map(s => { s.getWorldPosition(pw); const out = []; q(pw.x, pw.y, pw.z, out);
+    const labs = (stripView() ? [] : labels).map(s => { s.getWorldPosition(pw); const out = []; q(pw.x, pw.y, pw.z, out);
       const h = s.userData.px * 98 / 50; return {q: out, hw: h * s.userData.ar / 2, hh: h / 2}; });
     if (freed0) freedLabel.position.copy(freed0);
     saved.forEach(([tw, v]) => tw.set(v));
@@ -4631,8 +4687,9 @@ if (renderer){
     const w = Math.max(1, r.width), h = Math.max(1, r.height);
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    /* a short view keeps its room for the molecules: the drag hint steps aside */
+    /* a short view keeps its room for the molecules: the drag hint steps aside; a strip keeps no caption and no labels */
     document.getElementById('stage').classList.toggle('short', h < 240);
+    document.getElementById('stage').classList.toggle('strip', h < 96);
     if (!userMoved && !bench) frame(w, h);
     else applyOffset(w, h);
     labels.forEach(sizeLabel);
