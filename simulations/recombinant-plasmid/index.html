@@ -468,6 +468,58 @@
     border:1px solid var(--line);color:var(--dim);display:grid;place-items:center;font-size:var(--fs-xs);
     font-style:normal;font-weight:700;flex:none}
   .numlist i::before{content:counter(s)}
+  /* the PLTW step numbers beside each app step, so the paper and the screen can be followed side by side */
+  .numlist .ptag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:var(--r-pill);border:1px solid var(--line);
+    background:var(--chip);font-size:var(--fs-xs);font-weight:600;color:var(--dim);white-space:nowrap;vertical-align:1px}
+  /* intro: what is on screen, one line per part */
+  .legend{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:var(--fs-sm);color:var(--dim);align-items:baseline}
+  .legend b{display:flex;align-items:baseline;gap:8px;color:var(--text);font-weight:600}
+  .legend i{width:9px;height:9px;border-radius:3px;flex:none;transform:translateY(1px)}
+  details.more{margin-top:8px}
+  details.more summary{display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer;font-size:var(--fs-sm);
+    font-weight:600;color:var(--dim);list-style:none;border-radius:var(--r-sm)}
+  details.more summary::-webkit-details-marker{display:none}
+  details.more summary svg{width:14px;height:14px;transition:transform var(--t-fast) var(--ease-out)}
+  details.more[open] summary svg{transform:rotate(90deg)}
+  details.more .lede{margin-top:4px}
+  /* the Start button stays in view at the foot of the panel while the intro scrolls under it */
+  .startbar{position:sticky;bottom:-22px;z-index:1;margin:12px -18px -22px;padding:14px 18px 16px;
+    background:linear-gradient(to bottom,transparent,var(--panel) 12px)}
+  #sidebody>.startbar+*{margin-top:26px}
+  /* goal and guidelines: one card, on the intro, in Choose and in the popover from the stepper row */
+  .goal .goalp{font-size:var(--fs-md);line-height:1.5;color:var(--text);font-weight:600;margin:-2px 0 4px}
+  #top{position:relative}
+  #goalBtn{grid-column:-2/-1;grid-row:2;justify-self:end;display:inline-flex;align-items:center;gap:6px;min-height:32px;
+    padding:5px 12px 5px 10px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--chip);
+    font-size:var(--fs-sm);color:var(--dim);white-space:nowrap;
+    transition:background var(--t-fast),color var(--t-fast),border-color var(--t-fast),transform var(--t-fast) var(--ease-out)}
+  #goalBtn svg{width:14px;height:14px}
+  #goalBtn:active{transform:scale(.97)}
+  #goalBtn[aria-expanded="true"]{color:var(--text);background:var(--accent-soft);border-color:var(--accent-line)}
+  #goalBtn[hidden]{display:none}
+  #top:has(#goalBtn:not([hidden])) #tabs{grid-column:1/-2}
+  #goalPop{position:absolute;z-index:6;top:calc(100% + 8px);right:16px;width:min(470px,calc(100vw - 32px));
+    overflow:auto;overscroll-behavior:contain;background:var(--panel2);border:1px solid var(--line-strong);
+    border-radius:var(--r-lg);box-shadow:var(--e-3);padding:13px 16px 10px;
+    transform-origin:top right;transition:opacity .18s var(--ease-out),transform .18s var(--ease-out)}
+  #goalPop[hidden]{display:none}
+  @starting-style{#goalPop{opacity:0;transform:scale(.97)}}
+  #goalPop h3{padding-right:44px;min-height:28px;margin-bottom:4px}
+  #goalPop .gclose{position:absolute;right:10px;top:8px;width:36px;height:36px;display:grid;place-items:center;border-radius:var(--r-sm);
+    border:1px solid var(--line);background:var(--chip);color:var(--dim)}
+  #goalPop .gclose svg{width:14px;height:14px}
+  /* viral DNA: a neutral bracket under the first and last 20 base pairs, to count against guideline 4 */
+  .srow.brow{margin-top:1px}
+  .srow.brow + .srow{margin-top:7px}
+  .brow .k{width:12.5px;height:10px;position:relative;flex:none}
+  .brow .k.on::after{content:"";position:absolute;left:0;right:0;top:4px;height:1.5px;background:var(--dim2)}
+  .brow .k.st::before,.brow .k.en::before{content:"";position:absolute;top:0;width:1.5px;height:5.5px;background:var(--dim2)}
+  .brow .k.st::before{left:1px} .brow .k.en::before{right:1px}
+  .brow .k.st::after{left:1px} .brow .k.en::after{right:1px}
+  .brow em{position:absolute;z-index:1;left:50%;top:-1px;transform:translateX(-50%);padding:0 4px;background:var(--panel-top);
+    font:600 10px/12px ui-monospace,SFMono-Regular,Menlo,monospace;font-style:normal;color:var(--dim);white-space:nowrap}
+  #seqlegend .brk{width:14px;height:7px;border-radius:0;background:none;
+    box-shadow:inset 1.5px 0 0 var(--dim2),inset -1.5px 0 0 var(--dim2),inset 0 -1.5px 0 var(--dim2)}
   .cutpat{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;color:var(--text);
     background:var(--field);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 9px;margin-top:4px;
     overflow-x:auto}
@@ -667,6 +719,7 @@
   #benchBtn svg{width:14px;height:14px}
   #benchBtn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-text);font-weight:650}
   #benchBtn[aria-disabled="true"]{opacity:.6}
+  #benchBtn[hidden]{display:none}
   body.bench #scenehint,body.bench #resetView{display:none !important}
   body.bench #stagetools{top:12px;bottom:auto}
   body.bench #scene{touch-action:none}
@@ -785,6 +838,8 @@
     <button id="themeBtn" type="button">Light</button>
     <div id="handsWrap"><button id="handsBtn" type="button" aria-pressed="false">Hand control</button><button id="handsGuideBtn" type="button" aria-expanded="false" aria-controls="handsGuide"></button></div>
     <nav id="tabs"></nav>
+    <button id="goalBtn" type="button" hidden aria-expanded="false" aria-controls="goalPop"></button>
+    <div id="goalPop" class="box goal" role="dialog" aria-labelledby="goalPopH" hidden></div>
   </header>
 
   <section id="stage">
@@ -849,7 +904,7 @@ en: {
 
   stages:[
     {label:'Start',  title:'What you are about to build',
-     lede:'Read this once. It takes a minute, and the rest of the activity makes sense afterwards.'},
+     lede:'Read this, then press Start.'},
     {label:'Find',   title:'Find the cut sites',
      lede:'One enzyme at a time. On the plasmid the sites are shaded and you say which enzyme cuts each one. On the viral DNA you find the sites yourself.'},
     {label:'Cut',    title:'Cut, and look at the ends',
@@ -873,23 +928,27 @@ en: {
   capPick:['The job','Open the ring once, cut the promoter and gene out of the viral DNA with little to spare, and leave sticky ends that match.'],
   capBuild:['Building','Each action changes what you see: the ring opens, the piece comes out, the ring closes again.'],
 
-  whyH:'Why anyone would do this',
-  why1:'One way to make a vaccine is to get cells to make <b>a single protein from the surface of a virus</b>. The <b>hepatitis B</b> vaccine is made this way: the cells make the virus’s <b>envelope (surface) protein</b>. The protein alone cannot infect anyone, but the immune system learns its shape, so it is ready if the real virus turns up.',
-  why2:'To do that you have to put the gene for that protein into the bacteria. The carrier is a <b>plasmid</b>: a small ring of DNA that bacteria copy and read.',
+  goalH:'Your goal',
+  goalP:'Engineer a bacterial <b>plasmid</b> to produce a protein used as a vaccine against <b>hepatitis B</b>, the virus’s <b>envelope protein</b>. To do it, open the plasmid ring and insert a piece of the viral gene.',
+  moreH:'More background',
+  moreP:'The protein alone cannot infect anyone, but the immune system learns its shape and is ready if the real virus turns up. A <b>restriction enzyme</b> cuts DNA only where it finds its own short sequence. You have five; only one meets every guideline.',
+  startH:'Start here',
+  startList:['Press <b>Start step 1</b>, below.',
+             'In step 1, click each shaded plasmid site the named enzyme cuts, then press <b>Check my marks</b>.',
+             'Then follow <b>Do this now</b>. Each finished step unlocks the next.'],
   screenH:'What is on screen',
-  screenOri:'<b>Origin of replication</b>, on the plasmid. Without it the ring is never copied.',
-  screenAmp:'<b>Antibiotic resistance gene</b>, on the plasmid. It is how you find the bacteria that took your ring.',
-  screenProm:'<b>Promoter</b>, on the viral DNA. It is the switch that tells the cell to read what follows it.',
-  screenGene:'<b>Surface antigen gene</b>, on the viral DNA. It codes for the hepatitis B envelope (surface) protein. This is the piece you want.',
-  toolH:'Your tool',
-  toolP:'A <b>restriction enzyme</b> cuts DNA, but only where it finds its own short sequence, the same few letters every time. You have five to choose from. They cut in different places and leave different kinds of end, and <b>only one of them can do this job.</b>',
+  legend:[['ori','Origin of replication (ori)','plasmid'],['amp','Antibiotic resistance gene','plasmid'],
+          ['prom','Promoter','viral DNA'],['gene','Surface antigen gene','viral DNA']],
   stepsH:'The five steps',
-  stepsList:[['Find','Name the enzyme for each shaded site on the plasmid, then find every site in the viral DNA.'],
-             ['Cut','Cut with each enzyme and look at the ends it leaves, base by base.'],
-             ['Check','Five questions. They have to be right before you choose.'],
-             ['Choose','Pick the one enzyme that fits, and say why.'],
-             ['Build','Cut, fit the gene into the opened ring and seal it.']],
+  stepsList:[['Find','Find each enzyme’s sites.','PLTW 12–13'],
+             ['Cut','See the ends each enzyme leaves.','Practice before 14'],
+             ['Check','Five questions on those ends.','Practice before 14'],
+             ['Choose','Pick the enzyme and defend it.','PLTW 14–15'],
+             ['Build','Cut, fit and seal the plasmid.','PLTW 16–17']],
   startBtn:'Start step 1: find the cut sites',
+  goalBtn:'Goal and guidelines', goalBtnTitle:'Show the goal and the guidelines for choosing the enzyme',
+  edgeLegend:(n) => `${n} base pairs from each end`,
+  bpShort:(n) => `${n} bp`,
   clearAll:'Clear my work and start over',
   clearArm:'Press again to clear everything',
 
@@ -1007,11 +1066,12 @@ en: {
   pickTask:'Read what the enzyme has to do, look at your own findings, then pick one and say why.',
   pickWhy:'Nothing is marked right or wrong until you submit. Then your choice is checked against both molecules, rule by rule.',
   jobH:'Guidelines for choosing the enzyme',
-  job:[ 'It opens the plasmid ring and cuts a piece out of the viral DNA.',
-        'It does not digest the plasmid into many pieces.',
-        'It leaves <b>sticky ends</b> on both the plasmid and the viral DNA.',
-        (n) => `It removes no more than <b>${n} base pairs</b> from either <b>end</b> of the viral DNA, because important promoters sit at the beginning of the sequence. Measure from the ends of the viral DNA, not from the gene.`,
-        'It does not interrupt the <b>antibiotic resistance gene</b> or the <b>origin of replication</b>.'],
+  jobGoal:'Your goal: open the plasmid ring and insert a piece of the viral gene. Find the most efficient enzyme.',
+  job:[ 'Opens the plasmid ring and cuts out a piece of the viral gene.',
+        'Does not digest the plasmid into many tiny pieces.',
+        'Produces <b>sticky ends</b> on both the plasmid and the viral DNA.',
+        (n) => `Does not cleave more than <b>${n} base pairs</b> off either side of the viral DNA, counted from its ends, not from the gene. The rest is needed to make the protein, and the promoters at the beginning are vital for transcription.`,
+        'Does not interrupt the <b>antibiotic resistance gene</b> or the <b>origin of replication (ori)</b>. Ori starts replication of the plasmid; the resistance gene shows which bacteria took up the plasmid.'],
   foundH:'What you found',
   th:['Enzyme','Plasmid cuts','Viral cuts','Ends'],
   tdBlunt:'blunt', tdSticky:(dir) => `${dir} sticky`,
@@ -1027,21 +1087,21 @@ en: {
   toStep5:'Go to step 5: build it',
 
   rule:{
-    openOk:(n) => `Opens the plasmid ring and cuts the viral DNA in ${n} places, so a piece comes out.`,
+    openOk:(n) => `Opens the plasmid ring and cuts the viral DNA in ${n} places, so a piece of the viral gene is cut out.`,
     openNoPlasmid:"Doesn't cut the plasmid, so the ring never opens.",
     openNoViral:"Doesn't cut the viral DNA, so nothing comes out of it.",
     openOnce:'Cuts the viral DNA only once. That splits it in two, but no piece is cut out.',
     piecesOk:'Cuts the plasmid in one place, so the ring is not digested into pieces.',
     piecesBad:(n) => `Cuts the plasmid ${n} times, digesting the ring into ${n} pieces.`,
-    stickyOk:(len,dir,seq) => `Leaves ${len}-base ${dir} sticky ends (${seq}) on both the plasmid and the viral DNA.`,
-    stickyBad:'Leaves blunt ends, with no overhang to pair. Any blunt end can join any other, so the joining is not specific.',
+    stickyOk:(len,dir,seq) => `Produces ${len}-base ${dir} sticky ends (${seq}) on both the plasmid and the viral DNA.`,
+    stickyBad:'Produces blunt ends, with no overhang to pair. Any blunt end can join any other, so the joining is not specific.',
     trimNA:'Cannot be judged: it does not cut a piece out of the viral DNA.',
-    trimOk:(l,r,n) => `Removes ${l} bases from the left end and ${r} from the right end of the viral DNA, both within ${n}.`,
-    trimBad:(l,r,n) => `Removes ${l} bases from the left end and ${r} from the right end of the viral DNA. The limit is ${n} from each end.`,
+    trimOk:(l,r,n) => `Cleaves ${l} base pairs off the left side and ${r} off the right side of the viral DNA, both within ${n}.`,
+    trimBad:(l,r,n) => `Cleaves ${l} base pairs off the left side and ${r} off the right side of the viral DNA. The limit is ${n} from each side.`,
     trimInner:(where,p) => ` It also cuts inside the ${where}, after base ${p}.`,
-    protectOk:'Leaves the antibiotic resistance gene and the origin of replication whole.',
-    oriBad:'Cuts inside the origin of replication, so the plasmid can no longer be copied.',
-    ampBad:'Cuts inside the antibiotic resistance gene, so you lose your way of telling which bacteria took the plasmid.'},
+    protectOk:'Does not interrupt the antibiotic resistance gene or the origin of replication.',
+    oriBad:'Interrupts the origin of replication, so the plasmid can no longer be copied.',
+    ampBad:'Interrupts the antibiotic resistance gene, so you lose your way of telling which bacteria took up the plasmid.'},
 
   bTask1:(enz) => `Press <b>1. Cut both molecules</b> with ${enz}.`,
   bTask2:'Now fit the piece into the opened ring. You can put it in as it is, or turn it round first. Either way works.',
@@ -1214,7 +1274,7 @@ es: {
 
   stages:[
     {label:'Inicio',  title:'Lo que vas a construir',
-     lede:'Lee esto una vez. Toma un minuto, y después el resto de la actividad tiene sentido.'},
+     lede:'Lee esto y luego presiona Empezar.'},
     {label:'Busca',   title:'Encuentra los sitios de corte',
      lede:'Una enzima a la vez. En el plásmido (plasmid), los sitios ya están sombreados y tú dices qué enzima corta cada uno. En el ADN viral (viral DNA), tú encuentras los sitios.'},
     {label:'Corta',   title:'Corta y observa los extremos',
@@ -1238,23 +1298,27 @@ es: {
   capPick:['El trabajo','Abre el anillo una sola vez. Saca el promotor y el gen del ADN viral sin que sobre mucho. Deja extremos cohesivos que coincidan.'],
   capBuild:['Construcción','Cada acción cambia lo que ves: el anillo se abre, la pieza sale y el anillo se cierra otra vez.'],
 
-  whyH:'¿Para qué sirve esto?',
-  why1:'Una forma de hacer una vacuna (vaccine) es lograr que unas células produzcan <b>una sola proteína de la superficie de un virus</b>. La vacuna contra la <b>hepatitis B</b> se hace así: las células producen la <b>proteína de la envoltura (envelope protein)</b> del virus. Esa proteína sola no puede infectar a nadie. Pero el sistema inmunitario aprende su forma y queda listo si llega el virus real.',
-  why2:'Para eso hay que poner el gen de esa proteína dentro de las bacterias. El vehículo es un <b>plásmido (plasmid)</b>: un anillo pequeño de ADN que las bacterias copian y leen.',
+  goalH:'Tu meta',
+  goalP:'Modifica un <b>plásmido (plasmid)</b> bacteriano para producir una proteína usada como vacuna contra la <b>hepatitis B</b>, la <b>proteína de la envoltura (envelope protein)</b> del virus. Para lograrlo, abre el anillo del plásmido e inserta una pieza del gen viral.',
+  moreH:'Más contexto',
+  moreP:'La proteína sola no puede infectar a nadie, pero el sistema inmunitario aprende su forma y queda listo si llega el virus real. Una <b>enzima de restricción (restriction enzyme)</b> corta el ADN solo donde encuentra su propia secuencia corta. Tienes cinco; solo una cumple todas las reglas.',
+  startH:'Empieza aquí',
+  startList:['Presiona <b>Empezar el paso 1</b>, abajo.',
+             'En el paso 1, haz clic en cada sitio sombreado del plásmido que corta la enzima indicada y presiona <b>Comprobar mis marcas</b>.',
+             'Después sigue <b>Haz esto ahora</b>. Cada paso terminado desbloquea el siguiente.'],
   screenH:'Qué hay en la pantalla',
-  screenOri:'<b>Origen de replicación (origin of replication)</b>, en el plásmido. Sin él, el anillo nunca se copia.',
-  screenAmp:'<b>Gen de resistencia a antibióticos (antibiotic resistance gene)</b>, en el plásmido. Sirve para encontrar las bacterias que recibieron tu anillo.',
-  screenProm:'<b>Promotor (promoter)</b>, en el ADN viral. Es el interruptor que le dice a la célula que lea lo que viene después.',
-  screenGene:'<b>Gen del antígeno de superficie (surface antigen gene)</b>, en el ADN viral. Codifica la proteína de la envoltura del virus de la hepatitis B. Esta es la pieza que quieres.',
-  toolH:'Tu herramienta',
-  toolP:'Una <b>enzima de restricción (restriction enzyme)</b> corta el ADN, pero solo donde encuentra su propia secuencia corta, siempre las mismas pocas letras. Tienes cinco para elegir. Cortan en lugares distintos y dejan extremos distintos. <b>Solo una sirve para este trabajo.</b>',
+  legend:[['ori','Origen de replicación (ori)','plásmido'],['amp','Gen de resistencia a antibióticos','plásmido'],
+          ['prom','Promotor (promoter)','ADN viral'],['gene','Gen del antígeno de superficie (surface antigen gene)','ADN viral']],
   stepsH:'Los cinco pasos',
-  stepsList:[['Busca','Di qué enzima corta cada sitio sombreado del plásmido. Luego encuentra todos los sitios en el ADN viral.'],
-             ['Corta','Corta con cada enzima y mira los extremos que deja, base por base.'],
-             ['Comprueba','Cinco preguntas. Debes acertarlas antes de elegir.'],
-             ['Elige','Elige la única enzima que sirve y explica por qué.'],
-             ['Construye','Corta, encaja el gen en el anillo abierto y séllalo.']],
+  stepsList:[['Busca','Encuentra los sitios de cada enzima.','PLTW 12–13'],
+             ['Corta','Mira los extremos que deja cada enzima.','Práctica antes del 14'],
+             ['Comprueba','Cinco preguntas sobre esos extremos.','Práctica antes del 14'],
+             ['Elige','Elige la enzima y defiéndela.','PLTW 14–15'],
+             ['Construye','Corta, encaja y sella el plásmido.','PLTW 16–17']],
   startBtn:'Empezar el paso 1: buscar los sitios de corte',
+  goalBtn:'Meta y reglas', goalBtnTitle:'Mostrar la meta y las reglas para elegir la enzima',
+  edgeLegend:(n) => `${n} pares de bases desde cada extremo`,
+  bpShort:(n) => `${n} pb`,
   clearAll:'Borrar mi trabajo y empezar de nuevo',
   clearArm:'Presiona otra vez para borrar todo',
 
@@ -1371,11 +1435,12 @@ es: {
   pickTask:'Lee lo que debe hacer la enzima y mira tus resultados. Luego elige una y explica por qué.',
   pickWhy:'Nada se marca como correcto o incorrecto hasta que envíes. Después, tu elección se revisa en las dos moléculas, regla por regla.',
   jobH:'Reglas para elegir la enzima',
-  job:[ 'Abre el anillo del plásmido y saca una pieza del ADN viral.',
-        'No digiere el plásmido en muchos pedazos.',
-        'Deja <b>extremos cohesivos (sticky ends)</b> en el plásmido y en el ADN viral.',
-        (n) => `No quita más de <b>${n} pares de bases (base pairs)</b> de ninguno de los dos <b>extremos</b> del ADN viral, porque hay promotores importantes al principio de la secuencia. Mide desde los extremos del ADN viral, no desde el gen.`,
-        'No interrumpe el <b>gen de resistencia a antibióticos</b> ni el <b>origen de replicación</b>.'],
+  jobGoal:'Tu meta: abrir el anillo del plásmido e insertar una pieza del gen viral. Encuentra la enzima más eficiente.',
+  job:[ 'Abre el anillo del plásmido y saca una pieza del gen viral.',
+        'No digiere el plásmido en muchos pedazos pequeños.',
+        'Produce <b>extremos cohesivos (sticky ends)</b> en el plásmido y en el ADN viral.',
+        (n) => `No corta más de <b>${n} pares de bases (base pairs)</b> de ninguno de los dos lados del ADN viral, contados desde sus extremos, no desde el gen. El resto se necesita para producir la proteína, y los promotores del principio son vitales para la transcripción.`,
+        'No interrumpe el <b>gen de resistencia a antibióticos (antibiotic resistance gene)</b> ni el <b>origen de replicación (ori)</b>. El ori inicia la replicación del plásmido; el gen de resistencia muestra qué bacterias recibieron el plásmido.'],
   foundH:'Lo que encontraste',
   th:['Enzima','Cortes en plásmido','Cortes en ADN viral','Extremos'],
   tdBlunt:'romos', tdSticky:(dir) => `cohesivo ${dir}`,
@@ -1391,21 +1456,21 @@ es: {
   toStep5:'Ir al paso 5: construirlo',
 
   rule:{
-    openOk:(n) => `Abre el anillo del plásmido y corta el ADN viral en ${n} lugares, así que sale una pieza.`,
+    openOk:(n) => `Abre el anillo del plásmido y corta el ADN viral en ${n} lugares, así que saca una pieza del gen viral.`,
     openNoPlasmid:'No corta el plásmido, así que el anillo nunca se abre.',
     openNoViral:'No corta el ADN viral, así que no sale nada.',
     openOnce:'Corta el ADN viral una sola vez. Eso lo parte en dos, pero no saca ninguna pieza.',
     piecesOk:'Corta el plásmido en un solo lugar, así que el anillo no se digiere en pedazos.',
     piecesBad:(n) => `Corta el plásmido ${n} veces y lo digiere en ${n} pedazos.`,
-    stickyOk:(len,dir,seq) => `Deja extremos cohesivos ${dir} de ${len} bases (${seq}) en el plásmido y en el ADN viral.`,
-    stickyBad:'Deja extremos romos, sin saliente para emparejar. Cualquier extremo romo se puede unir con cualquier otro, así que la unión no es específica.',
+    stickyOk:(len,dir,seq) => `Produce extremos cohesivos ${dir} de ${len} bases (${seq}) en el plásmido y en el ADN viral.`,
+    stickyBad:'Produce extremos romos, sin saliente para emparejar. Cualquier extremo romo se puede unir con cualquier otro, así que la unión no es específica.',
     trimNA:'No se puede evaluar: no saca ninguna pieza del ADN viral.',
-    trimOk:(l,r,n) => `Quita ${l} bases del extremo izquierdo y ${r} del extremo derecho del ADN viral. Las dos cantidades están dentro de ${n}.`,
-    trimBad:(l,r,n) => `Quita ${l} bases del extremo izquierdo y ${r} del extremo derecho del ADN viral. El límite es ${n} desde cada extremo.`,
+    trimOk:(l,r,n) => `Corta ${l} pares de bases del lado izquierdo y ${r} del lado derecho del ADN viral. Las dos cantidades están dentro de ${n}.`,
+    trimBad:(l,r,n) => `Corta ${l} pares de bases del lado izquierdo y ${r} del lado derecho del ADN viral. El límite es ${n} desde cada lado.`,
     trimInner:(where,p) => ` Además corta dentro del ${where}, después de la base ${p}.`,
-    protectOk:'Deja enteros el gen de resistencia a antibióticos y el origen de replicación.',
-    oriBad:'Corta dentro del origen de replicación, así que el plásmido ya no se puede copiar.',
-    ampBad:'Corta dentro del gen de resistencia a antibióticos, así que ya no puedes saber qué bacterias recibieron el plásmido.'},
+    protectOk:'No interrumpe el gen de resistencia a antibióticos ni el origen de replicación.',
+    oriBad:'Interrumpe el origen de replicación, así que el plásmido ya no se puede copiar.',
+    ampBad:'Interrumpe el gen de resistencia a antibióticos, así que ya no puedes saber qué bacterias recibieron el plásmido.'},
 
   bTask1:(enz) => `Presiona <b>1. Cortar las dos moléculas</b> con ${enz}.`,
   bTask2:'Ahora encaja la pieza en el anillo abierto. Puedes ponerla tal como está o darle la vuelta primero. Las dos formas sirven.',
@@ -1834,6 +1899,13 @@ const ico = (name, cls) =>
 const tag = (label, o = {}) => `<h3 class="tag">${o.dot ? `<i style="background:${o.dot}"></i>` : ''}`
   + `${o.icon ? ico(o.icon) : ''}<span>${label}</span>`
   + `${o.count != null ? `<span class="cnt">${o.count}</span>` : ''}</h3>`;
+/* the guidelines for choosing the enzyme: one card with the same words for every enzyme, shown on the intro,
+   in Choose and in the "Goal and guidelines" popover. The five lines map one to one onto the rule-by-rule verdict */
+function goalCard(hid){
+  return `<h3 class="tag"${hid ? ` id="${hid}"` : ''}>${ico('list')}<span>${L.jobH}</span></h3>`
+    + `<p class="goalp">${L.jobGoal}</p>`
+    + L.job.map((t, i) => `<div class="rule"><i class="d">${i + 1}</i><span>${typeof t === 'function' ? t(LIMIT) : t}</span></div>`).join('');
+}
 /* one enzyme row: colour bar, a radio marker, name, site, and whatever status goes on the right */
 function enzRow(x, sel, right){
   const b = document.createElement('button');
@@ -2010,6 +2082,40 @@ document.addEventListener('pointerdown', ev => {
   const g = el('#handsGuide');
   if (g && !g.hidden && !g.contains(ev.target) && !el('#handsWrap').contains(ev.target)) toggleGuide(false);
 });
+/* "Goal and guidelines": the guidelines card in a popover from the stepper row, in Find, Cut, Check and Build.
+   The intro and Choose show the card in the panel, so the button is not offered there */
+const goalBtn = el('#goalBtn'), goalPop = el('#goalPop');
+function paintGoal(){
+  const id = STAGE_IDS[S.stage];
+  goalBtn.hidden = id === 'intro' || id === 'pick';
+  goalBtn.innerHTML = ico('list') + `<span>${L.goalBtn}</span>`;
+  goalBtn.title = L.goalBtnTitle;
+  if (goalBtn.hidden) toggleGoal(false);
+  else if (!goalPop.hidden) drawGoal();
+}
+function drawGoal(){
+  goalPop.innerHTML = `<button class="gclose" type="button" aria-label="${L.close}" title="${L.close}">${ico('x')}</button>` + goalCard('goalPopH');
+  goalPop.querySelector('.gclose').onclick = () => { toggleGoal(false); goalBtn.focus({preventScroll: true}); };
+}
+function toggleGoal(force){
+  const open = force != null ? force : goalPop.hidden;
+  if (!open){ goalPop.hidden = true; goalBtn.setAttribute('aria-expanded', 'false'); return; }
+  drawGoal();
+  goalPop.hidden = false;
+  goalBtn.setAttribute('aria-expanded', 'true');
+  /* it opens over the 3D view, never over the side panel: on one column it stops where the 3D view ends and scrolls */
+  const top = el('#top').getBoundingClientRect(), st = el('#stage').getBoundingClientRect();
+  const room = (matchMedia('(max-width:1040px)').matches ? st.bottom : innerHeight) - top.bottom - 16;
+  goalPop.style.maxHeight = Math.max(200, Math.round(room)) + 'px';
+  goalPop.querySelector('.gclose').focus({preventScroll: true});
+}
+goalBtn.onclick = () => toggleGoal();
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && !goalPop.hidden){ toggleGoal(false); goalBtn.focus({preventScroll: true}); }
+});
+document.addEventListener('pointerdown', ev => {
+  if (!goalPop.hidden && !goalPop.contains(ev.target) && !goalBtn.contains(ev.target)) toggleGoal(false);
+});
 langBtn.onclick = () => {
   S.lang = S.lang === 'es' ? 'en' : 'es';
   applyLang();
@@ -2094,6 +2200,7 @@ function render(){
   lastPane = st.id;
   document.body.dataset.stage = st.id;
   drawTabs();
+  paintGoal();
   const total = STAGE_IDS.length - 1;
   crumb.textContent = S.stage === 0 ? L.before : L.stepOf(st.n, total);
   sideH.textContent = st.title;
@@ -2133,41 +2240,24 @@ function render(){
 let firstRender = true, qFocus = false;
 
 /* ============================ step 0: intro ============================ */
+/* the intro: the goal, how to start, the guidelines, the steps against the PLTW page, and what is on screen.
+   Start stays in view at the foot of the panel */
 function paneIntro(){
   caption(L.capIntro);
-  const a = document.createElement('div');
-  a.className = 'box';
-  a.innerHTML = tag(L.whyH, {icon:'info'}) + `<p class="lede">${L.why1}</p><p class="lede">${L.why2}</p>`;
-  body.appendChild(a);
+  const box = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; body.appendChild(d); return d; };
+  const numlist = rows => `<div class="numlist">${rows.map(r => `<div><i></i><span>${r}</span></div>`).join('')}</div>`;
 
-  const b = document.createElement('div');
-  b.className = 'box';
-  b.innerHTML = tag(L.screenH, {icon:'eye'}) + `
-    <div class="rule"><i class="d" style="background:var(--ori)"></i><span>${L.screenOri}</span></div>
-    <div class="rule"><i class="d" style="background:var(--amp)"></i><span>${L.screenAmp}</span></div>
-    <div class="rule"><i class="d" style="background:var(--prom)"></i><span>${L.screenProm}</span></div>
-    <div class="rule"><i class="d" style="background:var(--gene)"></i><span>${L.screenGene}</span></div>`;
-  body.appendChild(b);
+  box('box', tag(L.goalH, {icon:'info'}) + `<p class="lede">${L.goalP}</p>`
+    + `<details class="more"><summary>${ico('arrow')}<span>${L.moreH}</span></summary><p class="lede">${L.moreP}</p></details>`);
+  box('box', tag(L.startH, {icon:'target'}) + numlist(L.startList));
+  box('box goal', goalCard());
+  box('box', tag(L.stepsH, {icon:'list'})
+    + numlist(L.stepsList.map(([h, t, p]) => `<b>${h}.</b> ${t} <span class="ptag">${p}</span>`)));
+  box('box', tag(L.screenH, {icon:'eye'}) + `<div class="legend">`
+    + L.legend.map(([k, name, where]) => `<b><i style="background:var(--${k})"></i>${name}</b><span>${where}</span>`).join('') + `</div>`);
 
-  const c = document.createElement('div');
-  c.className = 'box';
-  c.innerHTML = tag(L.toolH, {icon:'scissors'}) + `<p class="lede">${L.toolP}</p>`;
-  body.appendChild(c);
-
-  const d = document.createElement('div');
-  d.className = 'box';
-  d.innerHTML = tag(L.stepsH, {icon:'list'});
-  const list = document.createElement('div');
-  list.className = 'numlist';
-  L.stepsList.forEach(([h, t]) => {
-    const row = document.createElement('div');
-    row.innerHTML = `<i></i><span><b>${h}.</b> ${t}</span>`;
-    list.appendChild(row);
-  });
-  d.appendChild(list);
-  body.appendChild(d);
-
-  nextBtn(L.startBtn, () => { S.stage = 1; save(); render(); });
+  const bar = box('startbar', '');
+  bar.appendChild(nextBtn(L.startBtn, () => { S.stage = 1; save(); render(); }));
 
   const q = document.createElement('div');
   q.className = 'quietrow bare';
@@ -2368,6 +2458,7 @@ function drawSeq(){
     .filter((r, i, a) => a.findIndex(x => x.kind === r.kind) === i)
     .map(r => `<span><i style="background:${regionColor(r.kind)}"></i>${L.region[r.kind] || r.kind}</span>`)
     .join('')
+    + (S.mol === 'viral' ? `<span><i class="brk"></i>${L.edgeLegend(LIMIT)}</span>` : '')
     + (ro ? ENZYMES.map(x => `<span><i style="background:${ec(x)};border-radius:50%"></i>${x.id}</span>`).join('') : '');
 
   const e = E[S.pen];
@@ -2437,6 +2528,26 @@ function drawSeq(){
     row.append(pos, bases);
     crow.append(cpos, cb);
     frag.append(row, crow);
+    /* viral DNA: a bracket under the first and the last LIMIT base pairs, the same for every enzyme, so guideline 4
+       can be checked by eye. It only measures; it says nothing about any cut */
+    const n = seq.length, edge = p => p <= LIMIT || p > n - LIMIT;
+    if (S.mol === 'viral' && [...Array(end - start)].some((_, i) => edge(start + i))){
+      const brow = document.createElement('div');
+      brow.className = 'srow brow';
+      brow.setAttribute('aria-hidden', 'true');
+      const bp = document.createElement('div');
+      bp.className = 'pos';
+      const bb = document.createElement('div');
+      bb.className = 'bases';
+      for (let p = start; p < end; p++){
+        const k = document.createElement('span');
+        k.className = 'k' + (edge(p) ? ' on' : '') + (p === 1 || p === n - LIMIT + 1 ? ' st' : '') + (p === LIMIT || p === n ? ' en' : '');
+        if (p === Math.ceil(LIMIT / 2) || p === n - Math.floor(LIMIT / 2)) k.innerHTML = `<em>${L.bpShort(LIMIT)}</em>`;
+        bb.appendChild(k);
+      }
+      brow.append(bp, bb);
+      frag.append(brow);
+    }
   }
   seqScroll.innerHTML = '';
   seqScroll.appendChild(frag);
@@ -2878,11 +2989,8 @@ function panePick(){
   nowDo(L.pickTask, L.pickWhy);
 
   const job = document.createElement('div');
-  job.className = 'box';
-  job.innerHTML = tag(L.jobH, {icon:'list'})
-    + L.job.map((t, i) =>
-        `<div class="rule"><i class="d">${i + 1}</i><span>${typeof t === 'function' ? t(LIMIT) : t}</span></div>`)
-      .join('');
+  job.className = 'box goal';
+  job.innerHTML = goalCard();
   body.appendChild(job);
 
   const tbl = document.createElement('div');
