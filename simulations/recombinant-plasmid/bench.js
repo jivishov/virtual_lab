@@ -30,13 +30,13 @@ function theme(){
   const light = !!APP.S.light;
   return light ? {
     bench: '#e9eef6', grid: 'rgba(80,100,140,.10)', tile: '#ffffff', tileLine: 'rgba(40,60,100,.28)', ink: '#13203a', dim: '#5b6a86',
-    rail: '#55627c', tick: 'rgba(30,50,90,.55)', pair: '#0f9d63', bad: '#c62f55', ov: '#d4661c', handle: '#6b7a96', tape: 'rgba(240,196,90,.78)',
+    rail: '#55627c', railFar: 'rgba(85,98,124,.38)', tick: 'rgba(30,50,90,.55)', pair: '#0f9d63', bad: '#c62f55', ov: '#d4661c', handle: '#6b7a96', tape: 'rgba(240,196,90,.78)',
     region: {backbone: '#e6ebf3', ori: '#d6e7f8', amp: '#d3f0e2', flank: '#e7e9ef', promoter: '#e3dbfb', gene: '#f8edc6'},
     regionHi: {backbone: '#6b7589', ori: '#1f7fd0', amp: '#0f9d63', flank: '#8e97aa', promoter: '#6a3fe0', gene: '#c99400'},
     hand: 0x8a6e5a, handPrimary: 0xd9773a,
   } : {
     bench: '#0f1521', grid: 'rgba(150,170,210,.07)', tile: '#1c2436', tileLine: 'rgba(190,205,235,.22)', ink: '#eef2fb', dim: '#9aa7c4',
-    rail: '#8f9bb6', tick: 'rgba(210,220,240,.5)', pair: '#3ddc97', bad: '#ef476f', ov: '#ffa366', handle: '#7f8aa3', tape: 'rgba(255,214,102,.7)',
+    rail: '#8f9bb6', railFar: 'rgba(143,155,182,.38)', tick: 'rgba(210,220,240,.5)', pair: '#3ddc97', bad: '#ef476f', ov: '#ffa366', handle: '#7f8aa3', tape: 'rgba(255,214,102,.7)',
     region: {backbone: '#222b3e', ori: '#1d3350', amp: '#1b3a33', flank: '#232a3a', promoter: '#2c2552', gene: '#3a351c'},
     regionHi: {backbone: '#7f8aa3', ori: '#4aa3ff', amp: '#3ddc97', flank: '#5a6480', promoter: '#7c5cff', gene: '#ffd93d'},
     hand: 0xc8b4a4, handPrimary: 0xffa366,
@@ -45,6 +45,11 @@ function theme(){
 const enzColor = e => (APP.S.light && e.lc) ? e.lc : e.color;
 
 /* ============================== drawing a piece ============================== */
+/* where each strand starts and ends, as shown */
+function strandEnds(cols){
+  const first = k => cols.findIndex(x => x[k]), last = k => { for (let i = cols.length - 1; i >= 0; i--) if (cols[i][k]) return i; return -1; };
+  return {firstT: first('t'), lastT: last('t'), firstB: first('b'), lastB: last('b')};
+}
 function drawPiece(v){
   const p = v.piece, cols = p.cols(), n = cols.length, T = theme();
   const c = v.canvas || (v.canvas = document.createElement('canvas'));
@@ -55,24 +60,25 @@ function drawPiece(v){
   const enz = sc.enz, sites = new Set();
   for (const s of p.siteCols(enz)) for (let j = 0; j < enz.site.length; j++) sites.add(s + j);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (form === 'helix') drawHelix(g, v, cols, T, y0, y1, cx, sites);
+  let tagY = {t: () => y0 + ROW / 2, b: () => y1 + ROW / 2};
+  if (form === 'helix') tagY = drawHelix(g, v, cols, T, cx, sites);
   else {
-    // tiles and letters
     cols.forEach((col, i) => {
       if (col.mid){
-        if (col.i === 0){
-          const w = col.n * CW, x = cx(i) - CW / 2;
-          for (const [y, key] of [[y0, 't'], [y1, 'b']]){
-            const grd = g.createLinearGradient(x, 0, x + w, 0);
-            grd.addColorStop(0, T.region[regionMid(p, col, 0)]); grd.addColorStop(1, T.region[regionMid(p, col, 1)]);
-            g.fillStyle = grd; round(g, x + 3, y, w - 6, ROW, 9); g.fill();
-            g.strokeStyle = T.tileLine; g.lineWidth = 2; g.stroke();
-            void key;
-          }
-          g.fillStyle = T.dim; g.font = '600 24px ui-sans-serif, system-ui, sans-serif';
-          g.fillText(L().bnMid(col.to - col.from + 1), x + w / 2, y0 + ROW / 2);
-          g.fillText('· · ·', x + w / 2, y1 + ROW / 2);
+        // the compressed middle, drawn once from its first column as shown (turned round, it runs the other way)
+        if (i > 0 && cols[i - 1].mid) return;
+        let k = i; while (k + 1 < n && cols[k + 1].mid) k++;
+        const w = (k - i + 1) * CW, x = cx(i) - CW / 2;
+        const a = M.regionOf(p.mol, p.rev ? col.to : col.from), b = M.regionOf(p.mol, p.rev ? col.from : col.to);
+        for (const y of [y0, y1]){
+          const grd = g.createLinearGradient(x, 0, x + w, 0);
+          grd.addColorStop(0, T.region[a]); grd.addColorStop(1, T.region[b]);
+          g.fillStyle = grd; round(g, x + 3, y, w - 6, ROW, 9); g.fill();
+          g.strokeStyle = T.tileLine; g.lineWidth = 2; g.stroke();
         }
+        g.fillStyle = T.dim; g.font = '600 24px ui-sans-serif, system-ui, sans-serif';
+        g.fillText(L().bnMid(col.to - col.from + 1), x + w / 2, y0 + ROW / 2);
+        g.fillText('· · ·', x + w / 2, y1 + ROW / 2);
         return;
       }
       for (const [ch, y] of [[col.t, y0], [col.b, y1]]){
@@ -102,12 +108,14 @@ function drawPiece(v){
       g.beginPath(); g.moveTo(cx(idx[0]) - CW / 2 + 6, y); g.lineTo(cx(idx[idx.length - 1]) + CW / 2 - 6, y); g.stroke();
     }
   }
-  // 5' and 3' at each strand's end, and a fade where the molecule goes on beyond the view
-  g.font = '700 26px ui-sans-serif, system-ui, sans-serif';
-  const firstT = cols.findIndex(x => x.t), lastT = cols.length - 1 - [...cols].reverse().findIndex(x => x.t);
-  const firstB = cols.findIndex(x => x.b), lastB = cols.length - 1 - [...cols].reverse().findIndex(x => x.b);
-  const lab = (txt, i, y, side) => { g.fillStyle = T.dim; g.fillText(txt, cx(i) + side * (CW * 0.72), y + ROW / 2); };
-  lab("5′", firstT, y0, -1); lab("3′", lastT, y0, 1); lab("3′", firstB, y1, -1); lab("5′", lastB, y1, 1);
+  /* 5' and 3' at each strand's end. Where another piece touches that end the tags would sit on its bases,
+     so they are left out until the pieces are apart again */
+  const e = strandEnds(cols), touch = v.touch || {};
+  g.font = '700 26px ui-sans-serif, system-ui, sans-serif'; g.fillStyle = T.dim;
+  const lab = (txt, i, y, side) => g.fillText(txt, cx(i) + side * (CW * 0.72), y);
+  if (!touch.l){ lab("5′", e.firstT, tagY.t(e.firstT), -1); lab("3′", e.firstB, tagY.b(e.firstB), -1); }
+  if (!touch.r){ lab("3′", e.lastT, tagY.t(e.lastT), 1); lab("5′", e.lastB, tagY.b(e.lastB), 1); }
+  // a fade where the molecule goes on beyond the view
   for (const [side, kind] of [['l', p.endL], ['r', p.endR]]){
     if (kind !== 'cont' && kind !== 'ring' && kind !== 'mol') continue;
     const x = side === 'l' ? 0 : c.width - CW;
@@ -120,37 +128,58 @@ function drawPiece(v){
   else { v.tex = new THREE.CanvasTexture(c); v.tex.colorSpace = THREE.SRGBColorSpace; v.tex.anisotropy = 4; }
   if (v.mesh){ v.mesh.geometry.dispose(); v.mesh.geometry = new THREE.PlaneGeometry(n + 2, PH); }
 }
-function regionMid(p, col, end){ return M.regionOf(p.mol, end ? col.to : col.from); }
-function drawHelix(g, v, cols, T, y0, y1, cx, sites){
-  const mid = (y0 + ROW + y1) / 2, A = (y1 - y0) / 2 + ROW / 2 - 8;
-  const ph = i => 2 * Math.PI * i / 10.5;
-  const yTop = i => mid - A * Math.cos(ph(i)), yBot = i => mid + A * Math.cos(ph(i));
-  // rungs where both strands are present
+/* The helix, drawn as a right-handed double helix seen from the side, ten base pairs a turn, like the 3D view:
+   the angle grows to the right, each strand's near half is drawn over the far half (which is thinner and
+   dimmer), with a gap cut round it where it crosses. Pieces of one molecule meet in phase, because the
+   angle follows the base numbers. Single-stranded letters sit in two fixed rows: top strand above, bottom
+   strand below, so a paired join reads as two rows. Returns where each strand's end tag goes. */
+function drawHelix(g, v, cols, T, cx, sites){
+  const n = cols.length, mid = TEX_H / 2, A = 44;
+  const p0 = cols.find(col => col.p != null), i0 = cols.indexOf(p0);
+  const off = p0 ? (v.piece.rev ? -p0.p - i0 : p0.p - i0) : 0;
+  const ang = x => 2 * Math.PI * (x + off) / 10;
+  const yOf = (sgn, x) => mid - sgn * A * Math.cos(ang(x));
+  const segs = [];
+  for (const [key, sgn] of [['t', 1], ['b', -1]]){
+    for (let i = 0; i < n; i++){
+      if (!cols[i][key]) continue;
+      for (let s = -0.5; s < 0.5 - 1e-9; s += 0.125){
+        const xa = i + s, xb = i + s + 0.125;
+        segs.push({x1: cx(i) + s * CW, y1: yOf(sgn, xa), x2: cx(i) + (s + 0.125) * CW, y2: yOf(sgn, xb), z: sgn * Math.sin(ang((xa + xb) / 2))});
+      }
+    }
+  }
+  const path = (near) => { g.beginPath(); for (const s of segs) if ((s.z >= 0) === near){ g.moveTo(s.x1, s.y1); g.lineTo(s.x2, s.y2); } };
+  g.lineCap = 'round';
+  path(false); g.strokeStyle = T.railFar; g.lineWidth = 6; g.stroke();
   cols.forEach((col, i) => {
     if (!(col.t && col.b)) return;
     g.strokeStyle = sites.has(i) ? enzColor(sc.enz) : T.regionHi[col.k] || T.rail; g.lineWidth = sites.has(i) ? 7 : 5;
-    g.beginPath(); g.moveTo(cx(i), yTop(i)); g.lineTo(cx(i), yBot(i)); g.stroke();
+    g.beginPath(); g.moveTo(cx(i), yOf(1, i)); g.lineTo(cx(i), yOf(-1, i)); g.stroke();
   });
-  // the two backbones, drawn only where each strand exists
-  for (const [key, fy] of [['t', yTop], ['b', yBot]]){
-    g.strokeStyle = T.rail; g.lineWidth = 9; g.lineCap = 'round';
-    g.beginPath(); let pen = false;
-    for (let i = 0; i < cols.length; i++){
-      if (!cols[i][key]){ pen = false; continue; }
-      for (let s = -0.5; s <= 0.5; s += 0.125){
-        const x = cx(i) + s * CW, y = fy(i + s);
-        if (!pen){ g.moveTo(x, y); pen = true; } else g.lineTo(x, y);
-      }
-    }
-    g.stroke();
-  }
-  // the overhang bases stay readable as letters: they are what has to match
-  g.font = '700 34px ui-monospace, SFMono-Regular, Menlo, monospace';
+  path(true); g.strokeStyle = T.bench; g.lineWidth = 17; g.stroke();
+  path(true); g.strokeStyle = T.rail; g.lineWidth = 10; g.stroke();
+  // single-stranded bases: top strand's above the helix, bottom strand's below
+  g.font = '700 32px ui-monospace, SFMono-Regular, Menlo, monospace'; g.fillStyle = T.ov;
   cols.forEach((col, i) => {
     if (col.mid || (col.t && col.b)) return;
-    const ch = col.t || col.b, y = clamp(col.t ? yTop(i) - 30 : yBot(i) + 30, 22, TEX_H - 18);
-    g.fillStyle = T.ov; g.fillText(ch, cx(i), y);
+    if (col.t) g.fillText(col.t, cx(i), 21);
+    if (col.b) g.fillText(col.b, cx(i), TEX_H - 19);
   });
+  // the compressed middle keeps its label, above the helix
+  const m = cols.findIndex(col => col.mid);
+  if (m >= 0){
+    let k = m; while (k + 1 < n && cols[k + 1].mid) k++;
+    g.fillStyle = T.dim; g.font = '600 24px ui-sans-serif, system-ui, sans-serif';
+    g.fillText(L().bnMid(cols[m].to - cols[m].from + 1), (cx(m) + cx(k)) / 2, 21);
+  }
+  // end tags beside each strand's end, kept apart if the two strands cross there
+  const tag = (sgn, i) => {
+    const yt = yOf(1, i), yb = yOf(-1, i);
+    if (Math.abs(yt - yb) < 34) return sgn > 0 ? mid - 18 : mid + 18;
+    return clamp(sgn > 0 ? yt : yb, 30, TEX_H - 30);
+  };
+  return {t: i => tag(1, i), b: i => tag(-1, i)};
 }
 function round(g, x, y, w, h, r){
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
@@ -169,6 +198,7 @@ function addPiece(piece, x, y, o = {}){
   group.add(v.mesh, v.handle);
   pieces.push(v);
   place(v);
+  updateTouch();
   return v;
 }
 function removePiece(v){
@@ -282,20 +312,26 @@ function clearAll(){
   for (const v of [...pieces]) removePiece(v);
   for (const [, j] of joints) dropJointMesh(j);
   joints.clear(); pieces = [];
-  if (ring){ group.remove(ring.mesh); ring.mesh.geometry.dispose(); ring.mesh.material.dispose(); ring = null; }
+  if (ring){
+    group.remove(ring.mesh); ring.mesh.geometry.dispose(); ring.mesh.material.dispose();
+    for (const m of ring.labels || []){ group.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }
+    ring = null;
+  }
   drag = null; hold = null;
 }
 function enzOf(){ return D.E[APP.stageId() === 'build' ? D.buildEnz() : APP.S.pen]; }
-function startCut(site, molKey){
+/* one site in view, or (for an enzyme with two or more sites in the viral DNA) both outer sites at once */
+function startCut(site, molKey, two){
   clearAll();
-  const e = D.E[APP.S.pen];
-  molKey = molKey || (D.ALL_SITES.viral[e.id].length ? 'viral' : 'plasmid');
-  site = site || D.ALL_SITES[molKey][e.id][0];
-  sc = {kind: 'cut', enz: e, molKey, site, cut: false};
+  const e = D.E[APP.S.pen], vs = D.ALL_SITES.viral[e.id];
+  two = !!two && vs.length >= 2;
+  molKey = two ? 'viral' : molKey || (vs.length ? 'viral' : 'plasmid');
+  site = two ? vs[0] : site || D.ALL_SITES[molKey][e.id][0];
+  sc = {kind: 'cut', enz: e, molKey, site, cut: false, two, sites: two ? [vs[0], vs[vs.length - 1]] : [site]};
   fitCamera();
-  const w = M.cutWindow(D.DATA[molKey], molKey, e, site);
+  const w = two ? M.twoSiteWindow(D.DATA.viral, 'viral', e, sc.sites[0], sc.sites[1]) : M.cutWindow(D.DATA[molKey], molKey, e, site);
   addPiece(w, -Math.round((w.n - 1) / 2), 0, {draggable: false});
-  setMsg(L().bnCutHint(e.id, e.site, molName(molKey)));
+  setMsg(two ? L().bnTwoHint(e.id) : L().bnCutHint(e.id, e.site, molName(molKey)));
   paintChrome();
 }
 function startBuild(){
@@ -313,6 +349,7 @@ function startBuild(){
   paintChrome();
 }
 const molName = k => k === 'viral' ? L().bnViral : L().bnPlasmid;
+const handsOn = () => document.body.classList.contains('hands');
 
 /* the ring: a tube from the left edge of its window (or left end) round to the right edge of the other */
 function ringEnds(){
@@ -322,9 +359,11 @@ function ringEnds(){
   if (!L0 || !R0) return null;
   return {a: new THREE.Vector3(L0.x - 1.2, L0.y + L0.wob, 0), b: new THREE.Vector3(R0.x + R0.piece.n + 0.2, R0.y + R0.wob, 0)};
 }
+function ringKey(e){ return `${e.a.x.toFixed(2)},${e.a.y.toFixed(2)},${e.b.x.toFixed(2)},${e.b.y.toFixed(2)},${form},${(sc.arcH || 0).toFixed(2)},${APP.S.lang},${APP.S.light}`; }
 function buildRing(){
   const e = ringEnds(); if (!e) return;
-  const h = 7.6, curve = new THREE.CubicBezierCurve3(e.a, new THREE.Vector3(e.a.x - 4, e.a.y + h, 0), new THREE.Vector3(e.b.x + 4, e.b.y + h, 0), e.b);
+  // the arc rises as far as the space under the step's caption allows (fitCamera works it out)
+  const h = sc.arcH || 7.6, curve = new THREE.CubicBezierCurve3(e.a, new THREE.Vector3(e.a.x - 4, e.a.y + h, 0), new THREE.Vector3(e.b.x + 4, e.b.y + h, 0), e.b);
   const geo = new THREE.TubeGeometry(curve, 160, form === 'helix' ? 0.34 : 0.5, 10, false);
   // colour by region, going round from the right end (just after the site) to the left end
   const T = theme(), pl = D.DATA.plasmid, nB = pl.seq.length, start = sc.b.pSite + sc.enz.site.length + 3, span = nB - (sc.enz.site.length + 6);
@@ -337,16 +376,45 @@ function buildRing(){
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   if (!ring){
-    ring = {mesh: new THREE.Mesh(geo, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.5, metalness: 0.05}))};
+    ring = {mesh: new THREE.Mesh(geo, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.5, metalness: 0.05})), labels: []};
     ring.mesh.renderOrder = 1; group.add(ring.mesh);
   } else { ring.mesh.geometry.dispose(); ring.mesh.geometry = geo; }
-  ring.key = `${e.a.x.toFixed(2)},${e.a.y.toFixed(2)},${e.b.x.toFixed(2)},${e.b.y.toFixed(2)},${form}`;
+  // the origin of replication and the resistance gene, named where they sit on the ring, inside the arc
+  for (const m of ring.labels){ group.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }
+  ring.labels = [];
+  const lab = D.lab();
+  for (const kind of ['ori', 'amp']){
+    const r = pl.regions.find(x => x.kind === kind); if (!r) continue;
+    let q = (r.start + r.end) / 2; while (q < start) q += nB;
+    const uu = (q - start) / span; if (uu < 0 || uu > 1) continue;
+    // on the tube itself: clear of the caption above and of the strips' letters below, however flat the arc
+    const pt = curve.getPoint(1 - uu);
+    const m = ringLabel(lab[kind], T.regionHi[kind]);
+    m.position.copy(pt); m.position.z = 1.2;
+    group.add(m); ring.labels.push(m);
+  }
+  ring.key = ringKey(e);
   dirty = true;
+}
+/* a small name tag: text on a pill, with a dot in the region's colour (the words carry the meaning) */
+function ringLabel(text, hex){
+  const T = theme(), c = document.createElement('canvas'), g = c.getContext('2d');
+  g.font = '600 26px ui-sans-serif, system-ui, sans-serif';
+  const w = Math.ceil(g.measureText(text).width) + 58, hgt = 44;
+  c.width = w; c.height = hgt;
+  g.font = '600 26px ui-sans-serif, system-ui, sans-serif';
+  g.fillStyle = T.tile; round(g, 1, 1, w - 2, hgt - 2, 20); g.fill();
+  g.strokeStyle = T.tileLine; g.lineWidth = 2; g.stroke();
+  g.fillStyle = hex; g.beginPath(); g.arc(24, hgt / 2, 8, 0, Math.PI * 2); g.fill();
+  g.fillStyle = T.ink; g.textBaseline = 'middle'; g.fillText(text, 40, hgt / 2 + 1);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w / 40, hgt / 40), new THREE.MeshBasicMaterial({map: tex, transparent: true, depthWrite: false}));
+  m.renderOrder = 7;
+  return m;
 }
 function maybeRing(){
   const e = ringEnds(); if (!e) return;
-  const key = `${e.a.x.toFixed(2)},${e.a.y.toFixed(2)},${e.b.x.toFixed(2)},${e.b.y.toFixed(2)},${form}`;
-  if (!ring || ring.key !== key) buildRing();
+  if (!ring || ring.key !== ringKey(e)) buildRing();
 }
 
 /* ---------- cutting ---------- */
@@ -375,7 +443,7 @@ function doCut(v, s, from){
   flash(x + s + e.top, y, 't'); flash(x + s + e.bot, y, 'b');
   if (sc.kind === 'cut'){
     sc.cut = true;
-    refreshJoints();
+    afterMove();
     const j = joints.get(jkey(A, B));
     if (j){ startTimer(j); }
     APP.say(L().bnCutSay(e.id, r.at.top, r.at.bot));
@@ -401,7 +469,7 @@ function doCut(v, s, from){
       setMsg(L().bnFlank); APP.say(L().bnFlank);
     }
     if (sc.ringCut && sc.vCut.size >= 2 && from !== 'page' && !APP.S.cutDone){ guardPage = true; APP.buildCut(); guardPage = false; }
-    if (sc.ringCut && sc.vCut.size >= 2){ layoutInsertRest(); setMsg(L().bnFitHint); }
+    if (sc.ringCut && sc.vCut.size >= 2){ layoutInsertRest(); setMsg(handsOn() ? L().bnFitHintHands : L().bnFitHint); }
   }
   paintChrome();
 }
@@ -453,7 +521,40 @@ function stepTweens(now){
     if (k >= 1){ tweens.splice(i, 1); afterMove(); if (t.done) t.done(); }
   }
 }
-function afterMove(){ refreshJoints(); maybeRing(); for (const [, j] of joints){ if (j.redraw) drawJoint(j); else placeJoint(j); } }
+function afterMove(){ refreshJoints(); maybeRing(); for (const [, j] of joints){ if (j.redraw) drawJoint(j); else placeJoint(j); } updateTouch(); noteApart(); }
+/* once the cut pieces are apart, say what is on screen: the overhang, which strand carries it, its direction */
+function apartText(){
+  const k = M.overhangOf(sc.enz);
+  return k.kind === 'blunt' ? L().bnApartBlunt : k.dir === "5′" ? L().bnApart5(k.seq) : L().bnApart3(k.seq);
+}
+function noteApart(){
+  if (!sc || sc.kind !== 'cut' || !sc.cut) return;
+  const joined = [...joints.values()].some(j => !j.sealed);
+  if (sc.wasJoined && !joined){
+    const why = sc.drifted ? (M.overhangOf(sc.enz).kind === 'blunt' ? L().bnBluntApart : L().bnDrift(sc.enz.id)) + ' ' : '';
+    const t = why + apartText();
+    setMsg(t, !!sc.drifted); APP.say(t);
+    sc.drifted = false;
+  }
+  sc.wasJoined = joined;
+}
+/* which ends have another piece against them: their 5'/3' tags would sit on that piece's bases */
+function updateTouch(){
+  for (const v of pieces){
+    const e = strandEnds(v.piece.cols());
+    const zl = [v.x + Math.min(e.firstT, e.firstB) - 1, v.x + Math.max(e.firstT, e.firstB) - 0.28];
+    const zr = [v.x + Math.min(e.lastT, e.lastB) + 0.28, v.x + Math.max(e.lastT, e.lastB) + 1];
+    let l = false, r = false;
+    for (const q of pieces){
+      if (q === v || q.leftover || Math.abs(q.y - v.y) > 0.9) continue;
+      const a = q.x - 0.5, b = q.x + q.piece.n - 0.5;      // the columns q covers
+      if (b > zl[0] - 0.5 && a < zl[1] + 0.5) l = true;
+      if (b > zr[0] - 0.5 && a < zr[1] + 0.5) r = true;
+    }
+    const was = v.touch || {};
+    if (!!was.l !== l || !!was.r !== r){ v.touch = {l, r}; drawPiece(v); v.mesh.material.map = v.tex; dirty = true; }
+  }
+}
 let flashes = [];
 /* where each strand was cut: a short flash on that strand only, so a staggered cut shows as staggered */
 function flash(x, y, strand){
@@ -497,9 +598,14 @@ function separate(j, why){
   const A = j.A, B = j.B;
   if (sc.kind === 'cut'){
     foldZoom(true);                     // the pieces need the room now: the close-up folds to its title and pills
-    tweenTo(B, B.x + 3, B.y, 420); place(A);
-    setMsg(why === 'blunt' ? L().bnBluntApart : L().bnDrift(sc.enz.id), true);
-    APP.say(why === 'blunt' ? L().bnBluntApart : L().bnDrift(sc.enz.id));
+    sc.drifted = true;                  // noteApart says why, and what is left on screen, once they are apart
+    // B and everything beyond it in the lane moves along together, or A's side does if the right edge is near
+    const lane = q => q !== null && !q.leftover && Math.abs(q.y - B.y) < 0.9;
+    const right = pieces.filter(q => lane(q) && q !== A && q.x >= B.x - 0.5);
+    const room = Math.floor(cam.right) - 1 - Math.max(...right.map(q => q.x + q.piece.n));
+    if (room >= 3) for (const q of right) tweenTo(q, q.x + 3, q.y, 420);
+    else for (const q of pieces.filter(q => lane(q) && q !== B && q.x <= A.x + 0.5)) tweenTo(q, q.x - 3, q.y, 420);
+    place(A);
     return;
   }
   // build: the ring closing on itself, or the insert's joins
@@ -549,14 +655,27 @@ function seal(j, from){
   place(j.A); place(j.B); drawJoint(j);
   const blunt = M.overhangOf(sc.enz).kind === 'blunt';
   if (sc.kind === 'cut'){
-    // sealed, the molecule is whole again and the site reads as before: the enzyme could cut it again
     const A = j.A, B = j.B, x = A.x, y = A.y;
+    if (!M.neighbours(A.piece, B.piece)){
+      // two ends that were not neighbours: joined for good, and the piece that was between them is lost
+      setMsg(L().bnSealedNotNb); APP.say(L().bnSealedNotNb);
+      paintChrome();
+      return;
+    }
+    // neighbours again: the molecule is whole and the site reads as before, so the enzyme could cut it again
+    const lastA = Math.max(...A.piece.blocks.map(b => b.to));
+    const rest = B.piece.blocks.map(b => Object.assign({}, b)).filter(b => b.to > lastA);
+    if (rest.length && !rest[0].mid) rest[0].from = Math.max(rest[0].from, lastA + 1);
+    const blocks = [...A.piece.blocks.map(b => Object.assign({}, b)), ...rest];
+    for (let k = blocks.length - 1; k > 0; k--){
+      if (!blocks[k].mid && !blocks[k - 1].mid && blocks[k].from === blocks[k - 1].to + 1){ blocks[k - 1].to = blocks[k].to; blocks.splice(k, 1); }
+    }
     const whole = new M.Piece({mol: A.piece.mol, molKey: A.piece.molKey, role: 'window',
-      top: [A.piece.top[0], B.piece.top[1]], bot: [A.piece.bot[0], B.piece.bot[1]],
-      blocks: [{from: A.piece.cols()[0].p, to: B.piece.cols()[B.piece.n - 1].p}], ends: {l: A.piece.ends.l, r: B.piece.ends.r}});
+      top: [A.piece.top[0], B.piece.top[1]], bot: [A.piece.bot[0], B.piece.bot[1]], blocks,
+      ends: {l: A.piece.ends.l, r: B.piece.ends.r}, siteL: A.piece.siteL, siteR: B.piece.siteR});
     removePiece(A); removePiece(B);
-    addPiece(whole, x, y, {draggable: false});
-    sc.cut = false;
+    addPiece(whole, x, y, {draggable: twoEnded({piece: whole})});
+    sc.cut = pieces.some(q => q.piece.endL === 'real' || q.piece.endR === 'real');
     setMsg(blunt ? L().bnSealedBlunt : L().bnSealed(sc.enz.site));
     APP.say(blunt ? L().bnSealedBlunt : L().bnSealed(sc.enz.site));
     paintChrome();
@@ -667,8 +786,9 @@ function up(sx, sy){
   for (const j of mine) startTimer(j);
   if (sc.kind === 'build') afterBuildRelease(v, mine);
   else if (mine.length){
-    const j = mine[0];
-    setMsg(j.state === 'paired' ? L().bnInRegister(j.pairs.length) : j.state === 'touching' ? L().bnTouching : L().bnMismatch, j.state === 'mismatch');
+    const j = mine[0], nb = M.neighbours(j.A.piece, j.B.piece);
+    if (!nb && (j.state === 'paired' || j.state === 'touching')) setMsg(j.state === 'paired' ? L().bnNotNb : L().bnNotNbBlunt);
+    else setMsg(j.state === 'paired' ? L().bnInRegister(j.pairs.length) : j.state === 'touching' ? L().bnTouching : L().bnMismatch, j.state === 'mismatch');
   }
 }
 function afterBuildRelease(v, mine){
@@ -686,10 +806,14 @@ function afterBuildRelease(v, mine){
   paintChrome();
 }
 /* hand: the wrist turned over while holding a piece */
+const twoEnded = v => !!v && !v.leftover && v.piece.endL === 'real' && v.piece.endR === 'real';
 function flipHeld(){
-  const v = (drag && drag.v) || (sc && sc.kind === 'build' && sc.insert && !pieceSealed(sc.insert) ? sc.insert : null);
-  if (!v || !v.isInsert) return false;
-  v.piece.flip(); drawPiece(v); v.mesh.material.map = v.tex; place(v);
+  const loose = sc && (sc.kind === 'build' ? sc.insert : pieces.find(q => twoEnded(q) && !pieceSealed(q)));
+  const v = (drag && drag.v) || (loose && !pieceSealed(loose) ? loose : null);
+  if (!v || !(v.isInsert || (sc.kind === 'cut' && twoEnded(v))) || pieceSealed(v)) return false;
+  // its ends swap, so whatever it was paired with lets go
+  for (const [k, j] of [...joints]) if ((j.A === v || j.B === v) && !j.sealed){ dropJointMesh(j); joints.delete(k); }
+  v.piece.flip(); v.touch = null; drawPiece(v); v.mesh.material.map = v.tex; place(v);
   if (drag) drag.limits = limitsFor(v);
   afterMove();
   APP.say(L().bnTurned);
@@ -743,7 +867,7 @@ function setHands(list){
 }
 
 /* ============================== DOM: shelf, map, messages ============================== */
-let guardPage = false;
+let guardPage = false, lastShelfH = 0;
 function buildDom(){
   const stage = document.getElementById('stage');
   dom = document.createElement('div');
@@ -777,12 +901,14 @@ function setMsg(t, warn){
 function paintChrome(){
   if (!dom || !sc) return;
   const Lx = L(), ico = APP.ico, e = sc.enz;
-  const had = document.activeElement && dom.contains(document.activeElement) ? (document.activeElement.dataset.fk || document.activeElement.dataset.form || '') : '';
+  const had = document.activeElement && dom.contains(document.activeElement) ? (document.activeElement.dataset.fk || document.activeElement.dataset.form || document.activeElement.dataset.sites || '') : '';
   if (noteEl()) noteEl().textContent = Lx.bnModels;
   const shelf = dom.querySelector('.bshelf');
   shelf.setAttribute('aria-label', Lx.bnShelf);
   const pressed = k => tool === k ? 'true' : 'false';
-  const showTurn = sc.kind === 'build' && sc.insert && !pieceSealed(sc.insert) && !APP.S.built;
+  const showTurn = (sc.kind === 'build' && sc.insert && !pieceSealed(sc.insert) && !APP.S.built)
+    || (sc.kind === 'cut' && pieces.some(q => twoEnded(q) && !pieceSealed(q)));
+  const canTwo = sc.kind === 'cut' && D.ALL_SITES.viral[e.id].length >= 2;
   const showReopen = sc.kind === 'build' && sc.LE && sc.RE && (sc.empty || [...joints.values()].some(j => j.A === sc.LE && j.B === sc.RE));
   shelf.innerHTML = `
     <div class="tools">
@@ -792,6 +918,9 @@ function paintChrome(){
       ${showTurn ? `<button type="button" class="btl" data-act="turn" data-fk="bench-turn">${ico('flip')}<span>${Lx.bnTurn}</span></button>` : ''}
       ${showReopen ? `<button type="button" class="btl" data-act="reopen" data-fk="bench-reopen">${ico('restart')}<span>${Lx.bnReopen}</span></button>` : ''}
     </div>
+    ${canTwo ? `<div class="bform bsites" role="group" aria-label="${Lx.bnSitesH}">
+      <button type="button" data-sites="1" aria-pressed="${!sc.two}">${Lx.bnOneSite}</button>
+      <button type="button" data-sites="2" aria-pressed="${!!sc.two}">${Lx.bnTwoSites}</button></div>` : ''}
     <div class="bmap">${mapSvg()}</div>
     <div class="bform" role="group" aria-label="${Lx.bnForm}">
       <button type="button" data-form="strip" aria-pressed="${form === 'strip'}">${Lx.bnStrip}</button>
@@ -799,6 +928,7 @@ function paintChrome(){
     </div>`;
   shelf.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { setTool(tool === b.dataset.tool ? null : b.dataset.tool); });
   shelf.querySelectorAll('[data-form]').forEach(b => b.onclick = () => setForm(b.dataset.form));
+  shelf.querySelectorAll('[data-sites]').forEach(b => b.onclick = () => { startCut(null, null, b.dataset.sites === '2'); paintChrome(); fitCamera(); });
   const t = shelf.querySelector('[data-act="turn"]'); if (t) t.onclick = () => { if (!flipHeld()) {} paintChrome(); };
   const r = shelf.querySelector('[data-act="reopen"]'); if (r) r.onclick = reopen;
   shelf.querySelectorAll('[data-site]').forEach(n => {
@@ -806,8 +936,10 @@ function paintChrome(){
     n.addEventListener('click', go);
     n.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); go(); } });
   });
-  if (had){ const f = shelf.querySelector(`[data-fk="${had}"], [data-form="${had}"]`); if (f) f.focus({preventScroll: true}); }
+  if (had){ const f = shelf.querySelector(`[data-fk="${had}"], [data-form="${had}"], [data-sites="${had}"]`); if (f) f.focus({preventScroll: true}); }
   dom.style.setProperty('--shelf-h', shelf.offsetHeight + 'px');
+  // a shelf that wrapped onto a second row (or back) changes the free space: frame the work again
+  if (shelf.offsetHeight !== lastShelfH){ lastShelfH = shelf.offsetHeight; fitCamera(); }
   host.canvas.setAttribute('aria-label', sceneAlt());
 }
 function sceneAlt(){
@@ -817,19 +949,24 @@ function sceneAlt(){
 }
 function mapSvg(){
   const e = sc.enz, Lx = L();
-  const tick = (mol, s, x, y, cut, cur, lx, ly) => `<g class="tk${cur ? ' cur' : ''}${cut ? ' cut' : ''}" data-mol="${mol}" data-site="${s}" role="button" tabindex="0"
-      aria-label="${Lx.bnMapSite(e.id, molName(mol), s)}"><circle cx="${x}" cy="${y}" r="6.5"/><text x="${lx ?? x}" y="${ly ?? y - 11}">${s}</text></g>`;
+  /* each site number sits clear of the molecule: outside the ring, anchored on the side it points to */
+  const tick = (mol, s, x, y, cut, cur, lx, ly, anchor) => `<g class="tk${cur ? ' cur' : ''}${cut ? ' cut' : ''}" data-mol="${mol}" data-site="${s}" role="button" tabindex="0"
+      aria-label="${Lx.bnMapSite(e.id, molName(mol), s)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6"/><text x="${(lx ?? x).toFixed(1)}" y="${(ly ?? y - 11).toFixed(1)}" text-anchor="${anchor || 'middle'}">${s}</text></g>`;
   const ps = D.ALL_SITES.plasmid[e.id], vs = D.ALL_SITES.viral[e.id];
   const nP = D.DATA.plasmid.seq.length, nV = D.DATA.viral.seq.length;
   const cutP = sc.kind === 'build' ? sc.ringCut : false;
-  let s = `<svg viewBox="0 0 260 70" role="group" aria-label="${Lx.bnMapH}">`;
-  s += `<circle class="mol" cx="36" cy="35" r="19"/><text class="ml" x="36" y="38">${Lx.bnPlasmidShort}</text>`;
-  ps.forEach(p => { const a = -Math.PI / 2 + 2 * Math.PI * (p - 1) / nP;
-    s += tick('plasmid', p, 36 + 19 * Math.cos(a), 35 + 19 * Math.sin(a), cutP, sc.kind === 'cut' && sc.molKey === 'plasmid' && sc.site === p,
-      36 + 31 * Math.cos(a), 35 + 31 * Math.sin(a) + 3); });
-  s += `<line class="mol" x1="84" y1="40" x2="252" y2="40"/><text class="ml" x="168" y="62">${Lx.bnViralShort}</text>`;
-  vs.forEach(p => s += tick('viral', p, 84 + 168 * (p - 1) / (nV - 1), 40, sc.kind === 'build' && sc.vCut.has(p),
-    sc.kind === 'cut' && sc.molKey === 'viral' && sc.site === p));
+  const CX = 44, CY = 37, R = 23;
+  let s = `<svg viewBox="0 0 284 76" role="group" aria-label="${Lx.bnMapH}">`;
+  s += `<circle class="mol" cx="${CX}" cy="${CY}" r="${R}"/><text class="ml ring" x="${CX}" y="${CY + 3}" textLength="${Math.min(38, Lx.bnPlasmidShort.length * 4.6).toFixed(0)}" lengthAdjust="spacingAndGlyphs">${Lx.bnPlasmidShort}</text>`;
+  ps.forEach(p => {
+    const a = -Math.PI / 2 + 2 * Math.PI * (p - 1) / nP, c = Math.cos(a), sn = Math.sin(a);
+    const anchor = c > 0.35 ? 'start' : c < -0.35 ? 'end' : 'middle';
+    s += tick('plasmid', p, CX + R * c, CY + R * sn, cutP, sc.kind === 'cut' && sc.molKey === 'plasmid' && sc.site === p,
+      CX + (R + 10) * c, CY + (R + 10) * sn + 3.5, anchor);
+  });
+  s += `<line class="mol" x1="104" y1="42" x2="276" y2="42"/><text class="ml" x="190" y="68">${Lx.bnViralShort}</text>`;
+  vs.forEach(p => s += tick('viral', p, 104 + 172 * (p - 1) / (nV - 1), 42, sc.kind === 'build' && sc.vCut.has(p),
+    sc.kind === 'cut' && sc.molKey === 'viral' && (sc.site === p || (sc.two && (p === sc.sites[0] || p === sc.sites[1])))));
   return s + '</svg>';
 }
 function setTool(t){
@@ -935,18 +1072,31 @@ function fitCamera(){
   const r = host.canvas.getBoundingClientRect();
   const w = Math.max(1, r.width), h = Math.max(1, r.height);
   const build = sc && sc.kind === 'build';
-  const need = build ? 38 : 32;
+  const need = build ? 38 : sc && sc.two ? 36 : 32;
   const u = clamp(w / need, 24, 40);              // pixels per column: letters stay at 14 px or more
   cam.left = -w / 2 / u; cam.right = w / 2 / u; cam.top = h / 2 / u; cam.bottom = -h / 2 / u;
-  // centre the work in the space above the shelf and its message line
+  // the work sits in the space above the shelf and its message line
   const shelf = dom && dom.querySelector('.bshelf');
   const freeBottom = h - (shelf ? shelf.offsetHeight + 12 : 80) - 84;
-  const freeMid = Math.max(h * 0.3, freeBottom / 2 + 30);
-  const content = build ? (2.6 + 7.6 * 0.75 + 0.8 + (-6.2 - 2.0)) / 2 : 0;
-  cam.position.set(0, content - (h / 2 - freeMid) / u, 40);
+  if (build){
+    /* Build: everything between the step's caption and the shelf. The ring's arc rises as far as that space
+       allows (a flatter arc, never one that runs under the caption), and the whole is centred in the band. */
+    const cap = document.getElementById('caption');
+    const capB = cap && cap.offsetParent ? cap.getBoundingClientRect().bottom - r.top + 12 : 12;
+    const bottomW = sc.laneL - PH / 2 - 0.4, availPx = Math.max(60, freeBottom - capB);
+    const rise = clamp(availPx / u - (sc.laneR - bottomW) - 1.1, 2.0, 5.7);
+    const ah = rise / 0.75;
+    if (Math.abs((sc.arcH || 0) - ah) > 0.01){ sc.arcH = ah; if (ring) buildRing(); }
+    const topW = sc.laneR + rise + 0.7, spanPx = (topW - bottomW) * u;
+    const topPx = capB + Math.max(0, (availPx - spanPx) / 2);
+    cam.position.set(0, topW - (h / 2 - topPx) / u, 40);
+  } else {
+    const freeMid = Math.max(h * 0.3, freeBottom / 2 + 30);
+    cam.position.set(0, -(h / 2 - freeMid) / u, 40);
+  }
   cam.updateProjectionMatrix();
   if (dom && shelf) dom.style.setProperty('--shelf-h', shelf.offsetHeight + 'px');
-  mat.position.set(0, 0, -0.4); mat.scale.set(w / u + 4, h / u + 4, 1);
+  mat.position.set(cam.position.x, cam.position.y, -0.4); mat.scale.set(w / u + 4, h / u + 4, 1);
   dirty = true;
 }
 function makeMat(){

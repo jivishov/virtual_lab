@@ -683,6 +683,7 @@
   #bench .bmap svg{width:100%;height:auto;display:block;overflow:visible}
   #bench .bmap .mol{fill:none;stroke:var(--line-strong);stroke-width:3}
   #bench .bmap .ml{font-size:9px;fill:var(--dim);text-anchor:middle}
+  #bench .bmap .ml.ring{font-size:8px}
   #bench .bmap .tk{cursor:pointer}
   #bench .bmap .tk circle{fill:var(--panel);stroke:var(--dim);stroke-width:2}
   #bench .bmap .tk text{font-size:9px;fill:var(--dim);text-anchor:middle}
@@ -1155,7 +1156,21 @@ en: {
   bnSealed:(site) => `Sealed: ligase joined the backbone of both strands. The site reads ${site} again, so the enzyme could cut it again.`,
   bnSealedBlunt:'Sealed. Ligase joins any two blunt ends that touch, even two that do not belong together.',
   bnRingOpen:'The ring is open.', bnFlank:'A short leftover of viral DNA falls away.',
-  bnFitHint:'Drag the promoter and gene piece by its handle into the opening. Turn your wrist, or press "Turn the piece round", to fit it the other way.',
+  bnFitHint:'Drag the promoter and gene piece by its handle into the opening. To fit it the other way, press "Turn the piece round" first.',
+  bnFitHintHands:'Pinch the promoter and gene piece by its handle and carry it into the opening. To fit it the other way, turn your wrist over while you hold it.',
+  bnApart5:(seq) => `Apart. The right piece’s top strand ends in a single-stranded 5′ overhang, ${seq}. The left piece’s bottom strand ends in the matching 5′ overhang, also ${seq} when read 5′ to 3′.`,
+  bnApart3:(seq) => `Apart. The left piece’s top strand ends in a single-stranded 3′ overhang, ${seq}. The right piece’s bottom strand ends in the matching 3′ overhang, also ${seq} when read 5′ to 3′.`,
+  bnApartBlunt:'Apart. Both strands were cut at the same place, so nothing is single-stranded: the ends are blunt.',
+  bnTaskCut:(site, btn) => `Pick up the scissors on the shelf and snip the DNA where it reads <b>${site}</b>. The <b>${btn}</b> button below does the same.`,
+  bnTaskB1:(enz, btn) => `With the ${enz} scissors, snip the site in the ring and both sites in the viral DNA. The <b>${btn}</b> button does the same.`,
+  bnTaskB2:(b1, b2) => `Drag the promoter and gene piece by its handle into the opening; "Turn the piece round" on the shelf fits it the other way. The <b>${b1}</b> and <b>${b2}</b> buttons do the same.`,
+  bnTaskB2Hands:(b1, b2) => `Pinch the promoter and gene piece by its handle and carry it into the opening; turn your wrist over while you hold it to fit it the other way. The <b>${b1}</b> and <b>${b2}</b> buttons do the same.`,
+  bnTaskB3:(btn) => `Pick up the tape and hold it on each of the two joins until it seals. The <b>${btn}</b> button does the same.`,
+  bnSitesH:'Sites in view', bnOneSite:'One site', bnTwoSites:'Two sites',
+  bnTwoHint:(enz) => `Both outer ${enz} sites in the viral DNA are in view, with the stretch between them shortened. Cut both, move the middle piece aside, then push the two outer pieces together.`,
+  bnNotNb:'These two ends were not neighbours: each came from a different cut. They pair because the same enzyme made both, and the piece that was between them is left out.',
+  bnNotNbBlunt:'These blunt ends were not neighbours: each came from a different cut. Nothing pairs, but ligase would join them all the same, leaving out the piece that was between them.',
+  bnSealedNotNb:'Sealed. Ligase joined two ends that were not neighbours, so the piece that was between them is lost from this molecule.',
   bnFitted:(rev) => rev ? 'In place, turned round: both joins pair, because the overhang reads the same on both strands. Now tape each join.' : 'In place: both joins pair. Now tape each join.',
   bnOneEnd:'Only one end is lined up: the other end has to meet the ring too.',
   bnOneSealed:'One join is sealed. The other is still open: tape it too.',
@@ -1506,7 +1521,21 @@ es: {
   bnSealed:(site) => `Sellado: la ligasa unió el esqueleto de las dos hebras. El sitio vuelve a decir ${site}, así que la enzima podría cortarlo otra vez.`,
   bnSealedBlunt:'Sellado. La ligasa une dos extremos romos cualesquiera que se toquen, aunque no correspondan entre sí.',
   bnRingOpen:'El anillo está abierto.', bnFlank:'Se cae un trocito sobrante de ADN viral.',
-  bnFitHint:'Arrastra la pieza del promotor y el gen por su asa hasta la abertura. Gira la muñeca, o presiona "Darle la vuelta a la pieza", para encajarla al revés.',
+  bnFitHint:'Arrastra la pieza del promotor y el gen por su asa hasta la abertura. Para encajarla al revés, primero presiona "Darle la vuelta a la pieza".',
+  bnFitHintHands:'Toma la pieza del promotor y el gen por su asa con un pellizco (pinch) y llévala hasta la abertura. Para encajarla al revés, gira la muñeca mientras la sostienes.',
+  bnApart5:(seq) => `Separadas. La hebra de arriba de la pieza derecha termina en un saliente (overhang) 5′ de una sola hebra, ${seq}. La hebra de abajo de la pieza izquierda termina en el saliente 5′ que le corresponde, también ${seq} si se lee de 5′ a 3′.`,
+  bnApart3:(seq) => `Separadas. La hebra de arriba de la pieza izquierda termina en un saliente (overhang) 3′ de una sola hebra, ${seq}. La hebra de abajo de la pieza derecha termina en el saliente 3′ que le corresponde, también ${seq} si se lee de 5′ a 3′.`,
+  bnApartBlunt:'Separadas. Las dos hebras se cortaron en el mismo lugar, así que no queda nada de una sola hebra: los extremos son romos (blunt ends).',
+  bnTaskCut:(site, btn) => `Toma las tijeras del estante y corta el ADN donde dice <b>${site}</b>. El botón <b>${btn}</b> de abajo hace lo mismo.`,
+  bnTaskB1:(enz, btn) => `Con las tijeras de ${enz}, corta el sitio del anillo y los dos sitios del ADN viral. El botón <b>${btn}</b> hace lo mismo.`,
+  bnTaskB2:(b1, b2) => `Arrastra la pieza del promotor y el gen por su asa hasta la abertura; "Darle la vuelta a la pieza", en el estante, la encaja al revés. Los botones <b>${b1}</b> y <b>${b2}</b> hacen lo mismo.`,
+  bnTaskB2Hands:(b1, b2) => `Toma la pieza del promotor y el gen por su asa con un pellizco (pinch) y llévala hasta la abertura; gira la muñeca mientras la sostienes para encajarla al revés. Los botones <b>${b1}</b> y <b>${b2}</b> hacen lo mismo.`,
+  bnTaskB3:(btn) => `Toma la cinta y sostenla sobre cada una de las dos uniones hasta que quede sellada. El botón <b>${btn}</b> hace lo mismo.`,
+  bnSitesH:'Sitios a la vista', bnOneSite:'Un sitio', bnTwoSites:'Dos sitios',
+  bnTwoHint:(enz) => `Los dos sitios de ${enz} de los extremos del ADN viral están a la vista, con el tramo entre ellos acortado. Corta los dos, aparta la pieza del medio y luego junta las dos piezas de afuera.`,
+  bnNotNb:'Estos dos extremos no eran vecinos: cada uno salió de un corte distinto. Se emparejan porque la misma enzima hizo los dos, y la pieza que estaba entre ellos queda fuera.',
+  bnNotNbBlunt:'Estos extremos romos no eran vecinos: cada uno salió de un corte distinto. Nada se empareja, pero la ligasa los uniría igual, dejando fuera la pieza que estaba entre ellos.',
+  bnSealedNotNb:'Sellado. La ligasa unió dos extremos que no eran vecinos, así que la pieza que estaba entre ellos se pierde de esta molécula.',
   bnFitted:(rev) => rev ? 'En su lugar, al revés: las dos uniones se emparejan, porque el saliente se lee igual en las dos hebras. Ahora pon cinta en cada unión.' : 'En su lugar: las dos uniones se emparejan. Ahora pon cinta en cada unión.',
   bnOneEnd:'Solo un extremo está alineado: el otro también tiene que encontrarse con el anillo.',
   bnOneSealed:'Una unión está sellada. La otra sigue abierta: ponle cinta también.',
@@ -2572,7 +2601,8 @@ function paneEnds(){
   if (S.guided && left.length && S.cuts[S.pen]) S.pen = left[0].id;
   caption(L.capEnds);
 
-  if (left.length) nowDo(L.cutTask(S.pen), L.cutNote[S.pen]);
+  /* with the bench open, the task is the bench's: snip the site (the button below still does the same) */
+  if (left.length) nowDo(benchWanted() ? L.bnTaskCut(E[S.pen].site, L.cutWith(S.pen)) : L.cutTask(S.pen), L.cutNote[S.pen]);
   else { nowDo(L.cutAllDone, '', true); nextBtn(L.toStep3, () => { S.stage = 3; save(); render(); }); }
 
   const box = document.createElement('div');
@@ -2975,8 +3005,12 @@ function paneBuild(){
   caption(L.capBuild);
 
   const step = !S.cutDone ? 1 : (!S.orient ? 2 : (!S.built ? 3 : 4));
+  const strip0 = t => t.replace(/^\s*\d+\.\s*/, ''), onBench = benchWanted() && step < 4;
   nowDo(
-    step === 1 ? L.bTask1(enz) : step === 2 ? L.bTask2 : step === 3 ? L.bTask3 : L.bTask4,
+    onBench ? (step === 1 ? L.bnTaskB1(enz, strip0(L.b1))
+             : step === 2 ? (document.body.classList.contains('hands') ? L.bnTaskB2Hands : L.bnTaskB2)(strip0(L.b2a), strip0(L.b2b))
+             : L.bnTaskB3(strip0(L.b3)))
+    : step === 1 ? L.bTask1(enz) : step === 2 ? L.bTask2 : step === 3 ? L.bTask3 : L.bTask4,
     step === 1 ? L.bWhy1(enz) : step === 2 ? L.bWhy2 : step === 3 ? L.bWhy3 : '',
     step === 4);
 
@@ -3101,6 +3135,8 @@ const benchPref = () => { try { return !!(JSON.parse(localStorage.getItem(BENCH_
 const setBenchPref = v => { try { const o = JSON.parse(localStorage.getItem(BENCH_KEY) || 'null') || {}; o.on = !!v; localStorage.setItem(BENCH_KEY, JSON.stringify(o)); } catch (e){} };
 const benchStage = () => STAGE_IDS[S.stage] === 'ends' || STAGE_IDS[S.stage] === 'build';
 const benchWide = () => !matchMedia('(max-width:1040px)').matches;
+/* the bench will be showing for this step (the side panel then describes the bench's actions) */
+const benchWanted = () => benchStage() && benchPref() && benchWide() && !!window.DNA3D;
 let benchMod = null, benchLoading = null;
 function paintBench(){
   benchBtn.hidden = !benchStage() || !window.DNA3D;
@@ -3128,9 +3164,9 @@ function benchSync(){
 benchBtn.onclick = () => {
   if (benchBtn.getAttribute('aria-disabled') === 'true'){ note(L.benchNarrow); return; }
   setBenchPref(!(benchMod && benchMod.active()));
-  benchSync();
+  render();
 };
-matchMedia('(max-width:1040px)').addEventListener('change', () => { benchSync(); paintBench(); });
+matchMedia('(max-width:1040px)').addEventListener('change', () => render());
 
 /* ============================ go ============================ */
 window.APP = {render, note, say, ico, S, L: () => L, stageId: () => STAGE_IDS[S.stage], save,

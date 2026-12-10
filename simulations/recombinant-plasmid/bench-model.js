@@ -56,6 +56,7 @@ export class Piece {
     this.ends = Object.assign({l: 'cont', r: 'cont'}, o.ends || {});
     this.rev = !!o.rev;
     this.role = o.role || 'piece';
+    this.siteL = o.siteL ?? null; this.siteR = o.siteR ?? null;
     this._cols = null;
   }
   hasTop(p){ return p >= this.top[0] && p <= this.top[1]; }
@@ -126,8 +127,14 @@ export function cutPiece(piece, enz, i){
     top: [at.top + 1, piece.top[1]], bot: [at.bot + 1, piece.bot[1]],
     blocks: clipBlocks(piece.blocks, Math.min(at.top, at.bot) + 1, Infinity),
     ends: {l: 'real', r: piece.ends.r}});
+  left.siteL = piece.siteL ?? null; left.siteR = site;
+  right.siteL = site; right.siteR = piece.siteR ?? null;
   return {left, right, site, at, overhang: overhangOf(enz)};
 }
+/* the cut each shown end came from (turning a piece round swaps them); null for an end that was never cut */
+export const endSite = (p, side) => side === 'l' ? (p.rev ? p.siteR : p.siteL) : (p.rev ? p.siteL : p.siteR);
+/* two ends that meet were neighbours only if one cut made both, and neither piece was turned round */
+export const neighbours = (A, B) => !A.rev && !B.rev && endSite(A, 'r') != null && endSite(A, 'r') === endSite(B, 'l');
 function clipBlocks(blocks, lo, hi){
   const out = [];
   for (const b of blocks){
@@ -184,6 +191,14 @@ export function cutWindow(mol, molKey, enz, site, pad = 7){
   const lo = ring ? from : Math.max(1, from), hi = ring ? to : Math.min(n, to);
   return new Piece({mol, molKey, role: 'window', top: [lo, hi], bot: [lo, hi], blocks: [{from: lo, to: hi}],
     ends: {l: !ring && lo === 1 ? 'mol' : 'cont', r: !ring && hi === n ? 'mol' : 'cont'}});
+}
+/* Cut step, two sites: both outer sites of one enzyme in one view, the stretch between them compressed */
+export function twoSiteWindow(mol, molKey, enz, s0, s1){
+  const len = enz.site.length, n = mol.seq.length;
+  const lo = Math.max(1, s0 - 4), hi = Math.min(n, s1 + len + 1);
+  return new Piece({mol, molKey, role: 'window', top: [lo, hi], bot: [lo, hi],
+    blocks: [{from: lo, to: s0 + len + 1}, {mid: true, from: s0 + len + 2, to: s1 - 5, n: 3}, {from: s1 - 4, to: hi}],
+    ends: {l: lo === 1 ? 'mol' : 'cont', r: hi === n ? 'mol' : 'cont'}});
 }
 /* Build step: the ring's window around its one site, and the viral DNA with both sites in view */
 export function buildPieces(plasmid, viral, enz){
