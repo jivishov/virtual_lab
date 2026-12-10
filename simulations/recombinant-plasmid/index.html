@@ -220,10 +220,11 @@
   .pmeasure{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;display:flex;flex-direction:column;gap:0}
   .pfoot{display:flex;flex-direction:column;gap:8px}
   .ptabs{display:flex;gap:2px;padding:2px;background:var(--chip);border:1px solid var(--line);border-radius:var(--r-sm);min-width:0}
-  .ptab{flex:1 1 0;min-width:0;min-height:32px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 8px;border:none;
+  .ptab{flex:1 0 auto;min-height:32px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 8px;border:none;
     border-radius:7px;background:transparent;font-size:var(--fs-sm);color:var(--dim);white-space:nowrap;
     transition:background-color 120ms ease,color 120ms ease,transform 160ms var(--ease-out)}
-  .ptab span{overflow:hidden;text-overflow:ellipsis}
+  /* a part's name shows whole or not at all: when the tabs do not fit, the parts not open show their number */
+  .ptabs.compact .ptab:not([aria-selected="true"]) span{display:none}
   .ptab i{font-style:normal;font-variant-numeric:tabular-nums;font-weight:700;color:var(--dim2)}
   .ptab[aria-selected="true"]{color:var(--text);background:var(--field);box-shadow:var(--e-1);font-weight:650}
   .ptab[aria-selected="true"] i{color:var(--accent-text)}
@@ -553,6 +554,20 @@
   /* the Start button stays in view at the foot of the panel while the intro scrolls under it */
   .startbar{display:flex;flex-direction:column}
   /* goal and guidelines: one card, on the intro, in Choose and in the popover from the stepper row */
+  /* Choose: the findings table is the picker */
+  .pickgrid .ph,.prow{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.1fr);
+    align-items:center;column-gap:8px}
+  .pickgrid .ph{padding:0 11px 5px;font-size:var(--fs-xs);font-weight:600;color:var(--dim);line-height:1.25}
+  .pickgrid .ph span:nth-child(2),.pickgrid .ph span:nth-child(3),.prow .pc{text-align:center}
+  .pickgrid .ph span:last-child,.prow .pe{text-align:right}
+  .prow .pn{display:flex;align-items:center;gap:9px;min-width:0}
+  .prow .pc{font:600 13px/1 var(--font-mono);color:var(--text);font-variant-numeric:tabular-nums}
+  .prow{min-height:34px;padding:4px 10px}
+  .whyrow{margin-top:11px;padding-top:10px;border-top:1px dashed var(--line)}
+  .whyrow h4{display:flex;align-items:center;gap:7px;font-size:var(--fs-label);letter-spacing:.09em;text-transform:uppercase;
+    font-weight:700;color:var(--dim);margin:0 0 7px}
+  .whyrow h4 svg{width:14px;height:14px;color:var(--dim2)}
+  .whyrow textarea{min-height:58px}
   .goal .goalp{font-size:var(--fs-md);line-height:1.5;color:var(--text);font-weight:600;margin:-2px 0 4px}
   #top{position:relative}
   #goalBtn{grid-column:-2/-1;grid-row:2;justify-self:end;display:inline-flex;align-items:center;gap:6px;min-height:32px;
@@ -564,6 +579,18 @@
   #goalBtn[aria-expanded="true"]{color:var(--text);background:var(--accent-soft);border-color:var(--accent-line)}
   #goalBtn[hidden]{display:none}
   #top:has(#goalBtn:not([hidden])) #tabs{grid-column:1/-2}
+  /* the header compacts in steps until every step and the whole title fit (fitHeader measures each step):
+     c1 the goal button keeps its icon; c2 steps not in use show their number only; c3 the header buttons keep
+     their icons; c4 shorter step connectors; c5 the title may wrap rather than be cut */
+  #top.c1 #goalBtn span{display:none}
+  #top.c1 #goalBtn{padding:5px 9px}
+  #top.c2 .tab:not(.on) .lbl{display:none}
+  #top.c2 .tab:not(.on){padding-right:3px}
+  #top.c3 #langBtn span,#top.c3 #themeBtn span,#top.c3 #handsBtn span{display:none}
+  #top.c3 #langBtn,#top.c3 #themeBtn{padding:6px 9px}
+  #top.c4 .tab + .tab{margin-left:16px}
+  #top.c4 .tab + .tab::before{left:-14px;width:10px}
+  #top.c5 .brand .bt b{white-space:normal;overflow:visible;line-height:1.15}
   #goalPop{position:absolute;z-index:6;top:calc(100% + 8px);right:16px;width:min(470px,calc(100vw - 32px));
     overflow:auto;overscroll-behavior:contain;background:var(--panel2);border:1px solid var(--line-strong);
     border-radius:var(--r-lg);box-shadow:var(--e-3);padding:13px 16px 10px;
@@ -600,7 +627,7 @@
      the panel is packed into at most about 60% of the height and the 3D view takes what is left.
      Where the sequence is the work (Find) or the evidence (Choose), it comes straight after the 3D view */
   @media (max-width:899px){
-    #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(130px,1fr) auto auto;
+    #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(100px,1fr) auto auto;
       grid-template-areas:"top" "stage" "side" "seq"}
     body[data-stage="scan"] #app,body[data-stage="pick"] #app{grid-template-areas:"top" "stage" "seq" "side"}
     #split{display:none}
@@ -1055,7 +1082,7 @@ en: {
   goalBtn:'Goal and guidelines', goalBtnTitle:'Show the goal and the guidelines for choosing the enzyme',
   edgeLegend:(n) => `${n} base pairs from each end`,
   bpShort:(n) => `${n} bp`,
-  pagerLabel:'Parts of this step', partN:(n) => `Part ${n}`, tabGuide:'Guidelines', tabVerdict:'Verdict',
+  pagerLabel:'Parts of this step', partN:(n) => `Part ${n}`, tabGuide:'Guidelines', tabVerdict:'Verdict', tabDNA:'Recombinant DNA', tabCompare:'Step 17',
   splitLabel:'Resize the 3D view and the panel', splitTitle:'Drag, or use the arrow keys. Double-click or Enter resets it.',
   clearAll:'Clear my work and start over',
   clearArm:'Press again to clear everything',
@@ -1427,7 +1454,7 @@ es: {
   goalBtn:'Meta y reglas', goalBtnTitle:'Mostrar la meta y las reglas para elegir la enzima',
   edgeLegend:(n) => `${n} pares de bases desde cada extremo`,
   bpShort:(n) => `${n} pb`,
-  pagerLabel:'Partes de este paso', partN:(n) => `Parte ${n}`, tabGuide:'Reglas', tabVerdict:'Resultado',
+  pagerLabel:'Partes de este paso', partN:(n) => `Parte ${n}`, tabGuide:'Reglas', tabVerdict:'Resultado', tabDNA:'ADN recombinante', tabCompare:'Paso 17',
   splitLabel:'Cambiar el ancho de la vista 3D y del panel', splitTitle:'Arrastra o usa las flechas. Doble clic o Enter lo restablece.',
   clearAll:'Borrar mi trabajo y empezar de nuevo',
   clearArm:'Presiona otra vez para borrar todo',
@@ -2049,6 +2076,18 @@ const MARK = '<svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable
   + '<circle cx="16" cy="4.5" r="1.9" style="fill:var(--accent)"/><circle cx="26" cy="10.3" r="1.9" style="fill:var(--accent)"/></svg>';
 
 /* the stepper: numbered dots joined by a line; done shows a check, locked a lock */
+/* the header fits its width: it compacts one step at a time while a step tab or the title does not fit,
+   least useful text first (see the c1-c5 rules) */
+function fitHeader(){
+  const top = el('#top'), title = top.querySelector('.brand .bt b');
+  const tabsFit = () => tabs.scrollWidth <= tabs.clientWidth + 1;
+  const titleFits = () => !title || title.scrollWidth <= title.clientWidth + 1;
+  top.classList.remove('c1', 'c2', 'c3', 'c4', 'c5');
+  const steps = [['c1', () => !tabsFit()], ['c3', () => !tabsFit() || !titleFits()], ['c2', () => !tabsFit()],
+                 ['c4', () => !tabsFit()], ['c5', () => !titleFits()]];
+  for (const [c, need] of steps) if (need()) top.classList.add(c);
+}
+new ResizeObserver(() => fitHeader()).observe(el('#top'));
 let tabsDone = null;
 function drawTabs(){
   tabs.innerHTML = '';
@@ -2065,6 +2104,7 @@ function drawTabs(){
     if (passed) doneNow.add(i);
     const dot = passed ? ico('check') : !open ? ico('lock') : (i === 0 ? ico('info') : st.n);
     b.innerHTML = `<span class="dot">${dot}</span><span class="lbl">${st.label}</span>`;
+    b.setAttribute('aria-label', st.label);
     b.dataset.fk = 'tab' + i;
     if (cur) b.setAttribute('aria-current', 'step');
     if (!open){ b.setAttribute('aria-disabled', 'true'); b.title = needFor(i); }
@@ -2103,6 +2143,7 @@ function applyLang(){
   document.title = L.brand;
   langBtn.innerHTML = ico('globe') + `<span>${L.other}</span>`;
   langBtn.title = L.otherTitle;
+  langBtn.setAttribute('aria-label', L.other);
   el('#brand').innerHTML = MARK + `<span class="bt"><b role="heading" aria-level="1">${L.brand}</b><small>${L.brandSub}</small></span>`;
   langBtn.lang = L.code === 'en' ? 'es' : 'en';
   el('#noGl').textContent = L.noGl;
@@ -2204,14 +2245,16 @@ document.addEventListener('pointerdown', ev => {
   const g = el('#handsGuide');
   if (g && !g.hidden && !g.contains(ev.target) && !el('#handsWrap').contains(ev.target)) toggleGuide(false);
 });
-/* "Goal and guidelines": the guidelines card in a popover from the stepper row, in Find, Cut, Check and Build.
-   The intro and Choose show the card in the panel, so the button is not offered there */
+/* "Goal and guidelines": the guidelines card in a popover from the stepper row, in every step after the intro
+   (which shows the card in the panel). It opens over the 3D view and stays open while the panel is used, so in
+   Choose the guidelines and the findings sit side by side */
 const goalBtn = el('#goalBtn'), goalPop = el('#goalPop');
 function paintGoal(){
   const id = STAGE_IDS[S.stage];
-  goalBtn.hidden = id === 'intro' || id === 'pick';
+  goalBtn.hidden = id === 'intro';
   goalBtn.innerHTML = ico('list') + `<span>${L.goalBtn}</span>`;
   goalBtn.title = L.goalBtnTitle;
+  goalBtn.setAttribute('aria-label', L.goalBtn);
   if (goalBtn.hidden) toggleGoal(false);
   else if (!goalPop.hidden) drawGoal();
 }
@@ -2236,7 +2279,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape' && !goalPop.hidden){ toggleGoal(false); goalBtn.focus({preventScroll: true}); }
 });
 document.addEventListener('pointerdown', ev => {
-  if (!goalPop.hidden && !goalPop.contains(ev.target) && !goalBtn.contains(ev.target)) toggleGoal(false);
+  if (!goalPop.hidden && !goalPop.contains(ev.target) && !goalBtn.contains(ev.target) && !el('#side').contains(ev.target)) toggleGoal(false);
 });
 
 /* ============================ splitter ============================ */
@@ -2249,7 +2292,7 @@ try { const v = parseFloat(localStorage.getItem(SPLIT_KEY)); if (v > 0.1 && v < 
 /* the default share lets each step fit at that size: a wider panel where its cards can sit in columns */
 function splitDefault(){
   const w = innerWidth, h = innerHeight;
-  if (w >= 1700) return 0.36;
+  if (w >= 1700) return h < 1100 ? 0.40 : 0.36;
   if (w >= 1250) return h < 700 ? 0.44 : 0.42;
   return 0.42;
 }
@@ -2366,10 +2409,11 @@ function packSide(level = 0){
   const measure = C => { meas.style.width = (w - gap * (C - 1)) / C + 'px'; return els.map(g => Math.ceil(g.getBoundingClientRect().height)); };
   /* a few pixels of slack: measured and laid-out heights round differently */
   let avail = view.clientHeight - 6;
-  /* one column, tablet upright: the panel gets what the header, the sequence and a 3D view of at least 130 px leave */
+  /* one column, tablet upright: the panel gets what the header, the sequence and a 3D view of at least 130 px leave
+     (100 px in Choose, where the 3D view is not used) */
   if (!TWO_COL.matches){
     const fixed = body.offsetHeight - view.offsetHeight, sq = seqWrap.classList.contains('hide') ? 0 : seqWrap.offsetHeight;
-    avail = Math.max(160, Math.min(Math.round(innerHeight * 0.6), innerHeight - el('#top').offsetHeight - sq - 130)
+    avail = Math.max(160, Math.min(Math.round(innerHeight * 0.6), innerHeight - el('#top').offsetHeight - sq - (S.stage === 4 ? 100 : 130))
       - el('#sidehead').offsetHeight - fixed) - 6;
   }
   const pack = H => {
@@ -2451,8 +2495,6 @@ function packSide(level = 0){
         const t = els[i].querySelector('[data-tab]'); if (t) return t.dataset.tab;
         const h = els[i].querySelector('h3');
         if (h){ const sp = h.querySelector('span:not(.cnt)'); return (sp || h).textContent.trim().split(/\s+·\s+|:\s+/)[0]; }
-        /* a part that opens with a message is named by its first words */
-        const t2 = els[i].textContent.trim(); if (t2) return t2.length > 34 ? t2.slice(0, 32).replace(/\s+\S*$/, '') + '…' : t2;
       }
       return '';
     };
@@ -2461,14 +2503,20 @@ function packSide(level = 0){
       b.type = 'button'; b.className = 'ptab'; b.id = 'ptab' + pi; b.dataset.fk = 'ptab' + pi;
       b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(pi === cur)); b.setAttribute('aria-controls', 'page' + pi);
       const t = title(pg) || L.partN(pi + 1);
-      b.title = t;
+      b.title = t; b.setAttribute('aria-label', t);
       b.innerHTML = `<i>${pi + 1}</i><span>${t}</span>`;
       b.onclick = () => showPage(pi);
       tabs.appendChild(b);
     });
+    fitTabs();
   }
   if (active && document.activeElement !== active && !active.closest('[hidden]')) active.focus({preventScroll: true});
   packW = body.clientWidth; packH = TWO_COL.matches ? body.clientHeight : innerHeight;
+}
+function fitTabs(){
+  const t = body.querySelector('.ptabs'); if (!t) return;
+  t.classList.remove('compact');
+  if (t.scrollWidth > t.clientWidth + 1) t.classList.add('compact');
 }
 function showPage(i){
   const pages = body.querySelectorAll('.page');
@@ -2477,6 +2525,7 @@ function showPage(i){
   pager.page = i;
   pages.forEach((p, k) => { p.hidden = k !== i; });
   body.querySelectorAll('.ptab').forEach((b, k) => b.setAttribute('aria-selected', String(k === i)));
+  fitTabs();
 }
 /* a part that holds the focused control opens with it */
 function pageWith(n){
@@ -2576,6 +2625,7 @@ function render(){
   document.body.dataset.stage = st.id;
   drawTabs();
   paintGoal();
+  fitHeader();
   const total = STAGE_IDS.length - 1;
   crumb.textContent = S.stage === 0 ? L.before : L.stepOf(st.n, total);
   sideH.textContent = st.title;
@@ -2839,12 +2889,9 @@ function seqRowLen(){
   if (!w) return 60;
   return Math.max(20, Math.min(60, Math.floor((w - 28 - 56) / 12.5 / 10) * 10));
 }
-/* the rows' height: the longer molecule's, so switching between them never resizes the 3D view */
-function seqFit(rowLen){
-  if (FLOW.matches){ seqScroll.style.height = ''; return; }
-  seqScroll.style.height = 'auto';
-  const est = m => { const r = Math.ceil(DATA[m].seq.length / rowLen); return r * 39 + (r - 1) * 9 + (m === 'viral' ? r * 11 : 0) + 16; };
-  seqScroll.style.height = Math.max(seqScroll.scrollHeight, est('plasmid'), est('viral')) + 'px';
+/* the rows take the height they need for the molecule on screen; the 3D view gets everything else */
+function seqFit(){
+  seqScroll.style.height = '';
 }
 new ResizeObserver(() => {
   if (!seqWrap.classList.contains('hide') && seqRowLen() !== +seqWrap.dataset.row) drawSeq();
@@ -2969,7 +3016,7 @@ function drawSeq(){
   seqScroll.innerHTML = '';
   seqScroll.appendChild(frag);
   seqMarksSeen = {mol: S.mol, set: marksNow};
-  seqFit(rowLen);
+  seqFit();
   if (kbPos > seq.length) kbPos = seq.length;
   paintKb(false);
 }
@@ -3407,46 +3454,39 @@ function panePick(){
   caption(L.capPick);
   nowDo(L.pickTask, L.pickWhy);
 
-  const job = document.createElement('div');
-  job.className = 'box goal';
-  job.innerHTML = goalCard();
-  body.appendChild(job);
-
+  /* the findings are the picker: one row per enzyme with what the student found for it, and choosing is
+     clicking its row. The guidelines open from "Goal and guidelines" over the 3D view, beside these rows */
   const tbl = document.createElement('div');
-  tbl.className = 'box';
+  tbl.className = 'box pickbox';
   tbl.innerHTML = tag(L.foundH, {icon:'dna'});
-  const t = document.createElement('table');
-  t.className = 'find';
-  t.innerHTML = '<tr>' + L.th.map(h => `<th scope="col">${h}</th>`).join('') + '</tr>';
+  const grid = document.createElement('div');
+  grid.className = 'pickgrid';
+  grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', L.myEnz);
+  grid.innerHTML = `<div class="ph" aria-hidden="true">${L.th.map(h => `<span>${h}</span>`).join('')}</div>`;
   ENZYMES.forEach(x => {
-    const k = endKind(x);
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td><span class="dot" style="background:${ec(x)}"></span>${x.id}</td>`
-      + `<td>${ALL_SITES.plasmid[x.id].length}</td>`
-      + `<td>${ALL_SITES.viral[x.id].length}</td>`
-      + `<td><span class="pill xs ${k.kind}">${k.kind === 'blunt' ? L.tdBlunt : L.tdSticky(k.dir)}</span></td>`;
-    t.appendChild(tr);
-  });
-  tbl.appendChild(t);
-  const foot = document.createElement('p');
-  foot.className = 'tiny'; foot.style.marginTop = '8px';
-  foot.textContent = L.foundFoot;
-  tbl.appendChild(foot);
-  body.appendChild(tbl);
-
-  const pick = document.createElement('div');
-  pick.className = 'box';
-  pick.innerHTML = tag(L.myEnz, {icon:'target'});
-  ENZYMES.forEach(x => {
-    const b = enzRow(x, S.choice === x.id, '');
+    const k = endKind(x), sel = S.choice === x.id, pc = ALL_SITES.plasmid[x.id].length, vc = ALL_SITES.viral[x.id].length;
+    const ends = k.kind === 'blunt' ? L.tdBlunt : L.tdSticky(k.dir);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'enz prow' + (sel ? ' sel' : '');
+    b.style.color = ec(x);
+    b.dataset.fk = 'enz-' + x.id;
+    b.setAttribute('aria-pressed', String(sel));
+    b.setAttribute('aria-label', `${x.id}: ${L.th[1]} ${pc}, ${L.th[2]} ${vc}, ${L.th[3]} ${ends}`);
+    b.innerHTML = `<span class="pn"><i class="sw" aria-hidden="true"></i><span class="nm">${x.id}</span></span>`
+      + `<span class="pc">${pc}</span><span class="pc">${vc}</span>`
+      + `<span class="pe"><span class="pill xs ${k.kind}">${ends}</span></span>`;
     b.onclick = () => { S.choice = x.id; S.defended = false; S.judged = ''; save(); render(); };
-    pick.appendChild(b);
+    grid.appendChild(b);
   });
-  body.appendChild(pick);
-
+  tbl.appendChild(grid);
+  body.appendChild(tbl);
+  /* the reason goes under the rows, in the same card, so choosing and saying why are one screenful.
+     (The note on where the cuts fall is the sequence panel's own line in this step) */
   const ta = document.createElement('div');
-  ta.className = 'box';
-  ta.innerHTML = tag(L.whyOne, {icon:'pencil'});
+  ta.className = 'whyrow';
+  ta.innerHTML = `<h4>${ico('pencil')}<span>${L.whyOne}</span></h4>`;
+  tbl.appendChild(ta);
   const area = document.createElement('textarea');
   area.id = 'why';
   area.placeholder = L.whyPlaceholder;
@@ -3484,29 +3524,27 @@ function panePick(){
     });
     evBox.appendChild(ev);
   }
-  const acts = document.createElement('div');
-  acts.className = 'acts one';
-  acts.style.marginTop = '9px';
-  const go = document.createElement('button');
-  go.type = 'button';
-  go.className = 'btn pri';
-  go.dataset.fk = 'submit';
-  go.innerHTML = ico('send') + `<span>${L.submitBtn}</span>`;
-  go.onclick = () => {
-    if (!S.choice){ err.textContent = L.pickFirst; note(L.pickFirst, 'warn'); return; }
-    if ((S.why || '').trim().length < 20){ err.textContent = L.writeFirst; note(L.writeFirst, 'warn'); area.focus(); return; }
-    const v = verdict(S.choice), picked = S.choice;
-    S.defended = v.ok; S.judged = picked; save(); justJudged = true; render();
-    note(v.ok ? L.passesAll(picked) : L.failsN(picked, v.rules.filter(r => !r.ok).length),
-         v.ok ? 'good' : 'bad');
-    /* the verdict is the answer to the click: bring it into view */
-    const res = body.querySelector('.verdict');
-    if (res && FLOW.matches) res.scrollIntoView({block:'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
-  };
-  acts.appendChild(go);
-  ta.appendChild(acts);
   if (evBox) body.appendChild(evBox);
-  body.appendChild(ta);
+  /* Submit is the step's main button, pinned at the foot, until the choice passes */
+  if (!(S.choice && S.judged === S.choice && S.defended)){
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'btn pri wide next';
+    go.dataset.fk = 'submit';
+    go.innerHTML = `<span>${L.submitBtn}</span>` + ico('send');
+    go.onclick = () => {
+      if (!S.choice){ err.textContent = L.pickFirst; note(L.pickFirst, 'warn'); pageWith(err); return; }
+      if ((S.why || '').trim().length < 20){ err.textContent = L.writeFirst; note(L.writeFirst, 'warn'); pageWith(area); area.focus(); return; }
+      const v = verdict(S.choice), picked = S.choice;
+      S.defended = v.ok; S.judged = picked; save(); justJudged = true; render();
+      note(v.ok ? L.passesAll(picked) : L.failsN(picked, v.rules.filter(r => !r.ok).length),
+           v.ok ? 'good' : 'bad');
+      /* the verdict is the answer to the click: bring it into view */
+      const res = body.querySelector('.verdict');
+      if (res && FLOW.matches) res.scrollIntoView({block:'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    };
+    body.appendChild(go);
+  }
 
   /* the rule-by-rule verdict appears only after Submit */
   if (S.choice && S.judged === S.choice){
@@ -3630,10 +3668,12 @@ function paneBuild(){
 
     const wrap = document.createElement('div');
     wrap.className = 'msg good';
+    wrap.dataset.tab = L.tabDNA;
     wrap.innerHTML = L.wrapOk;
     body.appendChild(wrap);
     const mate = document.createElement('div');
     mate.className = 'msg';
+    mate.dataset.tab = L.tabCompare;
     mate.textContent = L.compareMate;
     body.appendChild(mate);
   }
@@ -3932,10 +3972,19 @@ if (renderer){
     g.fillText(text, pad, c.height / 2 + 2);
     const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
     const s = new THREE.Sprite(new THREE.SpriteMaterial(
-      {map:tex, transparent:true, depthWrite:false, depthTest:false}));
-    const h = (scale || 1) * 0.95;
-    s.scale.set(h * c.width / c.height, h, 1);
+      {map:tex, transparent:true, depthWrite:false, depthTest:false, sizeAttenuation:false}));
+    /* a label keeps one size on screen: 12 to 13 px text, the size of the panel's small text, never smaller.
+       Where labels would overlap at that size, declutter hides them; the legend chips carry the names */
+    s.userData.px = 12 + Math.max(0, Math.min(1, ((scale || 1) - 0.8) / 0.2));
+    s.userData.ar = c.width / c.height;
+    sizeLabel(s);
     return s;
+  }
+  /* the canvas text is 50 px tall in a 98 px plate: scale the plate so the text is userData.px on screen */
+  function sizeLabel(s){
+    const H = Math.max(1, canvas.clientHeight), p5 = camera.projectionMatrix.elements[5] || 2.6;
+    const h = 2 * (s.userData.px * 98 / 50) / (H * p5);
+    s.scale.set(h * s.userData.ar, h, 1);
   }
   /* the "cut free" label travels with the piece while it is dragged or springs back */
   let freedLabel = null;
@@ -4211,13 +4260,15 @@ if (renderer){
   const pv = new THREE.Vector3();
   function declutter(){
     const boxes = [];
+    const pe = camera.projectionMatrix.elements;
     for (const s of labels){
       s.visible = true;
       s.getWorldPosition(pv);
-      const dist = Math.max(0.001, camera.position.distanceTo(pv));
       pv.project(camera);
       if (pv.z > 1){ s.visible = false; continue; }
-      const hw = (s.scale.x / dist) * 0.95, hh = (s.scale.y / dist) * 0.95;
+      const hw = s.scale.x / 2 * pe[0], hh = s.scale.y / 2 * pe[5];
+      /* a label that would hang off the view is left out rather than cut */
+      if (pv.x - hw < -1 || pv.x + hw > 1 || pv.y - hh < -1 || pv.y + hh > 1){ s.visible = false; continue; }
       const box = {x0:pv.x - hw, x1:pv.x + hw, y0:pv.y - hh, y1:pv.y + hh};
       if (boxes.some(b => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1))){
         s.visible = false; continue;
@@ -4238,9 +4289,13 @@ if (renderer){
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     if (!userMoved){
-      const d = Math.max(28, 16.5 / (Math.tan(THREE.MathUtils.degToRad(21)) * camera.aspect));
+      /* frame both molecules to the view's shape: their width (about 33 units with room for the labels) or
+         their height (about 12), whichever needs the camera further back */
+      const t = Math.tan(THREE.MathUtils.degToRad(21));
+      const d = Math.max(6.2 / t, 16.5 / (t * camera.aspect));
       camera.position.copy(controls.target).add(VIEW.clone().setLength(d));
     }
+    labels.forEach(sizeLabel);
     dirty = true;
   }
   addEventListener('resize', resize);
