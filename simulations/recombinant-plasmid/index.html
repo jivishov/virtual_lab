@@ -58,7 +58,7 @@
     --ok-line:rgba(15,157,99,.4); --bad-line:rgba(198,47,85,.4); --warn-line:rgba(169,119,26,.45);
     --site-ink:#a8490a; --blunt-ink:#5b2a8f;
     --nt-bg:#e7ecf5; --nt-fg:#243149; --nt-site-bg:#cdd8ea; --nt-site-fg:#0e1726;
-    --ov-bg:rgba(255,140,66,.3); --pre-bg:#c9d3e6; --pre-bg2:#b3c0da; --pre-line:#5d6e8f;
+    --ov-bg:rgba(255,140,66,.3); --pre-bg:#b4c3dc; --pre-bg2:#9fb2d2; --pre-line:#5d6e8f;
     --t-ori:rgba(31,127,208,.16); --t-amp:rgba(15,157,99,.16);
     --t-backbone:rgba(107,117,137,.13); --t-flank:rgba(120,130,150,.15);
     --t-promoter:rgba(106,63,224,.16); --t-gene:rgba(201,148,0,.2);
@@ -294,6 +294,7 @@
   .opt.wrong{border-color:var(--bad-line);background:var(--bad-soft);box-shadow:0 0 0 1px var(--bad-line)}
   .opt.wrong .badge,.opt.wrong .mark{background:var(--bad);border-color:var(--bad);color:var(--bad-on)}
   .qhead{font-size:var(--fs-lg);line-height:1.55;color:var(--text);margin-bottom:12px}
+  .qhead:focus{outline:none}
   .qmeter{display:flex;gap:4px;margin-top:10px}
   .qmeter i{flex:1;height:4px;border-radius:4px;background:var(--line)}
   .qmeter i.y{background:var(--ok)}
@@ -386,8 +387,7 @@
   .b.mk{color:#0b0f17;font-weight:700}
   /* a wrong mark: a red outline inside a contrasting halo, and the letter struck through,
      so it reads on every enzyme colour (EcoRI's own pink-red included) and not by colour alone */
-  .b.mk.err{box-shadow:inset 0 0 0 1.5px var(--bad),inset 0 0 0 3px var(--bg);text-decoration:line-through 2px var(--bad-on)}
-  body.light .b.mk.err{text-decoration-color:#fff}
+  .b.mk.err{box-shadow:inset 0 0 0 1.5px var(--bad),inset 0 0 0 3px var(--bg)}
   .b.hint{animation:pulse 1.1s ease-in-out 6}
   @keyframes pulse{0%,100%{box-shadow:inset 0 0 0 0 var(--sel)}50%{box-shadow:inset 0 0 0 2px var(--sel)}}
   .b.hinted:not(.mk){box-shadow:inset 0 0 0 1.5px var(--sel)}
@@ -509,14 +509,17 @@
     #caption p{display:none}
     #resetView span{display:none}
   }
-  /* one column, or a short window (a maximised Chromebook browser is about 1366x650): the Find action panel
-     rises to just under "Do this now", so Check is never below the fold or a long scroll from the bases */
-  @media (max-width:1040px), (max-height:720px){
-    body[data-stage="scan"] #sidebody{display:flex;flex-direction:column;gap:12px}
-    body[data-stage="scan"] #sidebody>*+*{margin-top:0}
-    body[data-stage="scan"] #sidebody>.nowdo{order:-3}
-    body[data-stage="scan"] #sidebody>.actbox{order:-2}
-    body[data-stage="scan"] #sidebody>.checkmsg{order:-1}
+  /* Find: the action panel and its result sit right under "Do this now", at every size, so Check is never
+     below the fold (a maximised Chromebook browser is about 1366x650) and never a long scroll from the bases */
+  body[data-stage="scan"] #sidebody{display:flex;flex-direction:column;gap:12px}
+  body[data-stage="scan"] #sidebody>*+*{margin-top:0}
+  body[data-stage="scan"] #sidebody>.nowdo{order:-4}
+  body[data-stage="scan"] #sidebody>.next{order:-3}
+  body[data-stage="scan"] #sidebody>.actbox{order:-2}
+  body[data-stage="scan"] #sidebody>.checkmsg{order:-1}
+  @media (max-height:720px) and (min-width:1041px){
+    #caption p{display:none}
+    #seq{height:min(320px,44vh)}
   }
   /* touch: bigger targets without changing the layout */
   @media (pointer:coarse){
@@ -587,6 +590,7 @@
     <div id="sidebody"></div>
   </aside>
   <div id="live" class="sr" aria-live="polite" aria-atomic="true"></div>
+  <div id="liveSeq" class="sr" aria-live="polite" aria-atomic="true"></div>
 
   <section id="seq" class="hide">
     <div id="seqbar">
@@ -855,7 +859,7 @@ en: {
   resetView:'Reset view', resetViewTitle:'Put both molecules back in view',
   seqBase:(p,base,where,mark) => `Base ${p}, ${base}, ${where}${mark ? `, marked for ${mark}` : ', not marked'}.`,
   seqMarked:(enz,a,b) => `Marked ${enz}, bases ${a} to ${b}.`,
-  seqUnmarked:'Mark removed.',
+  seqUnmarked:'Mark removed.', seqNotSite:', not a site',
   seqRead:'Your marks from step 1. Read where each cut falls and how far it is from the ends.',
   sceneAlt:(h,p) => `3D view. ${h}. ${p}`,
 },
@@ -1111,7 +1115,7 @@ es: {
   resetView:'Restablecer la vista', resetViewTitle:'Volver a ver las dos moléculas',
   seqBase:(p,base,where,mark) => `Base ${p}, ${base}, ${where}${mark ? `, marcada para ${mark}` : ', sin marcar'}.`,
   seqMarked:(enz,a,b) => `Marcaste ${enz}, bases ${a} a ${b}.`,
-  seqUnmarked:'Quitaste la marca.',
+  seqUnmarked:'Quitaste la marca.', seqNotSite:', que no es un sitio',
   seqRead:'Tus marcas del paso 1. Mira dónde cae cada corte y a qué distancia está de los extremos.',
   sceneAlt:(h,p) => `Vista 3D. ${h}. ${p}`,
 },
@@ -1399,6 +1403,8 @@ function say(text){
   live.textContent = '';
   requestAnimationFrame(() => { live.textContent = String(text).replace(/<[^>]+>/g, ''); });
 }
+const liveSeq = el('#liveSeq');
+function sayCursor(text){ liveSeq.textContent = text; }
 const MARK = '<svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">'
   + '<circle cx="16" cy="16" r="11.5" fill="none" stroke="currentColor" stroke-width="2.2" opacity=".5"/>'
   + '<circle cx="16" cy="16" r="7" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".3"/>'
@@ -1454,7 +1460,8 @@ function applyLang(){
   document.title = L.brand;
   langBtn.innerHTML = ico('globe') + `<span>${L.other}</span>`;
   langBtn.title = L.otherTitle;
-  el('#brand').innerHTML = MARK + `<span class="bt"><b>${L.brand}</b><small>${L.brandSub}</small></span>`;
+  el('#brand').innerHTML = MARK + `<span class="bt"><b role="heading" aria-level="1">${L.brand}</b><small>${L.brandSub}</small></span>`;
+  langBtn.lang = L.code === 'en' ? 'es' : 'en';
   el('#noGl').textContent = L.noGl;
   el('#scenehint').textContent = L.sceneHint;
   el('#seqbar .mt').textContent = L.seqTitle;
@@ -1581,8 +1588,9 @@ function render(){
   if (entered && !firstRender && matchMedia('(max-width:1040px)').matches) window.scrollTo(0, 0);
   else if (entered && !firstRender) body.scrollTop = 0;
   firstRender = false;
+  if (qFocus){ qFocus = false; const q = el('#qhead'); if (q && hadFocus){ q.tabIndex = -1; q.focus({preventScroll:true}); } }
 }
-let firstRender = true;
+let firstRender = true, qFocus = false;
 
 /* ============================ step 0: intro ============================ */
 function paneIntro(){
@@ -1637,6 +1645,7 @@ function confirmish(btn){
   if (btn.dataset.armed === '1') return true;
   btn.dataset.armed = '1';
   t.textContent = L.clearArm;
+  say(L.clearArm);
   setTimeout(() => { btn.dataset.armed = '0'; t.textContent = L.clearAll; }, 4000);
   return false;
 }
@@ -1650,7 +1659,7 @@ function paneScan(){
 
   if (task) nowDo(S.mol === 'plasmid' ? L.scanTaskP(S.pen, e.site) : L.scanTask(molName(S.mol), S.pen, e.site),
                  S.mol === 'plasmid' ? L.scanWhyP : L.scanWhy);
-  else nowDo(L.scanAllDone, '', true);
+  else { nowDo(L.scanAllDone, '', true); nextBtn(L.toStep2, () => { S.stage = 2; save(); render(); }); }
 
   const box = document.createElement('div');
   box.className = 'box';
@@ -1771,7 +1780,6 @@ function paneScan(){
   }
   body.appendChild(prog);
 
-  if (!task) nextBtn(L.toStep2, () => { S.stage = 2; save(); render(); });
   drawSeq();
 }
 
@@ -1911,7 +1919,9 @@ function sayBase(){
   const seq = DATA[S.mol].seq, p = kbPos, r = regionAt(S.mol, p);
   const site = S.mol === 'plasmid' && PRE.some(s => p >= s.start && p < s.start + s.len);
   const mk = S.marks[S.mol].find(m => p >= m.start && p < m.start + m.len);
-  say(L.seqBase(p, seq[p - 1], (r ? L.region[r.kind] : '') + (site ? ', ' + L.preLegend : ''), mk ? mk.enz : ''));
+  const bad = mk && S.lastCheck && S.lastCheck.mol === S.mol && S.lastCheck.enz === mk.enz
+    && !(ALL_SITES[S.mol][mk.enz].includes(mk.start) && mk.len === E[mk.enz].site.length);
+  sayCursor(L.seqBase(p, seq[p - 1], (r ? L.region[r.kind] : '') + (site ? ', ' + L.preLegend : ''), mk ? mk.enz + (bad ? L.seqNotSite : '') : ''));
 }
 seqScroll.addEventListener('keydown', ev => {
   const n = DATA[S.mol].seq.length, k = ev.key;
@@ -2060,7 +2070,7 @@ function paneEnds(){
   caption(L.capEnds);
 
   if (left.length) nowDo(L.cutTask(S.pen), L.cutNote[S.pen]);
-  else nowDo(L.cutAllDone, '', true);
+  else { nowDo(L.cutAllDone, '', true); nextBtn(L.toStep3, () => { S.stage = 3; save(); render(); }); }
 
   const box = document.createElement('div');
   box.className = 'box';
@@ -2070,7 +2080,7 @@ function paneEnds(){
     const b = enzRow(x, S.pen === x.id,
       `<span class="ct${cut ? ' good' : ''}">${cut ? ico('check') : ''}<span>${cut ? L.endWord[k.kind] : L.notCut}</span></span>`);
     /* another enzyme: the open close-up belonged to the last one, so it closes */
-    b.onclick = () => { if (S.pen !== x.id) closeZoom(false); S.pen = x.id; S.guided = false; save(); render(); };
+    b.onclick = () => { if (S.pen !== x.id){ closeZoom(false); lastCut = null; } S.pen = x.id; S.guided = false; save(); render(); };
     box.appendChild(b);
   });
   body.appendChild(box);
@@ -2131,7 +2141,6 @@ function paneEnds(){
       t.appendChild(d);
     });
     body.appendChild(t);
-    nextBtn(L.toStep3, () => { S.stage = 3; save(); render(); });
   }
 }
 /* the paper's way of drawing a cut: both strands, split where each one is cut */
@@ -2214,6 +2223,7 @@ function showCut(enzId){
   zoom.classList.add('on');
   /* the close-up takes focus so Esc and the close button are one key away; closing gives it back */
   zoom.querySelector('.zclose').focus({preventScroll:true});
+  if (matchMedia('(max-width:1040px)').matches) el('#stage').scrollIntoView({block:'start'});
   requestAnimationFrame(() => requestAnimationFrame(() => { pieceL.classList.add('cut'); pieceR.classList.add('cut'); }));
 }
 let lastCut = null;
@@ -2311,7 +2321,7 @@ function paneCheck(){
   /* once answered right, the way on stays, even if the student then tries the other options */
   if (picked === q.a || S.qDone[q.id]){
     nextBtn(S.qIndex === total - 1 ? L.finishQ : L.nextQ,
-      () => { S.qIndex++; save(); render(); });
+      () => { S.qIndex++; save(); qFocus = true; render(); });
   }
   const done = QKEYS.filter(k => S.qDone[k]).length;
   const foot = document.createElement('div');
@@ -2479,7 +2489,7 @@ function paneBuild(){
     ol.appendChild(li);
   };
   /* the 3D is told first, so it can animate the change; render() then finds it already in step */
-  mkStep(1, [mkBtn(L.b1, 'scissors', step === 1, false, () => {
+  mkStep(1, [mkBtn(L.b1, 'scissors', step === 1, !!S.built, () => {
     S.cutDone = true; S.orient = ''; S.built = false; save();
     if (window.DNA3D) DNA3D.build('cut', enz);
     render();
@@ -2489,9 +2499,9 @@ function paneBuild(){
   t2.className = 'bt';
   t2.textContent = L.bStepFit;
   mkStep(2, [t2,
-    mkBtn(L.b2a, 'fit', step === 2, !S.cutDone, () => fit('forward', enz), S.orient ? S.orient === 'forward' : null),
-    mkBtn(L.b2b, 'flip', false, !S.cutDone, () => fit('reverse', enz), S.orient ? S.orient === 'reverse' : null)], true);
-  mkStep(3, [mkBtn(L.b3, 'seal', step === 3, !S.orient,
+    mkBtn(L.b2a, 'fit', step === 2, !S.cutDone || !!S.built, () => fit('forward', enz), S.orient ? S.orient === 'forward' : null),
+    mkBtn(L.b2b, 'flip', false, !S.cutDone || !!S.built, () => fit('reverse', enz), S.orient ? S.orient === 'reverse' : null)], true);
+  mkStep(3, [mkBtn(L.b3, 'seal', step === 3, !S.orient || !!S.built,
     () => { S.built = true; save(); if (window.DNA3D) DNA3D.build('seal', enz, S.orient); render(); })]);
   box.appendChild(ol);
   body.appendChild(box);
@@ -2933,8 +2943,7 @@ if (renderer){
     shownBuild = want;
   }
   function syncCut(){
-    const lc = DNA.lastCut();
-    const want = lc && lc === S.pen ? lc : null;
+    const want = DNA.lastCut() || null;
     if (want === shownCut) return;
     if (want) API.cut(want);
     else restoreMolecules();
