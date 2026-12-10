@@ -715,6 +715,8 @@
     body.strip3d #app{grid-template-rows:auto minmax(56px,1fr) auto auto}
   }
   #stage.strip #caption{display:none}
+  /* a 3D view under 240 px keeps its width for the molecules: the caption shows its title only */
+  #stage.short #caption p{display:none}
   #striphint{position:absolute;right:12px;bottom:8px;z-index:3;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;
     border-radius:var(--r-pill);background:var(--veil2);border:1px solid var(--line);font-size:var(--fs-xs);color:var(--dim);
     box-shadow:var(--e-1);pointer-events:none}
@@ -1126,6 +1128,7 @@ en: {
   goalBtn:'Goal and guidelines', goalBtnTitle:'Show the goal and the guidelines for choosing the enzyme',
   edgeLegend:(n) => `${n} base pairs from each end`,
   bpShort:(n) => `${n} bp`,
+  tabResult:'Result',
   tabEvidence:'Evidence', tabWhy:'Why',
   pagerLabel:'Parts of this step', partN:(n) => `Part ${n}`, tabGuide:'Guidelines', tabVerdict:'Verdict', tabDNA:'Recombinant DNA', tabCompare:'Step 17',
   splitLabel:'Resize the 3D view and the panel', splitTitle:'Drag, or use the arrow keys. Double-click or Enter resets it.',
@@ -1501,6 +1504,7 @@ es: {
   goalBtn:'Meta y reglas', goalBtnTitle:'Mostrar la meta y las reglas para elegir la enzima',
   edgeLegend:(n) => `${n} pares de bases desde cada extremo`,
   bpShort:(n) => `${n} pb`,
+  tabResult:'Resultado',
   tabEvidence:'Evidencia', tabWhy:'Por qué',
   pagerLabel:'Partes de este paso', partN:(n) => `Parte ${n}`, tabGuide:'Reglas', tabVerdict:'Resultado', tabDNA:'ADN recombinante', tabCompare:'Paso 17',
   splitLabel:'Cambiar el ancho de la vista 3D y del panel', splitTitle:'Arrastra o usa las flechas. Doble clic o Enter lo restablece.',
@@ -2709,12 +2713,14 @@ function packSide(level = 0){
   const tabs = body.querySelector('.ptabs');
   if (tabs){
     tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', L.pagerLabel);
-    /* a part is named by its first card: a short name where one is given, else the card's heading up to a colon or dot */
+    /* a part is named by its first card: a short name where one is given, else the card's heading up to a colon or dot;
+       a part that opens on a result message (split from its card where the two cannot share a part) is the result */
     const title = pg => {
       for (const c of pg) for (const i of c){
         const t = els[i].querySelector('[data-tab]'); if (t) return t.dataset.tab;
         const h = els[i].querySelector('h3');
         if (h){ const sp = h.querySelector('span:not(.cnt)'); return (sp || h).textContent.trim().split(/\s+·\s+|:\s+/)[0]; }
+        if (els[i].querySelector('.msg')) return L.tabResult;
       }
       return '';
     };
@@ -2799,6 +2805,7 @@ function note(text, kind){
 }
 const caption = pair => {
   capH.textContent = pair[0]; capP.textContent = pair[1];
+  el('#caption').title = pair[1];
   el('#scene').setAttribute('aria-label', L.sceneAlt(pair[0], pair[1]));
 };
 const molName = m => L.mol[m];
