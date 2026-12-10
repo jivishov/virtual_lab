@@ -93,7 +93,7 @@
     grid-template-areas:"top side" "stage side" "seq side"}
 
   /* top bar: brand, language and theme on the first row, the stepper below */
-  #top{grid-area:top;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;
+  #top{grid-area:top;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;
     gap:8px;padding:9px 16px 8px;border-bottom:1px solid var(--line);background:var(--panel-top);z-index:4}
   #top .brand{display:flex;align-items:center;gap:10px;min-width:0}
   .brand .mark{width:28px;height:28px;flex:none;color:var(--text)}
@@ -428,6 +428,7 @@
     font:15px/1 ui-monospace,SFMono-Regular,Menlo,monospace}
   .piece{grid-area:1/1;display:flex;flex-direction:column;gap:4px;transition:transform .6s var(--ease-out)}
   .piece .strand{display:flex;gap:2px}
+  .piece.held{transition:none}
   .piece.left.cut{transform:translateX(-16px)}
   .piece.right.cut{transform:translateX(16px)}
   .nt{width:22px;height:26px;display:grid;place-items:center;border-radius:4px;
@@ -521,6 +522,138 @@
     #caption p{display:none}
     #seq{height:min(320px,44vh)}
   }
+  /* ---------- hand control (the module that drives it loads only when it is turned on) ---------- */
+  #handsWrap{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--chip);
+    overflow:hidden}
+  #handsBtn,#handsGuideBtn{display:inline-flex;align-items:center;gap:6px;min-height:32px;border:none;background:transparent;
+    color:var(--dim);font-size:var(--fs-sm);transition:background var(--t-fast),color var(--t-fast)}
+  #handsBtn{padding:6px 10px 6px 10px}
+  #handsGuideBtn{padding:6px 9px;border-left:1px solid var(--line)}
+  #handsBtn svg,#handsGuideBtn svg{width:15px;height:15px}
+  #handsBtn[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-text);font-weight:650}
+  #handsBtn[aria-pressed="true"]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:2px}
+  #handsBtn[aria-busy="true"]{cursor:progress;opacity:.75}
+  #handsBtn[aria-disabled="true"]{color:var(--dim2)}
+  #handsBtn:active,#handsGuideBtn:active{background:var(--chip2)}
+  body.hands #scenehint{display:none}
+
+  /* the hand cursor: shape as well as colour says what it is doing */
+  #hcCursor{position:fixed;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;z-index:60;
+    will-change:transform;display:none}
+  #hcCursor.on{display:block}
+  #hcCursor svg{width:64px;height:64px;overflow:visible}
+  #hcCursor .halo{fill:none;stroke:rgba(0,0,0,.55);stroke-width:5}
+  body.light #hcCursor .halo{stroke:rgba(255,255,255,.9)}
+  #hcCursor .ring{fill:none;stroke:var(--accent);stroke-width:2.5}
+  #hcCursor .dot{fill:var(--accent);stroke:rgba(0,0,0,.55);stroke-width:2}
+  #hcCursor .prog{fill:none;stroke:var(--ok);stroke-width:4;stroke-linecap:round;transform:rotate(-90deg);transform-origin:32px 32px}
+  #hcCursor .glyph{color:var(--text);stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #hcCursor .glyphbg{fill:var(--panel);stroke:var(--accent);stroke-width:2}
+  .h-hover{outline:3px solid var(--accent) !important;outline-offset:2px}
+  .b.h-hover{outline-offset:-1px}
+  .h-press{transform:scale(.97)}
+  .h-target{outline:3px dashed var(--ok) !important;outline-offset:3px}
+
+  /* over the sequence: a lens shows the base under the cursor, magnified, with its number */
+  #hcLens{position:fixed;left:0;top:0;z-index:58;pointer-events:none;display:none;padding:6px 8px 8px;border-radius:var(--r-md);
+    background:var(--veil3);border:1px solid var(--line-strong);box-shadow:var(--e-3)}
+  #hcLens.on{display:block}
+  #hcLens .lr{display:flex;gap:2px;font:700 22px/1 ui-monospace,SFMono-Regular,Menlo,monospace}
+  #hcLens .lc{width:30px;height:46px;display:grid;place-items:center;border-radius:5px;background:var(--nt-bg);color:var(--nt-fg)}
+  #hcLens .lc.mk{color:#0b0f17}
+  #hcLens .lc.on{outline:3px solid var(--focus);outline-offset:-3px;box-shadow:inset 0 0 0 5px var(--bg)}
+  #hcLens .lp{margin-top:5px;text-align:center;font-size:var(--fs-sm);color:var(--dim);font-variant-numeric:tabular-nums}
+  #hcLens .lp b{color:var(--text)}
+
+  /* the camera tile: mirrored, with the tracked skeleton drawn over it */
+  #hcTile{position:absolute;left:12px;bottom:12px;width:184px;border-radius:var(--r-md);overflow:hidden;z-index:3;
+    background:var(--panel);border:1px solid var(--line-strong);box-shadow:var(--e-2)}
+  #hcTile .cam{position:relative;width:184px;height:138px;background:#05070b}
+  #hcTile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  #hcTile canvas{position:absolute;inset:0;width:100%;height:100%}
+  #hcTile.novideo video{visibility:hidden}
+  #hcTile.short .cam{height:92px}
+  #hcTile .live{position:absolute;left:6px;top:6px;display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 6px;border-radius:var(--r-pill);
+    background:rgba(5,7,11,.72);color:#fff;font-size:var(--fs-label);font-weight:650}
+  #hcTile .live i{width:7px;height:7px;border-radius:50%;background:#ff4d5e}
+  #hcTile .vid{position:absolute;right:4px;top:4px;width:30px;height:30px;display:grid;place-items:center;border:none;border-radius:8px;
+    background:rgba(5,7,11,.72);color:#fff}
+  #hcTile .vid svg{width:15px;height:15px}
+  #hcTile .st{display:flex;align-items:center;gap:7px;padding:7px 9px;font-size:var(--fs-sm);color:var(--text);line-height:1.3}
+  #hcTile .st svg{width:15px;height:15px;flex:none;color:var(--accent-text)}
+  #hcTile .st.warn svg{color:var(--warn-ink)}
+
+  /* the gesture guide opens from the toggle */
+  #handsGuide{position:fixed;z-index:40;width:min(380px,calc(100vw - 24px));max-height:min(72vh,620px);overflow:auto;overscroll-behavior:contain;
+    background:var(--panel2);border:1px solid var(--line-strong);border-radius:var(--r-lg);box-shadow:var(--e-3);padding:14px 16px 16px;
+    transform-origin:top right;transition:opacity .18s var(--ease-out),transform .18s var(--ease-out)}
+  #handsGuide[hidden]{display:none}
+  @starting-style{#handsGuide{opacity:0;transform:scale(.97)}}
+  #handsGuide h2{font-size:var(--fs-lg);font-weight:650;margin-bottom:10px;padding-right:40px}
+  #handsGuide h3{font-size:var(--fs-label);letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--dim);margin:12px 0 6px}
+  #handsGuide .gclose{position:absolute;right:10px;top:10px;width:36px;height:36px;display:grid;place-items:center;border-radius:var(--r-sm);
+    border:1px solid var(--line);background:var(--chip);color:var(--dim)}
+  #handsGuide .gclose svg{width:14px;height:14px}
+  .gi{display:grid;grid-template-columns:34px minmax(0,1fr);gap:2px 10px;align-items:center;padding:7px 0}
+  .gi+.gi{border-top:1px dashed var(--line)}
+  .gi .gic{grid-row:1/3;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--chip2);color:var(--text)}
+  .gi .gic svg{width:20px;height:20px}
+  .gi b{font-size:var(--fs-md);font-weight:600}
+  .gi span{font-size:var(--fs-sm);color:var(--dim)}
+  .gnow .gi .gic{background:var(--accent-soft);color:var(--accent-text);box-shadow:inset 0 0 0 1px var(--accent-line)}
+  #handsGuide .gfoot{margin-top:10px;font-size:var(--fs-sm);color:var(--dim)}
+
+  /* first run: consent, then a short practice */
+  dialog#hcConsent{width:min(500px,calc(100vw - 24px));padding:20px 22px 18px;border:1px solid var(--line-strong);border-radius:var(--r-lg);
+    background:var(--panel2);color:var(--text);box-shadow:var(--e-3)}
+  dialog#hcConsent::backdrop{background:rgba(5,8,14,.55)}
+  dialog#hcConsent h2{display:flex;align-items:center;gap:9px;font-size:var(--fs-xl);font-weight:650;margin-bottom:12px}
+  dialog#hcConsent h2 svg{width:22px;height:22px;color:var(--accent-text)}
+  dialog#hcConsent ul{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+  dialog#hcConsent li{display:flex;gap:10px;font-size:var(--fs-md);line-height:1.5;color:var(--dim)}
+  dialog#hcConsent li svg{width:18px;height:18px;flex:none;margin-top:1px;color:var(--ok-ink)}
+  dialog#hcConsent .next{font-size:var(--fs-sm);color:var(--dim);margin-bottom:14px}
+  #hcPractice{position:fixed;inset:0;z-index:55;background:var(--veil)}
+  #hcPractice .card{position:absolute;left:50%;top:16px;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));
+    background:var(--panel2);border:1px solid var(--line-strong);border-radius:var(--r-lg);box-shadow:var(--e-3);padding:14px 16px 12px;text-align:center}
+  #hcPractice .card h2{font-size:var(--fs-lg);font-weight:650}
+  #hcPractice .card p{font-size:var(--fs-sm);color:var(--dim);margin-top:5px}
+  #hcPractice .card .cnt{font-size:var(--fs-md);font-weight:650;color:var(--accent-text);margin-top:6px}
+  #hcPractice .pdot{position:absolute;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;display:grid;place-items:center;
+    font-size:22px;font-weight:700;color:var(--accent-ink);background:var(--accent);box-shadow:0 0 0 8px var(--accent-soft);
+    transition:transform .2s var(--ease-out),background .2s,opacity .2s}
+  #hcPractice .pdot.over{transform:scale(1.08)}
+  #hcPractice .pdot.done{background:var(--ok);color:var(--ok-on);box-shadow:0 0 0 8px var(--ok-soft)}
+  #hcPractice .pdot svg{width:30px;height:30px;stroke-width:3}
+
+  #hcTile [hidden],#hcPractice [hidden],.hcJoin[hidden]{display:none !important}
+  /* joins to hold for ligase, in Build step 3 */
+  .hcJoin{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;z-index:4;pointer-events:none;
+    border:3px dashed var(--ok);box-shadow:0 0 0 3px rgba(0,0,0,.35)}
+
+  /* hand control on: every target at least 48px and a little more room between them */
+  body.hands .btn,body.hands .enz,body.hands .opt,body.hands .seg,body.hands #langBtn,body.hands #themeBtn,
+  body.hands #handsBtn,body.hands #handsGuideBtn,body.hands #resetView,body.hands .quiet,body.hands .tab{min-height:48px}
+  body.hands .tab{padding-left:6px;padding-right:12px}
+  body.hands .enz+.enz{margin-top:8px}
+  body.hands .opt+.opt{margin-top:10px}
+  body.hands .acts{gap:10px}
+  body.hands .quietrow{gap:6px 12px}
+  body.hands #zoom .zclose{width:48px;height:48px;top:2px}
+  body.hands .bstep .btn{min-height:52px}
+  .evchips{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .evchips h4{font-size:var(--fs-sm);font-weight:650;color:var(--dim);margin:0}
+  .evc{display:block;width:100%;text-align:left;min-height:48px;padding:10px 12px;border-radius:var(--r-sm);border:1px dashed var(--line-strong);
+    background:var(--field);font-size:var(--fs-md);line-height:1.4;color:var(--text)}
+  .evc[aria-pressed="true"]{border-style:solid;border-color:var(--ok-line);background:var(--ok-soft)}
+
+  @media (max-width:640px){
+    #handsBtn span{display:none}
+    #hcTile{width:132px}
+    #hcTile .cam{width:132px;height:99px}
+    #hcTile.short .cam{height:66px}
+  }
+
   /* touch: bigger targets without changing the layout */
   @media (pointer:coarse){
     .tab{padding-top:7px;padding-bottom:7px}
@@ -532,6 +665,9 @@
   /* hover only where there is a real hover: no stuck hover after a tap */
   @media (hover:hover) and (pointer:fine){
     #langBtn:hover,#themeBtn:hover,#resetView:hover{background:var(--chip2);color:var(--text);border-color:var(--line-strong)}
+    #handsBtn:not([aria-pressed="true"]):hover,#handsGuideBtn:hover{background:var(--chip2);color:var(--text)}
+    #handsGuide .gclose:hover,#hcTile .vid:hover{filter:brightness(1.15)}
+    .evc:not([aria-pressed="true"]):hover{border-color:var(--accent-line);background:var(--chip)}
     .tab:hover{background:var(--chip);color:var(--text)}
     .tab.on:hover{background:var(--accent-soft)}
     .enz:not(.sel):hover{background:var(--chip)}
@@ -565,6 +701,7 @@
     <div class="brand" id="brand">Build a recombinant plasmid <span>&middot; restriction enzymes</span></div>
     <button id="langBtn" type="button">Español</button>
     <button id="themeBtn" type="button">Light</button>
+    <div id="handsWrap"><button id="handsBtn" type="button" aria-pressed="false">Hand control</button><button id="handsGuideBtn" type="button" aria-expanded="false" aria-controls="handsGuide"></button></div>
     <nav id="tabs"></nav>
   </header>
 
@@ -862,6 +999,53 @@ en: {
   seqUnmarked:'Mark removed.', seqNotSite:', not a site',
   seqRead:'Your marks from step 1. Read where each cut falls and how far it is from the ends.',
   sceneAlt:(h,p) => `3D view. ${h}. ${p}`,
+
+  /* hand control */
+  hc:'Hand control', hcGuideBtn:'Gesture guide', hcOnTitle:'Turn hand control off', hcOffTitle:'Control the activity with your hand and the camera',
+  hcNoSecure:'Hand control needs a secure (https) page.',
+  hcNoCamera:'This device has no camera the browser can use.',
+  hcBlocked:'The camera is blocked inside this frame: open the activity in its own tab to use hand control.',
+  hcDenied:'Camera permission was refused: allow the camera for this site and try again.',
+  hcLoadFail:'Hand tracking could not load: check the internet connection, or ask whether the site is blocked.',
+  hcConsentH:'Control the activity with your hand',
+  hcConsent:['Your camera picture is processed on this device. Nothing is sent anywhere, and nothing is recorded.',
+             'Only two numbers are saved in this browser: how far apart your fingers are when you pinch, and when you let go.',
+             'The camera stops as soon as you turn hand control off.',
+             'The mouse, the touch screen and the keyboard keep working.'],
+  hcConsentNext:'First, a 30-second practice.',
+  hcStart:'Turn on the camera', hcNotNow:'Not now',
+  hcPracticeH:'Practice: move to each dot and pinch it',
+  hcPracticeHow:'Touch your thumb and index finger together, then open them. The ring closes as your fingers close.',
+  hcDot:(n) => `Dot ${n} of 3`,
+  hcPracticeDone:'Done. Your pinch is set.',
+  hcSkip:'Skip practice',
+  hcLoading:'Starting the camera and hand tracking…',
+  hcLooking:'Looking for a hand', hcTracking:'Tracking your hand',
+  hcDark:'Too dark: add light in front of you', hcNear:'Too close: move your hand back', hcFar:'Too far: bring your hand closer',
+  hcPaused:'Paused: show both open palms for a second to resume',
+  hcSlow:'Slow device: tracking one hand',
+  hcCamOn:'Camera on', hcVideoOff:'Hide video', hcVideoOn:'Show video',
+  hcSnipHere:'Snip over a molecule.', hcFlipped:'Piece turned round.', hcHoldSeal:'Keep holding to seal',
+  hcResumed:'Hand control resumed.', hcPausedNote:'Hand control paused.',
+  hcGuideH:'Hand gestures', hcGuideNow:'In this step', hcGuideOther:'Other gestures',
+  hcGuideFoot:'Every gesture has a button too, and the mouse and keyboard still work.',
+  hcG:{move:['Open hand, move','Moves the cursor'],
+       pinch:['Pinch, then let go','Clicks what is under the cursor'],
+       drag:['Pinch, hold and move','Marks bases, scrolls a panel, drags the piece'],
+       fist:['Fist, move','Turns the molecules'],
+       two:['Both hands pinched: spread or twist','Zooms and tilts the view'],
+       snip:['V sign, then snap the fingers shut over a molecule','Cuts with the selected enzyme'],
+       flip:['Holding the piece, turn your wrist over','Turns the piece round'],
+       seal:['Pinch and hold on a join','Ligase seals the ring'],
+       thumb:['Thumbs up, held','Presses the step’s main button'],
+       pause:['Both palms open, held for a second','Pauses or resumes hand control']},
+  hcRepair:'The overhangs pair again: these ends fit each other.', hcNoRepair:'Blunt ends: nothing holds them together, so they drift apart.',
+  hcEvidenceH:'Add evidence (pinch a sentence)',
+  hcEvidence:['It cuts the plasmid only once.',
+              'It cuts the promoter and gene out of the viral DNA.',
+              'It leaves sticky ends on both molecules.',
+              'It removes no more than 20 bases from either end of the viral DNA.',
+              'It does not cut the resistance gene or the origin of replication.'],
 },
 
 es: {
@@ -1118,6 +1302,53 @@ es: {
   seqUnmarked:'Quitaste la marca.', seqNotSite:', que no es un sitio',
   seqRead:'Tus marcas del paso 1. Mira dónde cae cada corte y a qué distancia está de los extremos.',
   sceneAlt:(h,p) => `Vista 3D. ${h}. ${p}`,
+
+  /* control con la mano */
+  hc:'Control con la mano', hcGuideBtn:'Guía de gestos', hcOnTitle:'Apagar el control con la mano', hcOffTitle:'Controla la actividad con la mano y la cámara',
+  hcNoSecure:'El control con la mano necesita una página segura (https).',
+  hcNoCamera:'Este equipo no tiene una cámara que el navegador pueda usar.',
+  hcBlocked:'La cámara está bloqueada dentro de este marco: abre la actividad en su propia pestaña para usar el control con la mano.',
+  hcDenied:'Se negó el permiso de la cámara: permite la cámara para este sitio e inténtalo otra vez.',
+  hcLoadFail:'No se pudo cargar el seguimiento de la mano: revisa la conexión a internet o pregunta si el sitio está bloqueado.',
+  hcConsentH:'Controla la actividad con la mano (hand control)',
+  hcConsent:['La imagen de tu cámara se procesa en este equipo. No se envía a ningún lado y no se graba.',
+             'Solo se guardan dos números en este navegador: qué tan separados están tus dedos cuando haces el pellizco (pinch) y cuando lo sueltas.',
+             'La cámara se apaga en cuanto desactivas el control con la mano.',
+             'El mouse, la pantalla táctil y el teclado siguen funcionando.'],
+  hcConsentNext:'Primero, una práctica de 30 segundos.',
+  hcStart:'Encender la cámara', hcNotNow:'Ahora no',
+  hcPracticeH:'Práctica: lleva el cursor a cada punto y haz un pellizco (pinch)',
+  hcPracticeHow:'Junta la punta del pulgar con la del índice y luego sepáralas. El anillo se cierra a medida que cierras los dedos.',
+  hcDot:(n) => `Punto ${n} de 3`,
+  hcPracticeDone:'Listo. Tu pellizco quedó ajustado.',
+  hcSkip:'Saltar la práctica',
+  hcLoading:'Encendiendo la cámara y el seguimiento de la mano…',
+  hcLooking:'Buscando una mano', hcTracking:'Siguiendo tu mano',
+  hcDark:'Muy oscuro: pon más luz frente a ti', hcNear:'Muy cerca: aleja la mano', hcFar:'Muy lejos: acerca la mano',
+  hcPaused:'En pausa: muestra las dos palmas abiertas un segundo para seguir',
+  hcSlow:'Equipo lento: se sigue una sola mano',
+  hcCamOn:'Cámara encendida', hcVideoOff:'Ocultar el video', hcVideoOn:'Mostrar el video',
+  hcSnipHere:'Haz el corte sobre una molécula.', hcFlipped:'Le diste la vuelta a la pieza.', hcHoldSeal:'Sigue sosteniendo para sellar',
+  hcResumed:'Se reanudó el control con la mano.', hcPausedNote:'El control con la mano está en pausa.',
+  hcGuideH:'Gestos con la mano', hcGuideNow:'En este paso', hcGuideOther:'Otros gestos',
+  hcGuideFoot:'Cada gesto también tiene un botón, y el mouse y el teclado siguen funcionando.',
+  hcG:{move:['Mano abierta, mover','Mueve el cursor'],
+       pinch:['Pellizco (pinch) y soltar','Hace clic en lo que está bajo el cursor'],
+       drag:['Pellizco, sostener y mover','Marca bases, desplaza un panel, arrastra la pieza'],
+       fist:['Puño (fist), mover','Gira las moléculas'],
+       two:['Las dos manos con pellizco: separar o girar','Acerca e inclina la vista'],
+       snip:['Señal de V, y luego junta los dedos sobre una molécula','Corta con la enzima elegida'],
+       flip:['Con la pieza tomada, gira la muñeca','Le da la vuelta a la pieza'],
+       seal:['Pellizco sostenido sobre una unión','La ligasa (ligase) sella el anillo'],
+       thumb:['Pulgar arriba, sostenido','Presiona el botón principal del paso'],
+       pause:['Las dos palmas abiertas durante un segundo','Pausa o reanuda el control con la mano']},
+  hcRepair:'Los salientes se vuelven a emparejar: estos extremos encajan.', hcNoRepair:'Extremos romos: nada los mantiene unidos, así que se separan.',
+  hcEvidenceH:'Agregar evidencia (haz un pellizco sobre una oración)',
+  hcEvidence:['Corta el plásmido una sola vez.',
+              'Saca el promotor y el gen del ADN viral.',
+              'Deja extremos cohesivos (sticky ends) en las dos moléculas.',
+              'No quita más de 20 bases de ninguno de los dos extremos del ADN viral.',
+              'No corta el gen de resistencia ni el origen de replicación.'],
 },
 };
 
@@ -1377,6 +1608,17 @@ const ICON = {
   eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
   pencil:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
   keyboard:'<rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8"/>',
+  /* hand control */
+  hand:'<path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 10.5V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v6M17 11a1.5 1.5 0 0 1 3 0v3.5a6.5 6.5 0 0 1-6.5 6.5H13a6 6 0 0 1-4.9-2.6l-3.4-4.9a1.6 1.6 0 0 1 2.6-1.9L8 13"/>',
+  pinch:'<path d="M5 19c1.5-4.5 3.6-7.6 6-9"/><path d="M19 19c-1.5-4.5-3.6-7.6-6-9"/><circle cx="12" cy="8" r="2.2"/>',
+  drag:'<circle cx="12" cy="12" r="2.2"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21M10 5l2-2 2 2M10 19l2 2 2-2M5 10l-2 2 2 2M19 10l2 2-2 2"/>',
+  fist:'<rect x="5.5" y="8" width="13" height="10.5" rx="3.5"/><path d="M9 8v3.5M12 8v3.5M15 8v3.5M5.5 13.5H11"/>',
+  two:'<circle cx="7" cy="12" r="2.2"/><circle cx="17" cy="12" r="2.2"/><path d="M9.2 12h5.6"/><path d="M4.6 9.4L2 12l2.6 2.6M19.4 9.4L22 12l-2.6 2.6"/>',
+  thumb:'<path d="M7.5 11v9h-3v-9z"/><path d="M7.5 11l3.8-6.6a1.9 1.9 0 0 1 3.5 1V9h4.3a2 2 0 0 1 2 2.3l-1.2 6.9A2.2 2.2 0 0 1 17.7 20H7.5"/>',
+  pause:'<rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/>',
+  camera:'<rect x="3" y="7" width="13" height="10.5" rx="2"/><path d="M16 11l5-3v9l-5-3"/>',
+  eyeOff:'<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 7.6C4 9.4 2.5 12 2.5 12S6 18 12 18a9 9 0 0 0 4.2-1"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.7.4-1.2 1-1.2 1.8v.5M12 17h.01"/>',
 };
 const ico = (name, cls) =>
   `<svg class="i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON[name] || ''}</svg>`;
@@ -1474,7 +1716,88 @@ function applyLang(){
   zc.setAttribute('aria-label', L.close);
   tabs.setAttribute('aria-label', L.stepsNav);
   paintTheme();
+  paintHands();
 }
+/* hand control: the toggle and the guide button. Nothing is fetched until the student turns it on. */
+const handsBtn = el('#handsBtn'), handsGuideBtn = el('#handsGuideBtn');
+function handsUnavailable(){
+  if (!window.isSecureContext) return 'hcNoSecure';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'hcNoCamera';
+  const fp = document.permissionsPolicy || document.featurePolicy;
+  if (fp && fp.allowsFeature && !fp.allowsFeature('camera')) return 'hcBlocked';
+  return null;
+}
+function paintHands(){
+  const on = !!(handsMod && handsMod.isOn && handsMod.isOn());
+  handsBtn.innerHTML = ico('hand') + `<span>${L.hc}</span>`;
+  handsBtn.setAttribute('aria-pressed', String(on));
+  handsBtn.setAttribute('aria-label', L.hc);
+  const why = on ? null : handsUnavailable();
+  handsBtn.title = why ? L[why] : (on ? L.hcOnTitle : L.hcOffTitle);
+  if (why) handsBtn.setAttribute('aria-disabled', 'true'); else handsBtn.removeAttribute('aria-disabled');
+  handsGuideBtn.innerHTML = ico('help');
+  handsGuideBtn.title = L.hcGuideBtn;
+  handsGuideBtn.setAttribute('aria-label', L.hcGuideBtn);
+}
+let handsMod = null;
+const loadHands = async () => handsMod || (handsMod = await import('./hands.js'));
+window.HANDS = {
+  async enable(opts = {}){ const m = await loadHands(); const r = await m.enable(opts); paintHands(); return r; },
+  disable(){ if (handsMod) handsMod.disable(); paintHands(); },
+  feed(frame){ return handsMod ? handsMod.feed(frame) : null; },
+  state(){ return handsMod ? handsMod.state() : {on:false, loaded:false}; },
+};
+handsBtn.onclick = async () => {
+  if (handsMod && handsMod.isOn()){ window.HANDS.disable(); return; }
+  const why = handsUnavailable();
+  if (why){ note(L[why], 'warn'); return; }
+  if (handsBtn.getAttribute('aria-busy') === 'true') return;
+  handsBtn.setAttribute('aria-busy', 'true');
+  try { await window.HANDS.enable({source:'camera'}); }
+  catch (e){ note(e && e.code && L[e.code] ? L[e.code] : L.hcLoadFail, 'bad'); }
+  finally { handsBtn.removeAttribute('aria-busy'); paintHands(); }
+};
+/* the guide needs no camera: it is just the list of gestures, so it opens without loading anything */
+handsGuideBtn.onclick = () => toggleGuide();
+function toggleGuide(force){
+  let g = el('#handsGuide');
+  const open = force != null ? force : !(g && !g.hidden);
+  if (!open){ if (g){ g.hidden = true; handsGuideBtn.setAttribute('aria-expanded', 'false'); } return; }
+  if (!g){
+    g = document.createElement('div');
+    g.id = 'handsGuide'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-labelledby', 'handsGuideH');
+    document.body.appendChild(g);
+  }
+  drawGuide(g);
+  g.hidden = false;
+  const r = el('#handsWrap').getBoundingClientRect();
+  g.style.top = Math.round(r.bottom + 8) + 'px';
+  g.style.right = Math.max(12, Math.round(innerWidth - r.right)) + 'px';
+  handsGuideBtn.setAttribute('aria-expanded', 'true');
+  g.querySelector('.gclose').focus({preventScroll:true});
+}
+const GUIDE_NOW = {intro:['move','pinch','thumb'], scan:['move','pinch','drag','thumb'], ends:['pinch','snip','fist','two'],
+  check:['pinch','thumb'], pick:['pinch','drag','thumb'], build:['snip','drag','flip','seal','fist']};
+const GUIDE_ICON = {move:'hand', pinch:'pinch', drag:'drag', fist:'fist', two:'two', snip:'scissors', flip:'flip', seal:'seal', thumb:'thumb', pause:'pause'};
+function drawGuide(g){
+  const now = GUIDE_NOW[STAGE_IDS[S.stage]] || [];
+  const item = k => `<div class="gi"><span class="gic">${ico(GUIDE_ICON[k])}</span><b>${L.hcG[k][0]}</b><span>${L.hcG[k][1]}</span></div>`;
+  const others = Object.keys(L.hcG).filter(k => !now.includes(k));
+  g.innerHTML = `<button class="gclose" type="button" aria-label="${L.close}" title="${L.close}">${ico('x')}</button>`
+    + `<h2 id="handsGuideH">${L.hcGuideH}</h2>`
+    + `<div class="gnow"><h3>${L.hcGuideNow}</h3>${now.map(item).join('')}</div>`
+    + `<div><h3>${L.hcGuideOther}</h3>${others.map(item).join('')}</div>`
+    + `<p class="gfoot">${L.hcGuideFoot}</p>`;
+  g.querySelector('.gclose').onclick = () => { toggleGuide(false); handsGuideBtn.focus({preventScroll:true}); };
+}
+document.addEventListener('keydown', ev => {
+  const g = el('#handsGuide');
+  if (ev.key === 'Escape' && g && !g.hidden){ toggleGuide(false); handsGuideBtn.focus({preventScroll:true}); }
+});
+document.addEventListener('pointerdown', ev => {
+  const g = el('#handsGuide');
+  if (g && !g.hidden && !g.contains(ev.target) && !el('#handsWrap').contains(ev.target)) toggleGuide(false);
+});
 langBtn.onclick = () => {
   S.lang = S.lang === 'es' ? 'en' : 'es';
   applyLang();
@@ -1589,6 +1912,9 @@ function render(){
   else if (entered && !firstRender) body.scrollTop = 0;
   firstRender = false;
   if (qFocus){ qFocus = false; const q = el('#qhead'); if (q && hadFocus){ q.tabIndex = -1; q.focus({preventScroll:true}); } }
+  const g = el('#handsGuide');
+  if (g && !g.hidden && entered) drawGuide(g);
+  if (handsMod && handsMod.onRender) handsMod.onRender(entered);
 }
 let firstRender = true, qFocus = false;
 
@@ -2206,6 +2532,7 @@ function showCut(enzId){
   dup.append(pieceL, pieceR);
 
   zoom.querySelector('.zt').innerHTML = L.zt(enzId, molName(mol), at);
+  zoom.dataset.ends = k.kind;
   const ends = zoom.querySelector('.ends');
   ends.innerHTML = '';
   const p1 = document.createElement('span');
@@ -2390,6 +2717,26 @@ function panePick(){
   err.id = 'whyErr';
   err.className = 'inlerr';
   ta.appendChild(err);
+  /* with hand control on there is no keyboard to hand: the student builds the reason from sentences */
+  if (document.body.classList.contains('hands')){
+    const ev = document.createElement('div');
+    ev.className = 'evchips';
+    ev.innerHTML = `<h4>${L.hcEvidenceH}</h4>`;
+    L.hcEvidence.forEach((t, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'evc'; b.dataset.fk = 'ev' + i;
+      const has = (S.why || '').includes(t);
+      b.setAttribute('aria-pressed', String(has));
+      b.textContent = t;
+      b.onclick = () => {
+        const cur = (S.why || '').trim();
+        S.why = has ? cur.replace(t, '').replace(/\s{2,}/g, ' ').trim() : (cur ? cur + ' ' : '') + t;
+        save(); render();
+      };
+      ev.appendChild(b);
+    });
+    ta.appendChild(ev);
+  }
   const acts = document.createElement('div');
   acts.className = 'acts one';
   acts.style.marginTop = '9px';
@@ -2557,7 +2904,10 @@ function fit(dir, enz){
 }
 
 /* ============================ go ============================ */
-window.APP = {render, note};
+window.APP = {render, note, say, ico, S, L: () => L, stageId: () => STAGE_IDS[S.stage], save,
+  /* hand control needs to end a sequence drag without committing it (a lost hand is not a release) */
+  cancelSeqDrag: () => { dragFrom = null; clearSel(); },
+  guide: f => toggleGuide(f), paintHands: () => paintHands(), readOnlySeq: () => seqReadOnly()};
 applyLang();
 applyTheme();
 window.DNA = {DATA, ALL_SITES, E, S, PROM, GENE, ENZYMES, endKind, ec, lab: () => L.lab,
@@ -2618,6 +2968,11 @@ if (renderer){
   const V = {x:7.4, y:0, z:0, len:10.4};
 
   const scene = new THREE.Scene();
+  /* the molecules live in "world", which hangs from a pivot at the orbit target: rolling the pivot
+     (two hands twisting) turns them about the view axis without touching the camera's up vector */
+  const pivot = new THREE.Group(), world = new THREE.Group();
+  pivot.position.set(-0.5, 0, 0); world.position.set(0.5, 0, 0);
+  pivot.add(world); scene.add(pivot);
   scene.background = new THREE.Color(T.bg);
   scene.fog = new THREE.Fog(T.bg, T.near, T.far);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
@@ -2728,14 +3083,14 @@ if (renderer){
     plasmid = ring(regionPick('plasmid'), gap || 0, P.R, center || 0);
     plasmid.position.set(P.x, P.y, P.z);
     plasmid.rotation.x = P.tilt;
-    scene.add(plasmid);
+    world.add(plasmid);
     dirty = true;
   }
   function makeViral(){
     drop(viral);
     viral = line(regionPick('viral'), V.len);
     viral.position.set(V.x, V.y, V.z);
-    scene.add(viral);
+    world.add(viral);
     dirty = true;
   }
 
@@ -2763,8 +3118,12 @@ if (renderer){
     s.scale.set(h * c.width / c.height, h, 1);
     return s;
   }
+  /* the "cut free" label travels with the piece while it is dragged or springs back */
+  let freedLabel = null;
+  const freedOff = new THREE.Vector3();
   function clearLabels(){
-    labels.forEach(s => { scene.remove(s); s.material.map.dispose(); s.material.dispose(); });
+    freedLabel = null;
+    labels.forEach(s => { world.remove(s); s.material.map.dispose(); s.material.dispose(); });
     labels.length = 0;
     dirty = true;
   }
@@ -2772,7 +3131,7 @@ if (renderer){
     const s = sprite(text, hex, scale);
     s.position.copy(pos);
     s.renderOrder = 10;
-    scene.add(s); labels.push(s);
+    world.add(s); labels.push(s);
     dirty = true;
     return s;
   }
@@ -2863,7 +3222,7 @@ if (renderer){
     const promFrac = (PROM.end - PROM.start) / (GENE.end - PROM.start);
     fragment = line(u => u < promFrac ? RC.promoter : RC.gene, 7.4);
     fragment.position.set(V.x, V.y, V.z);
-    scene.add(fragment);
+    world.add(fragment);
     if (anim){
       /* the piece starts as long as the viral DNA it came from and draws in as the ends are trimmed off */
       fragment.scale.set(V.len / 7.4, 1, 1);
@@ -2873,7 +3232,8 @@ if (renderer){
     }
     clearLabels();
     addLabel(LAB().open, new THREE.Vector3(P.x, -4.0, 0), RC.backbone, 1.0);
-    addLabel(LAB().freed, new THREE.Vector3(V.x, -2.8, 0), RC.gene, 0.95);
+    freedLabel = addLabel(LAB().freed, new THREE.Vector3(V.x, -2.8, 0), RC.gene, 0.95);
+    freedOff.copy(freedLabel.position).sub(fragment.position);
   }
   const fitPose = dir => {
     const where = ringPoint(0.25, 1.9);
@@ -2915,7 +3275,7 @@ if (renderer){
       return pickPlasmid(pos - ins);
     }, 0, P.R * 1.12);
     recomb.rotation.set(P.tilt, faceY((cut + ins / 2) / total), 0);
-    scene.add(recomb);
+    world.add(recomb);
     /* the closed ring grows out of where the open plasmid was and settles at the centre */
     recomb.position.set(anim ? P.x : -1.0, 0, 0);
     if (anim){ recomb.scale.setScalar(1 / 1.12); tween(recomb, 'scale', v3(1, 1, 1), 600, 'inOut'); }
@@ -3000,7 +3360,7 @@ if (renderer){
         });
         plasmid.position.set(P.x, P.y, P.z);
         plasmid.rotation.x = P.tilt;
-        scene.add(plasmid);
+        world.add(plasmid);
       } else {
         makePlasmid(0.055, n === 1 ? cutU(enzId) : 0);
         if (n === 1) plasmid.rotation.y = faceY(cutU(enzId));
@@ -3031,9 +3391,10 @@ if (renderer){
     const boxes = [];
     for (const s of labels){
       s.visible = true;
-      pv.copy(s.position).project(camera);
+      s.getWorldPosition(pv);
+      const dist = Math.max(0.001, camera.position.distanceTo(pv));
+      pv.project(camera);
       if (pv.z > 1){ s.visible = false; continue; }
-      const dist = Math.max(0.001, camera.position.distanceTo(s.position));
       const hw = (s.scale.x / dist) * 0.95, hh = (s.scale.y / dist) * 0.95;
       const box = {x0:pv.x - hw, x1:pv.x + hw, y0:pv.y - hh, y1:pv.y + hh};
       if (boxes.some(b => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1))){
@@ -3067,19 +3428,190 @@ if (renderer){
   API.resetView = () => {
     userMoved = false;
     controls.target.copy(TARGET);
-    camera.up.set(0, 1, 0);
+    pivot.quaternion.identity();
     resize();
     controls.update();
     resetBtn.hidden = true;
     dirty = true;
   };
+  /* ---------- direct control, for hand input ----------
+     OrbitControls captures real pointer ids (setPointerCapture), so synthetic pointer events cannot drive it.
+     These calls move the camera, the view and the insert directly; mouse, touch and keyboard are untouched. */
+  const sph = new THREE.Spherical(), off3 = new THREE.Vector3();
+  const markMoved = () => { userMoved = true; resetBtn.hidden = false; dirty = true; };
+  /* dx, dy in screen pixels, at the same rate as a mouse drag on the canvas */
+  API.orbit = (dx, dy) => {
+    const h = Math.max(1, canvas.clientHeight);
+    off3.copy(camera.position).sub(controls.target);
+    sph.setFromVector3(off3);
+    sph.theta -= 2 * Math.PI * dx / h;
+    sph.phi = Math.min(Math.PI - 0.05, Math.max(0.05, sph.phi - 2 * Math.PI * dy / h));
+    off3.setFromSpherical(sph);
+    camera.position.copy(controls.target).add(off3);
+    camera.lookAt(controls.target);
+    markMoved();
+  };
+  /* f > 1 comes closer */
+  API.zoom = f => {
+    off3.copy(camera.position).sub(controls.target);
+    const d = Math.min(controls.maxDistance, Math.max(controls.minDistance, off3.length() / Math.max(0.2, f)));
+    camera.position.copy(controls.target).add(off3.setLength(d));
+    markMoved();
+  };
+  /* a radians, clockwise on screen */
+  API.roll = a => {
+    off3.copy(controls.target).sub(camera.position).normalize();
+    pivot.rotateOnWorldAxis(off3, a);
+    markMoved();
+  };
+
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), box = new THREE.Box3();
+  const rect = () => canvas.getBoundingClientRect();
+  const inCanvas = (x, y) => { const r = rect(); return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+  function aim(x, y){ const r = rect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); }
+  function toScreen(v){ const r = rect(), p = v.clone().project(camera); return {x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height}; }
+  let insertDrag = null, insertDir = 'forward', ghost = null;
+  const fitting = () => shownBuild.indexOf('fit') === 0;
+  /* the two joins where the fitted piece meets the opened ring, on screen (for ligase) */
+  API.joints = () => {
+    if (!fragment || !fitting() || insertDrag) return [];
+    fragment.updateWorldMatrix(true, false);
+    return [-3.55, 3.55].map(x => toScreen(fragment.localToWorld(new THREE.Vector3(x, 0, 0))));
+  };
+  /* what is under a screen point: 'joint' | 'insert' | 'plasmid' | 'viral' | null */
+  API.pick = (x, y) => {
+    if (!inCanvas(x, y)) return null;
+    for (const j of API.joints()) if (Math.hypot(j.x - x, j.y - y) < 44) return 'joint';
+    aim(x, y);
+    const cands = [['insert', fragment], ['plasmid', recomb], ['plasmid', plasmid], ['viral', viral]];
+    for (const [name, obj] of cands){
+      if (!obj || !obj.parent || !obj.visible) continue;
+      box.setFromObject(obj).expandByScalar(0.45);
+      if (ray.ray.intersectsBox(box)) return name;
+    }
+    return null;
+  };
+  /* screen positions, for feedback and for the synthetic test driver */
+  API.screenOf = what => {
+    if (what === 'fit') return toScreen(world.localToWorld(fitPose(insertDir).pos.clone()));
+    const o = what === 'insert' ? fragment : what === 'plasmid' ? (plasmid || recomb) : what === 'viral' ? viral : null;
+    if (!o || !o.parent || !o.visible) return null;
+    box.setFromObject(o);
+    return toScreen(box.getCenter(new THREE.Vector3()));
+  };
+
+  /* the insert follows the hand 1:1 while held; near the opening a ghost shows where it will sit */
+  const plane = new THREE.Plane(), hit = new THREE.Vector3();
+  function planePoint(x, y){ aim(x, y); return ray.ray.intersectPlane(plane, hit) ? hit.clone() : null; }
+  function nearGap(){
+    if (!fragment) return false;
+    const a = toScreen(fragment.getWorldPosition(new THREE.Vector3()));
+    const b = toScreen(world.localToWorld(fitPose(insertDir).pos.clone()));
+    return Math.hypot(a.x - b.x, a.y - b.y) < Math.max(70, rect().height * 0.16);
+  }
+  function poseGhost(){
+    if (!ghost) return;
+    const f = fitPose(insertDir);
+    ghost.position.copy(f.pos); ghost.rotation.set(f.rot.x, f.rot.y, f.rot.z); ghost.scale.copy(f.scale);
+  }
+  function showGhost(on){
+    if (on && !ghost){
+      ghost = fragment.clone(true);
+      ghost.traverse(o => { if (o.material){ o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.28; o.material.depthWrite = false; o.material.userData = {}; } });
+      world.add(ghost);
+    }
+    if (!on && ghost){
+      world.remove(ghost);
+      ghost.traverse(o => { if (o.material) o.material.dispose(); });
+      ghost = null;
+    }
+    if (ghost) poseGhost();
+    dirty = true;
+  }
+  API.dragInsert = (x, y) => {
+    if (!fragment || !(shownBuild === 'cut' || fitting())) return null;
+    if (!insertDrag){
+      killTweens(fragment); killSpring(fragment);
+      const wp = fragment.getWorldPosition(new THREE.Vector3());
+      plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).negate(), wp);
+      const p = planePoint(x, y);
+      if (!p) return null;
+      insertDir = S.orient || 'forward';
+      insertDrag = {grab: wp.sub(p), restPos: fragment.position.clone(),
+        restRot: v3(fragment.rotation.x, fragment.rotation.y, fragment.rotation.z),
+        last: fragment.position.clone(), lastT: performance.now(), vel: new THREE.Vector3()};
+      dirty = true;
+      return {near: nearGap()};
+    }
+    const p = planePoint(x, y);
+    if (!p) return {near: false};
+    const lp = world.worldToLocal(p.add(insertDrag.grab));
+    fragment.position.copy(lp);
+    const now = performance.now(), dt = Math.max(8, now - insertDrag.lastT) / 1000;
+    insertDrag.vel.copy(lp).sub(insertDrag.last).divideScalar(dt);
+    insertDrag.last.copy(lp); insertDrag.lastT = now;
+    const near = nearGap();
+    showGhost(near);
+    dirty = true;
+    return {near};
+  };
+  /* let go: inside the snap zone it fits (the page decides, so the panel and the scene agree);
+     outside, it springs back to where it was, leaving at the speed the hand let it go */
+  API.releaseInsert = () => {
+    if (!insertDrag) return {fitted: false};
+    const near = nearGap(), d = insertDrag;
+    showGhost(false);
+    insertDrag = null;
+    if (near) return {fitted: true, dir: insertDir};
+    springTo(fragment, d.restPos, d.vel);
+    const was = S.orient || 'forward';
+    if (insertDir !== was){ insertDir = was; tween(fragment, 'rotation', d.restRot, 260, 'out'); }
+    return {fitted: false};
+  };
+  API.holdingInsert = () => !!insertDrag;
+  API.flipInsert = () => {
+    if (!fragment) return null;
+    insertDir = insertDir === 'reverse' ? 'forward' : 'reverse';
+    const r = fragment.rotation;
+    tween(fragment, 'rotation', v3(r.x, r.y, insertDir === 'reverse' ? Math.PI : 0), 320, 'inOut');
+    poseGhost();
+    return insertDir;
+  };
+  /* camera distance and roll, for feedback and tests */
+  API.view = () => ({dist: +camera.position.distanceTo(controls.target).toFixed(2), roll: +(2 * Math.acos(Math.min(1, Math.abs(pivot.quaternion.w)))).toFixed(3)});
+  API.quality = low => { renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); resize(); };
+
+  /* a small spring for release: interruptible, velocity-seeded, a hint of bounce */
+  const springs = [];
+  function killSpring(obj){ for (let i = springs.length - 1; i >= 0; i--) if (springs[i].obj === obj) springs.splice(i, 1); }
+  function springTo(obj, target, vel){
+    killSpring(obj); killTweens(obj);
+    dirty = true;
+    if (reduced()){ obj.position.copy(target); return; }
+    springs.push({obj, target: target.clone(), v: (vel || new THREE.Vector3()).clone().clampLength(0, 60)});
+  }
+  function stepSprings(dt){
+    const k = 220, c = 2 * Math.sqrt(k) * 0.82;
+    for (let i = springs.length - 1; i >= 0; i--){
+      const s = springs[i], p = s.obj.position;
+      for (const ax of ['x', 'y', 'z']){
+        const a = -k * (p[ax] - s.target[ax]) - c * s.v[ax];
+        s.v[ax] += a * dt; p[ax] += s.v[ax] * dt;
+      }
+      if (p.distanceTo(s.target) < 0.003 && s.v.length() < 0.02){ p.copy(s.target); springs.splice(i, 1); }
+    }
+  }
   API.isDirty = () => dirty;
   window.DNA3D = API;
 
+  let lastNow = 0;
   function tick(now){
     const moved = controls.update();
-    const animating = tweens.length > 0;
-    if (animating) stepTweens(now);
+    const dt = Math.min(1 / 30, Math.max(0, (now - (lastNow || now)) / 1000)); lastNow = now;
+    const animating = tweens.length > 0 || springs.length > 0;
+    if (tweens.length) stepTweens(now);
+    if (springs.length) stepSprings(dt);
+    if (freedLabel && fragment) freedLabel.position.copy(fragment.position).add(freedOff);
     if (dirty || moved || animating){
       declutter();
       renderer.render(scene, camera);
