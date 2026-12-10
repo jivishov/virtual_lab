@@ -588,6 +588,7 @@
   .prow .pc{font:600 13px/1 var(--font-mono);color:var(--text);font-variant-numeric:tabular-nums}
   .prow{min-height:34px;padding:4px 10px}
   .whyrow{margin-top:11px;padding-top:10px;border-top:1px dashed var(--line)}
+  .whybox .whyrow{margin-top:0;padding-top:0;border-top:0}
   .whyrow h4{display:flex;align-items:center;gap:7px;font-size:var(--fs-label);letter-spacing:.09em;text-transform:uppercase;
     font-weight:700;color:var(--dim);margin:0 0 7px}
   .whyrow h4 svg{width:14px;height:14px;color:var(--dim2)}
@@ -822,7 +823,8 @@
   body.hands .quietrow{gap:6px 12px}
   body.hands #zoom .zclose{width:48px;height:48px;top:2px}
   body.hands .bstep .btn{min-height:52px}
-  .evchips{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  /* sentences side by side where the panel is wide enough: five tall hand targets in one column do not fit a part */
+  .evchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin-top:10px}
   .evchips h4{font-size:var(--fs-sm);font-weight:650;color:var(--dim);margin:0}
   .box>.evchips{margin-top:0}
   .evc{display:block;width:100%;text-align:left;min-height:48px;padding:10px 12px;border-radius:var(--r-sm);border:1px dashed var(--line-strong);
@@ -1110,6 +1112,7 @@ en: {
   goalBtn:'Goal and guidelines', goalBtnTitle:'Show the goal and the guidelines for choosing the enzyme',
   edgeLegend:(n) => `${n} base pairs from each end`,
   bpShort:(n) => `${n} bp`,
+  tabEvidence:'Evidence', tabWhy:'Why',
   pagerLabel:'Parts of this step', partN:(n) => `Part ${n}`, tabGuide:'Guidelines', tabVerdict:'Verdict', tabDNA:'Recombinant DNA', tabCompare:'Step 17',
   splitLabel:'Resize the 3D view and the panel', splitTitle:'Drag, or use the arrow keys. Double-click or Enter resets it.',
   hsplitLabel:'Resize the 3D view and the sequence', hsplitTitle:'Drag, or use the up and down arrow keys. Double-click or Enter resets it.',
@@ -1483,6 +1486,7 @@ es: {
   goalBtn:'Meta y reglas', goalBtnTitle:'Mostrar la meta y las reglas para elegir la enzima',
   edgeLegend:(n) => `${n} pares de bases desde cada extremo`,
   bpShort:(n) => `${n} pb`,
+  tabEvidence:'Evidencia', tabWhy:'Por qué',
   pagerLabel:'Partes de este paso', partN:(n) => `Parte ${n}`, tabGuide:'Reglas', tabVerdict:'Resultado', tabDNA:'ADN recombinante', tabCompare:'Paso 17',
   splitLabel:'Cambiar el ancho de la vista 3D y del panel', splitTitle:'Arrastra o usa las flechas. Doble clic o Enter lo restablece.',
   hsplitLabel:'Cambiar el alto de la vista 3D y de la secuencia', hsplitTitle:'Arrastra o usa las flechas arriba y abajo. Doble clic o Enter lo restablece.',
@@ -2553,7 +2557,7 @@ function packSide(level = 0){
   const units = [];
   rest.forEach(n => {
     const last = units[units.length - 1];
-    const glue = last && (n.matches('.quietrow') || !n.className || (n.matches('.msg') && !last[last.length - 1].matches('.msg')));
+    const glue = last && (n.matches('.quietrow, [data-glue]') || !n.className || (n.matches('.msg') && !last[last.length - 1].matches('.msg')));
     if (glue) last.push(n); else units.push([n]);
   });
   const active = document.activeElement && body.contains(document.activeElement) ? document.activeElement : null;
@@ -3668,7 +3672,6 @@ function panePick(){
   const ta = document.createElement('div');
   ta.className = 'whyrow';
   ta.innerHTML = `<h4>${ico('pencil')}<span>${L.whyOne}</span></h4>`;
-  tbl.appendChild(ta);
   const area = document.createElement('textarea');
   area.id = 'why';
   area.placeholder = L.whyPlaceholder;
@@ -3682,14 +3685,15 @@ function panePick(){
   err.id = 'whyErr';
   err.className = 'inlerr';
   ta.appendChild(err);
-  /* with hand control on there is no keyboard to hand: the student builds the reason from sentences.
-     They sit in a card of their own, before the reason they build, so the panel can give them a part of their own */
+  /* with hand control on there is no keyboard to hand: the student builds the reason from sentences. They sit in a card
+     of their own, and the reason they build follows in a card kept with them; the rows (taller for a hand), the sentences
+     and, where room is short, the reason can each have a part */
   let evBox = null;
   if (document.body.classList.contains('hands')){
     const ev = document.createElement('div');
     ev.className = 'evchips';
     evBox = document.createElement('div');
-    evBox.className = 'box';
+    evBox.className = 'box'; evBox.dataset.tab = L.tabEvidence;
     evBox.innerHTML = tag(L.hcEvidenceH, {icon:'hand'});
     L.hcEvidence.forEach((t, i) => {
       const b = document.createElement('button');
@@ -3706,7 +3710,12 @@ function panePick(){
     });
     evBox.appendChild(ev);
   }
-  if (evBox) body.appendChild(evBox);
+  if (evBox){
+    const wb = document.createElement('div');
+    wb.className = 'box whybox'; wb.dataset.glue = ''; wb.dataset.tab = L.tabWhy;
+    wb.appendChild(ta);
+    body.append(evBox, wb);
+  } else tbl.appendChild(ta);
   /* Submit is the step's main button, pinned at the foot, until the choice passes */
   if (!(S.choice && S.judged === S.choice && S.defended)){
     const go = document.createElement('button');
