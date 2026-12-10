@@ -650,6 +650,76 @@
     background:var(--field);font-size:var(--fs-md);line-height:1.4;color:var(--text)}
   .evc[aria-pressed="true"]{border-style:solid;border-color:var(--ok-line);background:var(--ok-soft)}
 
+
+  /* ---------- bench view (Cut and Build): the DNA on a cutting mat, scissors and tape on a shelf ---------- */
+  #benchBtn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 12px 5px 10px;border-radius:var(--r-pill);
+    border:1px solid var(--line);background:var(--veil);color:var(--dim);font-size:var(--fs-xs);
+    -webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);
+    transition:background var(--t-fast),color var(--t-fast),border-color var(--t-fast)}
+  #benchBtn svg{width:14px;height:14px}
+  #benchBtn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-text);font-weight:650}
+  #benchBtn[aria-disabled="true"]{opacity:.6}
+  body.bench #scenehint,body.bench #resetView{display:none !important}
+  body.bench #stagetools{top:12px;bottom:auto}
+  body.bench #scene{touch-action:none}
+  #caption .bn{display:none}
+  body.bench #caption p{display:none}
+  body.bench #caption .bn{display:block;font-size:var(--fs-sm);color:var(--dim);line-height:1.5}
+  #bench{position:absolute;inset:0;pointer-events:none;z-index:2}
+  #bench .bshelf{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;pointer-events:auto;
+    padding:8px 10px;border-radius:var(--r-md);background:var(--veil2);border:1px solid var(--line);box-shadow:var(--e-2);
+    -webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2)}
+  body.hands #bench .bshelf{left:208px}
+  #bench .tools{display:flex;gap:8px;flex-wrap:wrap}
+  #bench .btl{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:var(--r-sm);
+    border:1px solid var(--line-strong);background:var(--chip);color:var(--text);font-size:var(--fs-md);font-weight:600;
+    transition:background var(--t-fast),border-color var(--t-fast),transform var(--t-fast) var(--ease-out)}
+  #bench .btl svg{width:18px;height:18px}
+  #bench .btl[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:var(--accent-glow)}
+  #bench .btl .nm{display:inline-flex;align-items:center;gap:7px}
+  #bench .btl .nm i{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--panel)}
+  #bench .bmap{flex:1 1 220px;min-width:200px;max-width:300px;margin-left:auto}
+  #bench .bmap svg{width:100%;height:auto;display:block;overflow:visible}
+  #bench .bmap .mol{fill:none;stroke:var(--line-strong);stroke-width:3}
+  #bench .bmap .ml{font-size:9px;fill:var(--dim);text-anchor:middle}
+  #bench .bmap .tk{cursor:pointer}
+  #bench .bmap .tk circle{fill:var(--panel);stroke:var(--dim);stroke-width:2}
+  #bench .bmap .tk text{font-size:9px;fill:var(--dim);text-anchor:middle}
+  #bench .bmap .tk.cur circle{fill:var(--accent);stroke:var(--accent)}
+  #bench .bmap .tk.cut circle{stroke:var(--accent);stroke-dasharray:3 2}
+  #bench .bmap .tk:focus{outline:none}
+  #bench .bmap .tk:focus-visible circle{stroke:var(--focus);stroke-width:3.5}
+  #bench .bform{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-pill);overflow:hidden}
+  #bench .bform button{min-height:36px;padding:6px 14px;border:none;background:transparent;color:var(--dim);font-size:var(--fs-sm)}
+  #bench .bform button[aria-pressed="true"]{background:var(--chip3);color:var(--text);font-weight:650}
+  #bench .bmsg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--shelf-h, 64px) + 22px);width:max-content;max-width:min(640px,calc(100% - 24px));
+    pointer-events:none;padding:8px 14px;border-radius:var(--r-md);background:var(--veil3);border:1px solid var(--line);box-shadow:var(--e-2);
+    font-size:var(--fs-md);line-height:1.45;color:var(--text);text-align:center;text-wrap:pretty}
+  #bench .bmsg:empty{display:none}
+  #bench .bmsg.warn{border-color:var(--warn-line)}
+  #bench .btool{position:fixed;left:0;top:0;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;
+    background:var(--accent);color:var(--accent-ink);box-shadow:var(--e-2);z-index:59;pointer-events:none}
+  #bench .btool svg{width:18px;height:18px}
+  #bench .btool[hidden]{display:none}
+  #bench .bhold{position:fixed;left:0;top:0;width:48px;height:48px;display:none;z-index:59;pointer-events:none}
+  #bench .bhold.on{display:block}
+  #bench .bhold svg{width:48px;height:48px;transform:rotate(-90deg)}
+  #bench .bhold circle{fill:none;stroke:var(--accent);stroke-width:5;stroke-dasharray:126;stroke-dashoffset:126;stroke-linecap:round}
+  /* the close-up keeps its title, ends and words, smaller and to one side, out of the bench's way */
+  body.bench #zoom{left:auto;right:12px;top:56px;transform:none;width:min(380px,42%);max-height:calc(100% - 170px);padding-bottom:12px}
+  body.bench #zoom.on{animation:fadeIn .18s ease-out}
+  body.bench #zoom .duplex{display:none}
+  body.bench #zoom .zt{margin-bottom:6px;cursor:pointer;display:flex;align-items:flex-start;gap:8px}
+  body.bench #zoom .zt::after{content:"";flex:none;width:8px;height:8px;margin:6px 0 0 auto;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(225deg)}
+  body.bench #zoom.min .zt::after{transform:rotate(45deg);margin-top:2px}
+  body.bench #zoom.min .zexp{display:none}
+  @media (hover:hover) and (pointer:fine){
+    #benchBtn:hover{color:var(--text);border-color:var(--line-strong)}
+    #bench .btl:hover{border-color:var(--accent-line)}
+    #bench .bmap .tk:hover circle{stroke:var(--accent)}
+  }
+  #bench .btl:active{transform:scale(.97)}
+  @media (max-width:1040px){ #benchBtn{display:none !important} }
   @media (max-width:640px){
     #handsBtn span{display:none}
     #hcTile{width:132px}
@@ -714,7 +784,7 @@
       and the sequences below are the part you need.</div>
     <div id="caption"><h3></h3><p></p></div>
     <div id="scenehint">Drag to turn &middot; scroll to zoom &middot; right-drag to pan</div>
-    <div id="stagetools"><button id="resetView" type="button" hidden></button></div>
+    <div id="stagetools"><button id="benchBtn" type="button" aria-pressed="false" hidden></button><button id="resetView" type="button" hidden></button></div>
     <div id="zoom" role="dialog" aria-modal="false" aria-labelledby="zoomTitle">
       <button class="zclose" type="button" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
       <div class="zt" id="zoomTitle"></div>
@@ -1058,6 +1128,45 @@ en: {
               'It leaves sticky ends on both molecules.',
               'It removes no more than 20 bases from either end of the viral DNA.',
               'It does not cut the resistance gene or the origin of replication.'],
+  benchBtn:'Bench view', benchOnTitle:'Work on the DNA itself, with scissors and tape', benchOffTitle:'Back to the usual view',
+  benchNarrow:'The bench needs a wider screen: open the activity on a laptop or a larger window.',
+  bnModels:'The scissors and the tape are models of proteins: the restriction enzyme cuts, ligase seals. In a real tube, DNA ends meet by chance as they drift in the solution, not by hand.',
+  bnShelf:'Bench tools', bnScissors:(enz) => `Scissors: ${enz}`, bnTape:'Tape: ligase', bnTurn:'Turn the piece round', bnReopen:'Open it again',
+  bnForm:'Show the DNA as', bnStrip:'Strip', bnHelix:'Helix',
+  bnMapH:'Whole molecules, with the cut sites', bnPlasmidShort:'plasmid', bnViralShort:'viral DNA',
+  bnMapSite:(enz, mol, s) => `${enz} site in the ${mol} at base ${s}: show it on the bench`,
+  bnPlasmid:'plasmid', bnViral:'viral DNA', bnMid:(n) => `${n} bases`,
+  bnCutHint:(enz, site, mol) => `Pick up the scissors and snip the ${mol} where it reads ${site}. To work on another site, pick it on the map below.`,
+  bnScissorsHint:(enz, site) => `${enz} cuts only where it reads ${site}: bring the scissors onto that site, then click or snip.`,
+  bnTapeHint:'Hold the tape on a join for a moment to seal it. You can still push pieces while you hold the tape.',
+  bnNotSite:(enz, site) => `${enz} cuts only where the DNA reads ${site}. Move the scissors onto that site.`,
+  bnCutSay:(enz, t, b) => `${enz} cut the top strand after base ${t} and the bottom strand after base ${b}.`,
+  bnCutSticky:(seq) => `Cut. The two strands were cut at different places, so each piece keeps a single-stranded ${seq} overhang, still paired for now. Pull the pieces apart by their handles, then push them back together.`,
+  bnCutBlunt:'Cut straight across: blunt ends, with nothing single-stranded left to pair.',
+  bnDrift:(enz) => `A few paired bases hold only for a moment: the ${enz} ends came apart. Ligase is needed to keep them joined.`,
+  bnBluntApart:'Blunt ends: nothing pairs, so the pieces part as soon as they are let go.',
+  bnInRegister:(n) => `In register: ${n} overhang bases pair with their partners. Without ligase this lasts only a moment.`,
+  bnTouching:'The blunt ends touch, but nothing holds them.',
+  bnMismatch:'These ends do not match: the bases cannot pair.',
+  bnTapeWhere:'Hold the tape on a join, where two pieces meet.',
+  bnTouchFirst:'The ends must touch before ligase can seal them. Push the pieces together first.',
+  bnAlreadySealed:'That join is already sealed.',
+  bnSealed:(site) => `Sealed: ligase joined the backbone of both strands. The site reads ${site} again, so the enzyme could cut it again.`,
+  bnSealedBlunt:'Sealed. Ligase joins any two blunt ends that touch, even two that do not belong together.',
+  bnRingOpen:'The ring is open.', bnFlank:'A short leftover of viral DNA falls away.',
+  bnFitHint:'Drag the promoter and gene piece by its handle into the opening. Turn your wrist, or press "Turn the piece round", to fit it the other way.',
+  bnFitted:(rev) => rev ? 'In place, turned round: both joins pair, because the overhang reads the same on both strands. Now tape each join.' : 'In place: both joins pair. Now tape each join.',
+  bnOneEnd:'Only one end is lined up: the other end has to meet the ring too.',
+  bnOneSealed:'One join is sealed. The other is still open: tape it too.',
+  bnOneOpen:'The join without tape came apart. Push it back together, then tape it.',
+  bnRepaired:'Pushed back together.',
+  bnFloatOff:'Nothing held the piece: without ligase, paired ends come apart, and the piece floated off. Nothing is marked done.',
+  bnReclose:'The ring’s own two ends match each other, so it can close again with nothing inside.',
+  bnRingReopen:'Without ligase the ring’s ends came apart again.',
+  bnEmpty:'Sealed like this it is an empty plasmid: the ring is back, with no gene in it. This is not your build: open it again.',
+  bnReopened:'The ring is open again.', bnBuilt:'Both joins are sealed: the gene is in the ring.', bnTurned:'Piece turned round.',
+  bnAltCut:(enz, mol, site, cut) => `Bench: the ${mol} around the ${enz} site at base ${site}, ${cut ? 'cut' : 'not cut yet'}.`,
+  bnAltBuild:(ringCut, vcut, fitted, built) => `Bench: the plasmid ring ${ringCut ? 'open' : 'closed'}, the viral DNA ${vcut >= 2 ? 'cut at both sites' : vcut ? 'cut at one site' : 'not cut'}${fitted ? ', the piece in place' : ''}${built ? ', both joins sealed' : ''}.`,
 },
 
 es: {
@@ -1370,6 +1479,45 @@ es: {
               'Deja extremos cohesivos (sticky ends) en las dos moléculas.',
               'No quita más de 20 bases de ninguno de los dos extremos del ADN viral.',
               'No corta el gen de resistencia ni el origen de replicación.'],
+  benchBtn:'Vista de mesa (bench view)', benchOnTitle:'Trabaja sobre el ADN mismo, con tijeras y cinta', benchOffTitle:'Volver a la vista de siempre',
+  benchNarrow:'La mesa necesita una pantalla más ancha: abre la actividad en un computador portátil o en una ventana más grande.',
+  bnModels:'Las tijeras y la cinta son modelos de proteínas: la enzima de restricción (restriction enzyme) corta y la ligasa (ligase) sella. En un tubo real, los extremos del ADN se encuentran por azar al moverse en la solución, no con la mano.',
+  bnShelf:'Herramientas de la mesa', bnScissors:(enz) => `Tijeras: ${enz}`, bnTape:'Cinta: ligasa', bnTurn:'Darle la vuelta a la pieza', bnReopen:'Abrirlo otra vez',
+  bnForm:'Mostrar el ADN como', bnStrip:'Tira', bnHelix:'Hélice',
+  bnMapH:'Moléculas completas, con los sitios de corte', bnPlasmidShort:'plásmido', bnViralShort:'ADN viral',
+  bnMapSite:(enz, mol, s) => `Sitio de ${enz} en el ${mol}, en la base ${s}: mostrarlo en la mesa`,
+  bnPlasmid:'plásmido', bnViral:'ADN viral', bnMid:(n) => `${n} bases`,
+  bnCutHint:(enz, site, mol) => `Toma las tijeras y corta el ${mol} donde dice ${site}. Para trabajar en otro sitio, elígelo en el mapa de abajo.`,
+  bnScissorsHint:(enz, site) => `${enz} solo corta donde dice ${site}: lleva las tijeras a ese sitio y luego haz clic o el gesto de cortar.`,
+  bnTapeHint:'Sostén la cinta un momento sobre una unión para sellarla. Mientras tienes la cinta, igual puedes empujar las piezas.',
+  bnNotSite:(enz, site) => `${enz} solo corta donde el ADN dice ${site}. Lleva las tijeras a ese sitio.`,
+  bnCutSay:(enz, t, b) => `${enz} cortó la hebra de arriba después de la base ${t} y la de abajo después de la base ${b}.`,
+  bnCutSticky:(seq) => `Cortado. Las dos hebras se cortaron en lugares distintos, así que cada pieza queda con un saliente (overhang) ${seq} de una sola hebra, todavía emparejado. Separa las piezas tirando de sus asas y luego vuelve a juntarlas.`,
+  bnCutBlunt:'Corte recto: extremos romos (blunt ends), sin nada de una sola hebra para emparejar.',
+  bnDrift:(enz) => `Unas pocas bases emparejadas sostienen solo un momento: los extremos de ${enz} se separaron. Hace falta la ligasa para que queden unidos.`,
+  bnBluntApart:'Extremos romos: nada se empareja, así que las piezas se separan apenas las sueltas.',
+  bnInRegister:(n) => `Alineados: ${n} bases del saliente se emparejan con su pareja. Sin ligasa, esto dura solo un momento.`,
+  bnTouching:'Los extremos romos se tocan, pero nada los sostiene.',
+  bnMismatch:'Estos extremos no coinciden: las bases no pueden emparejarse.',
+  bnTapeWhere:'Sostén la cinta sobre una unión, donde se juntan dos piezas.',
+  bnTouchFirst:'Los extremos tienen que tocarse para que la ligasa los selle. Primero junta las piezas.',
+  bnAlreadySealed:'Esa unión ya está sellada.',
+  bnSealed:(site) => `Sellado: la ligasa unió el esqueleto de las dos hebras. El sitio vuelve a decir ${site}, así que la enzima podría cortarlo otra vez.`,
+  bnSealedBlunt:'Sellado. La ligasa une dos extremos romos cualesquiera que se toquen, aunque no correspondan entre sí.',
+  bnRingOpen:'El anillo está abierto.', bnFlank:'Se cae un trocito sobrante de ADN viral.',
+  bnFitHint:'Arrastra la pieza del promotor y el gen por su asa hasta la abertura. Gira la muñeca, o presiona "Darle la vuelta a la pieza", para encajarla al revés.',
+  bnFitted:(rev) => rev ? 'En su lugar, al revés: las dos uniones se emparejan, porque el saliente se lee igual en las dos hebras. Ahora pon cinta en cada unión.' : 'En su lugar: las dos uniones se emparejan. Ahora pon cinta en cada unión.',
+  bnOneEnd:'Solo un extremo está alineado: el otro también tiene que encontrarse con el anillo.',
+  bnOneSealed:'Una unión está sellada. La otra sigue abierta: ponle cinta también.',
+  bnOneOpen:'La unión sin cinta se separó. Vuelve a juntarla y luego ponle cinta.',
+  bnRepaired:'Se volvieron a juntar.',
+  bnFloatOff:'Nada sostenía la pieza: sin ligasa, los extremos emparejados se separan y la pieza se alejó. No se marca nada como hecho.',
+  bnReclose:'Los dos extremos del propio anillo coinciden entre sí, así que puede cerrarse otra vez sin nada adentro.',
+  bnRingReopen:'Sin ligasa, los extremos del anillo se volvieron a separar.',
+  bnEmpty:'Sellado así es un plásmido vacío: vuelve a ser un anillo, pero sin el gen. Esta no es tu construcción: ábrelo otra vez.',
+  bnReopened:'El anillo está abierto otra vez.', bnBuilt:'Las dos uniones están selladas: el gen está en el anillo.', bnTurned:'Le diste la vuelta a la pieza.',
+  bnAltCut:(enz, mol, site, cut) => `Mesa: el ${mol} alrededor del sitio de ${enz} en la base ${site}, ${cut ? 'cortado' : 'todavía sin cortar'}.`,
+  bnAltBuild:(ringCut, vcut, fitted, built) => `Mesa: el anillo del plásmido ${ringCut ? 'abierto' : 'cerrado'}, el ADN viral ${vcut >= 2 ? 'cortado en los dos sitios' : vcut ? 'cortado en un sitio' : 'sin cortar'}${fitted ? ', la pieza en su lugar' : ''}${built ? ', las dos uniones selladas' : ''}.`,
 },
 };
 
@@ -1641,6 +1789,7 @@ const ICON = {
   eyeOff:'<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 7.6C4 9.4 2.5 12 2.5 12S6 18 12 18a9 9 0 0 0 4.2-1"/>',
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.7.4-1.2 1-1.2 1.8v.5M12 17h.01"/>',
   rest:'<path d="M12 4.5v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/>',
+  bench:'<rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M3.5 10h17M3.5 14h17M8.5 6v12M15.5 6v12"/>',
 };
 const ico = (name, cls) =>
   `<svg class="i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON[name] || ''}</svg>`;
@@ -1716,6 +1865,7 @@ function applyTheme(){
   if (themeMeta) themeMeta.content = S.light ? '#ffffff' : '#0d1220';
   paintTheme();
   if (window.DNA3D) DNA3D.theme(!!S.light);
+  if (window.BENCH && BENCH.active()) BENCH.theme3D();
 }
 themeBtn.onclick = () => { S.light = !S.light; applyTheme(); save(); render(); };
 function applyLang(){
@@ -1937,6 +2087,8 @@ function render(){
   const g = el('#handsGuide');
   if (g && !g.hidden && entered) drawGuide(g);
   if (handsMod && handsMod.onRender) handsMod.onRender(entered);
+  paintBench();
+  benchSync();
 }
 let firstRender = true, qFocus = false;
 
@@ -2574,6 +2726,7 @@ function showCut(enzId){
   zoom.querySelector('.zclose').focus({preventScroll:true});
   if (matchMedia('(max-width:1040px)').matches) el('#stage').scrollIntoView({block:'start'});
   requestAnimationFrame(() => requestAnimationFrame(() => { pieceL.classList.add('cut'); pieceR.classList.add('cut'); }));
+  if (window.BENCH && BENCH.active()) BENCH.onCut(enzId);
 }
 let lastCut = null;
 function closeZoom(returnFocus){
@@ -2858,20 +3011,14 @@ function paneBuild(){
     ol.appendChild(li);
   };
   /* the 3D is told first, so it can animate the change; render() then finds it already in step */
-  mkStep(1, [mkBtn(L.b1, 'scissors', step === 1, !!S.built, () => {
-    S.cutDone = true; S.orient = ''; S.built = false; save();
-    if (window.DNA3D) DNA3D.build('cut', enz);
-    render();
-    note(L.cutNoteMsg(plasmidCut(enz), pieceLen(enz)), 'good');
-  })]);
+  mkStep(1, [mkBtn(L.b1, 'scissors', step === 1, !!S.built, () => buildCut(enz))]);
   const t2 = document.createElement('div');
   t2.className = 'bt';
   t2.textContent = L.bStepFit;
   mkStep(2, [t2,
     mkBtn(L.b2a, 'fit', step === 2, !S.cutDone || !!S.built, () => fit('forward', enz), S.orient ? S.orient === 'forward' : null),
     mkBtn(L.b2b, 'flip', false, !S.cutDone || !!S.built, () => fit('reverse', enz), S.orient ? S.orient === 'reverse' : null)], true);
-  mkStep(3, [mkBtn(L.b3, 'seal', step === 3, !S.orient || !!S.built,
-    () => { S.built = true; save(); if (window.DNA3D) DNA3D.build('seal', enz, S.orient); render(); })]);
+  mkStep(3, [mkBtn(L.b3, 'seal', step === 3, !S.orient || !!S.built, () => buildSeal(enz))]);
   box.appendChild(ol);
   body.appendChild(box);
 
@@ -2924,12 +3071,74 @@ function fit(dir, enz){
   if (window.DNA3D) DNA3D.build('fit', enz, dir);
   render();
 }
+/* the build's three actions, shared by the side panel and the bench */
+function buildCut(enz){
+  S.cutDone = true; S.orient = ''; S.built = false; save();
+  if (window.DNA3D) DNA3D.build('cut', enz);
+  render();
+  note(L.cutNoteMsg(plasmidCut(enz), pieceLen(enz)), 'good');
+}
+function buildSeal(enz){
+  S.built = true; save();
+  if (window.DNA3D) DNA3D.build('seal', enz, S.orient);
+  render();
+}
+/* on the bench, a piece whose joins came apart before ligase sealed them is no longer fitted */
+function unfit(enz){
+  S.orient = ''; S.built = false; save();
+  if (window.DNA3D) DNA3D.build('cut', enz);
+  render();
+}
+
+/* ============================ bench view ============================ */
+/* An optional view of Cut and Build where the student works on the DNA itself. Off by default; the file is
+   fetched from this site only when it is turned on. The preference lives in its own key, never in S. */
+const benchBtn = el('#benchBtn'), BENCH_KEY = 'recdna.bench.v1';
+const benchPref = () => { try { return !!(JSON.parse(localStorage.getItem(BENCH_KEY) || 'null') || {}).on; } catch (e){ return false; } };
+const setBenchPref = v => { try { const o = JSON.parse(localStorage.getItem(BENCH_KEY) || 'null') || {}; o.on = !!v; localStorage.setItem(BENCH_KEY, JSON.stringify(o)); } catch (e){} };
+const benchStage = () => STAGE_IDS[S.stage] === 'ends' || STAGE_IDS[S.stage] === 'build';
+const benchWide = () => !matchMedia('(max-width:1040px)').matches;
+let benchMod = null, benchLoading = null;
+function paintBench(){
+  benchBtn.hidden = !benchStage() || !window.DNA3D;
+  const on = !!(benchMod && benchMod.active());
+  benchBtn.innerHTML = ico('bench') + `<span>${L.benchBtn}</span>`;
+  benchBtn.setAttribute('aria-pressed', String(on));
+  benchBtn.title = !benchWide() ? L.benchNarrow : on ? L.benchOffTitle : L.benchOnTitle;
+  if (!benchWide()) benchBtn.setAttribute('aria-disabled', 'true'); else benchBtn.removeAttribute('aria-disabled');
+}
+async function loadBench(){
+  if (benchMod) return benchMod;
+  if (!benchLoading) benchLoading = import('./bench.js').then(m => (benchMod = window.BENCH = m));
+  return benchLoading;
+}
+function benchSync(){
+  if (!window.DNA3D) return;
+  const want = benchStage() && benchPref() && benchWide();
+  if (want && !benchMod){ loadBench().then(() => benchSync()); return; }
+  if (!benchMod) return;
+  if (want && !benchMod.active()) benchMod.mount(DNA3D.benchHost(), window.APP, window.DNA);
+  else if (want) benchMod.onRender();
+  else if (benchMod.active()) benchMod.unmount();
+  paintBench();
+}
+benchBtn.onclick = () => {
+  if (benchBtn.getAttribute('aria-disabled') === 'true'){ note(L.benchNarrow); return; }
+  setBenchPref(!(benchMod && benchMod.active()));
+  benchSync();
+};
+matchMedia('(max-width:1040px)').addEventListener('change', () => { benchSync(); paintBench(); });
 
 /* ============================ go ============================ */
 window.APP = {render, note, say, ico, S, L: () => L, stageId: () => STAGE_IDS[S.stage], save,
   /* hand control needs to end a sequence drag without committing it (a lost hand is not a release) */
   cancelSeqDrag: () => { dragFrom = null; clearSel(); },
-  guide: f => toggleGuide(f), paintHands: () => paintHands(), readOnlySeq: () => seqReadOnly()};
+  guide: f => toggleGuide(f), paintHands: () => paintHands(), readOnlySeq: () => seqReadOnly(),
+  /* the bench records progress only through these, the same paths as the side panel */
+  showCut: enzId => showCut(enzId), fit: (dir, enzId) => fit(dir, enzId),
+  buildCut: () => buildCut(ANSWER.includes(S.choice) ? S.choice : ANSWER[0]),
+  buildSeal: () => buildSeal(ANSWER.includes(S.choice) ? S.choice : ANSWER[0]),
+  unfit: enzId => unfit(enzId)};
 applyLang();
 applyTheme();
 window.DNA = {DATA, ALL_SITES, E, S, PROM, GENE, ENZYMES, endKind, ec, lab: () => L.lab,
@@ -3334,6 +3543,8 @@ if (renderer){
 
   const LAB = () => DNA.lab();
   let lastStage = null;
+  /* the bench view, when on: its own group and camera, drawn by this renderer (one WebGL context) */
+  let bench = null;
   const API = {
     /* repaint everything the theme touches, then let the next render rebuild */
     theme(isLight){
@@ -3346,6 +3557,7 @@ if (renderer){
       scene.remove(grid); grid.geometry.dispose(); grid.material.dispose();
       grid = new THREE.GridHelper(80, 40, T.grid1, T.grid2);
       grid.position.y = -7; scene.add(grid);
+      if (bench){ scene.fog = null; grid.visible = false; }
       lastStage = null;
       dirty = true;
     },
@@ -3463,6 +3675,7 @@ if (renderer){
   const markMoved = () => { userMoved = true; resetBtn.hidden = false; dirty = true; };
   /* dx, dy in screen pixels, at the same rate as a mouse drag on the canvas */
   API.orbit = (dx, dy) => {
+    if (bench) return;
     const h = Math.max(1, canvas.clientHeight);
     off3.copy(camera.position).sub(controls.target);
     sph.setFromVector3(off3);
@@ -3475,6 +3688,7 @@ if (renderer){
   };
   /* f > 1 comes closer */
   API.zoom = f => {
+    if (bench) return;
     off3.copy(camera.position).sub(controls.target);
     const d = Math.min(controls.maxDistance, Math.max(controls.minDistance, off3.length() / Math.max(0.2, f)));
     camera.position.copy(controls.target).add(off3.setLength(d));
@@ -3482,6 +3696,7 @@ if (renderer){
   };
   /* a radians, clockwise on screen */
   API.roll = a => {
+    if (bench) return;
     off3.copy(controls.target).sub(camera.position).normalize();
     pivot.rotateOnWorldAxis(off3, a);
     markMoved();
@@ -3496,13 +3711,13 @@ if (renderer){
   const fitting = () => shownBuild.indexOf('fit') === 0;
   /* the two joins where the fitted piece meets the opened ring, on screen (for ligase) */
   API.joints = () => {
-    if (!fragment || !fitting() || insertDrag) return [];
+    if (bench || !fragment || !fitting() || insertDrag) return [];
     fragment.updateWorldMatrix(true, false);
     return [-3.55, 3.55].map(x => toScreen(fragment.localToWorld(new THREE.Vector3(x, 0, 0))));
   };
   /* what is under a screen point: 'joint' | 'insert' | 'plasmid' | 'viral' | null */
   API.pick = (x, y) => {
-    if (!inCanvas(x, y)) return null;
+    if (bench || !inCanvas(x, y)) return null;
     for (const j of API.joints()) if (Math.hypot(j.x - x, j.y - y) < 44) return 'joint';
     aim(x, y);
     const cands = [['insert', fragment], ['plasmid', recomb], ['plasmid', plasmid], ['viral', viral]];
@@ -3602,6 +3817,21 @@ if (renderer){
   /* camera distance and roll, for feedback and tests */
   API.view = () => ({dist: +camera.position.distanceTo(controls.target).toFixed(2), roll: +(2 * Math.acos(Math.min(1, Math.abs(pivot.quaternion.w)))).toFixed(3)});
   API.quality = low => { renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); resize(); };
+  /* bench view host: the molecules wait, hidden and untouched, while the bench draws */
+  API.benchHost = () => ({canvas,
+    mount(b){
+      bench = b; scene.add(b.group);
+      pivot.visible = false; grid.visible = false; scene.fog = null; controls.enabled = false;
+      if (insertDrag) API.releaseInsert();
+      dirty = true;
+    },
+    unmount(){
+      if (bench) scene.remove(bench.group);
+      bench = null;
+      pivot.visible = true; grid.visible = true; scene.fog = new THREE.Fog(T.bg, T.near, T.far); controls.enabled = true;
+      resize(); dirty = true;
+    }});
+  API.benchOn = () => !!bench;
 
   /* a small spring for release: interruptible, velocity-seeded, a hint of bounce */
   const springs = [];
@@ -3628,6 +3858,11 @@ if (renderer){
 
   let lastNow = 0;
   function tick(now){
+    if (bench){
+      if (bench.frame(now) || dirty){ renderer.render(scene, bench.camera); dirty = false; }
+      requestAnimationFrame(tick);
+      return;
+    }
     const moved = controls.update();
     const dt = Math.min(1 / 30, Math.max(0, (now - (lastNow || now)) / 1000)); lastNow = now;
     const animating = tweens.length > 0 || springs.length > 0;

@@ -888,6 +888,7 @@ class HandUI {
     APP().render();
   }
   unmount(){
+    if (window.BENCH && window.BENCH.active()) window.BENCH.hands([]);
     cancelAnimationFrame(this.raf);
     removeEventListener('resize', this.onResize);
     this.setHover(null); this.clearTarget();
@@ -969,7 +970,22 @@ class HandUI {
     const evs = this.engine.feed(frame);
     for (const e of evs) this.on(e);
     this.skeleton(frame);
+    if (window.BENCH && window.BENCH.active()) window.BENCH.hands(this.screenHands(frame));
     return evs;
+  }
+  /* the hands for the bench's ghost hands: anchored where the cursor point maps to, drawn in true proportion
+     (the cursor box stretches the picture; a hand must not) at a fixed palm width, so they never swamp the pieces */
+  screenHands(frame){
+    const cfg = this.engine.cfg, FW = 640, FH = 480, PALM = 70;
+    if (this.paused) return [];
+    return (frame.hands || []).filter(h => h.landmarks && h.landmarks.length === 21
+      && Math.hypot(h.landmarks[5].x - h.landmarks[17].x, (h.landmarks[5].y - h.landmarks[17].y) / cfg.aspect) >= cfg.sizeIgnore)
+      .slice(0, 2).map(h => {
+        const L = h.landmarks, mid = {x: (L[4].x + L[8].x) / 2, y: (L[4].y + L[8].y) / 2};
+        const a = this.engine.map(mid);
+        const palm = Math.hypot((L[5].x - L[17].x) * FW, (L[5].y - L[17].y) * FH) || 1, k = PALM / palm;
+        return {pts: L.map(p => ({x: a.x - (p.x - mid.x) * FW * k, y: a.y + (p.y - mid.y) * FH * k}))};
+      });
   }
   skeleton(frame){
     if (this.ctx) this.drawCam(this.ctx, this.canvas.width, this.canvas.height, frame, false);
@@ -1125,6 +1141,8 @@ class HandUI {
         this.cursorState = {closeness: e.closeness || 0, pressed: e.pressed, grabbing: e.grabbing, scissors: e.scissors};
         this.lensUpdate();
         // modes that track the hand every frame, 1:1
+        if (this.mode === 'bench'){ window.BENCH.pointer('move', x, y); }
+        else if (!this.mode && window.BENCH && window.BENCH.active()){ window.BENCH.hoverAt(x, y); }
         if (this.mode === 'insert' && window.DNA3D){ DNA3D.dragInsert(x, y); }
         else if (this.mode === 'orbit' && this.press){
           const dx = x - this.press.lx, dy = y - this.press.ly;
@@ -1188,6 +1206,7 @@ class HandUI {
         return;
       case 'snip': return this.snip(e, S, stage);
       case 'flip':
+        if (window.BENCH && window.BENCH.active()){ window.BENCH.flip(); return; }
         if (this.mode === 'insert' && window.DNA3D && DNA3D.flipInsert()){ APP().say(Lx().hcFlipped); }
         return;
       case 'hold':
@@ -1236,6 +1255,11 @@ class HandUI {
       this.mouse('mousedown', base, p.x, p.y);
       return;
     }
+    /* bench view: a pinch on the mat is a pointer press there, the same call the mouse makes */
+    if (window.BENCH && window.BENCH.active() && window.BENCH.wants(p.x, p.y)){
+      this.mode = 'bench'; this.press.grabbed = window.BENCH.pointer('down', p.x, p.y);
+      return;
+    }
     if (this.overStage(p.x, p.y) && window.DNA3D){
       const pick = DNA3D.pick(p.x, p.y);
       if (stage === 'build' && pick === 'joint' && S.orient && !S.built){ this.mode = 'ligate'; this.hold = {kind: 'seal', progress: 0}; APP().say(Lx().hcHoldSeal); return; }
@@ -1271,6 +1295,11 @@ class HandUI {
   }
   up(e, S, stage){
     if (this.practice){ this.practiceUp(e); this.press = null; return; }
+    if (this.mode === 'bench'){
+      if (window.BENCH) window.BENCH.pointer(e.reason === 'lost' || e.reason === 'pause' ? 'cancel' : 'up', this.cur ? this.cur.x : e.x, this.cur ? this.cur.y : e.y);
+      this.mode = null; this.press = null;
+      return;
+    }
     const mode = this.mode, pr = this.press;
     this.mode = null; this.press = null; this.hold = this.hold && this.hold.kind === 'seal' ? null : this.hold;
     if (!pr) return;
@@ -1327,6 +1356,7 @@ class HandUI {
   }
   cancelLigate(){ this.hold = null; if (this.mode === 'ligate') this.mode = 'void'; }
   endMode(reason){
+    if (this.mode === 'bench' && window.BENCH) window.BENCH.pointer('cancel', this.cur ? this.cur.x : 0, this.cur ? this.cur.y : 0);
     if (this.mode === 'seq') APP().cancelSeqDrag();
     if (this.mode === 'insert' && window.DNA3D) DNA3D.releaseInsert();
     if (this.mode === 'piece' && this.press) this.press.piece.classList.remove('held');
@@ -1337,6 +1367,7 @@ class HandUI {
   snip(e, S, stage){
     if (this.paused || !window.DNA3D) return;
     const p = this.at(e.ot);
+    if (window.BENCH && window.BENCH.active() && window.BENCH.wants(p.x, p.y)){ window.BENCH.snipAt(p.x, p.y); return; }
     const pick = DNA3D.pick(p.x, p.y);
     const onMol = pick === 'plasmid' || pick === 'viral' || pick === 'insert';
     if (stage === 'ends'){
