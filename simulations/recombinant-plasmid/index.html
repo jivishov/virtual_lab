@@ -667,7 +667,8 @@
     .msg.toast{top:auto;bottom:16px;left:12px;right:12px;max-width:none}
   }
   /* phones: the page itself grows and scrolls, as before */
-  @media (max-width:699px){
+  /* (also a one-column window shorter than 900 px, where the fitted tablet layout has no room: the page scrolls) */
+  @media (max-width:699px), (max-width:899px) and (max-height:899px){
     html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
     #app{height:auto;min-height:100%;grid-template-rows:auto 38vh auto auto}
     body[data-stage="scan"] #app,body[data-stage="pick"] #app{grid-template-rows:auto 30vh auto auto}
@@ -711,7 +712,7 @@
   body.hands #scenehint,#stage.short #scenehint{display:none}
   /* one column, a part that needs the room: the 3D view folds to a strip. It is still drawn and framed (no caption, no
      labels at that height), and its grip, on the line under it, opens it again */
-  @media (min-width:700px) and (max-width:899px){
+  @media (min-width:700px) and (max-width:899px) and (min-height:900px){
     body.strip3d #app{grid-template-rows:auto minmax(56px,1fr) auto auto}
   }
   #stage.strip #caption{display:none}
@@ -2048,7 +2049,7 @@ const tabs = el('#tabs'), crumb = el('#sidehead .crumb'), sideH = el('#sidehead 
       seqWrap = el('#seq'), seqScroll = el('#seqscroll'), hunt = el('#hunt'),
       molsegs = el('#molsegs'), seqLegend = el('#seqlegend'), zoom = el('#zoom');
 /* layout modes: two columns from 900 px wide; one column that still fits the screen from 700 px; below that the page scrolls */
-const TWO_COL = matchMedia('(min-width:900px)'), FLOW = matchMedia('(max-width:699px)');
+const TWO_COL = matchMedia('(min-width:900px)'), FLOW = matchMedia('(max-width:699px), (max-width:899px) and (max-height:899px)');
 
 /* ============================ icons ============================ */
 /* small 24px stroke icons; always decorative, the meaning travels in text or aria-label */
