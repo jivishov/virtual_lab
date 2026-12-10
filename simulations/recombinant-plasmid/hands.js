@@ -56,7 +56,8 @@ export const ENGINE_DEFAULTS = {
      the palms at about 0.39 to 0.89, low in the picture, with the wrist still inside it at the bottom of the screen. */
   box: {x0:0.15, x1:0.85, y0:0.25, y1:0.75},
   pinchDown: 0.25, pinchUp: 0.40, pinchFrames: 2, // thumb-index distance / palm width, with hysteresis
-  pinchIndexMin: 1.05,                            // the index must be out of the palm for a pinch (a fist is not a pinch)
+  pinchIndexMin: 0.8,                             // the index must be out of the palm for a pinch (a fist is not a pinch);
+                                                  // a tight pinch with the fingertip pads brings it down to about 0.9
   lossGraceMs: 250,                               // shorter losses keep the current state
   gestureScore: 0.6, gestureFrames: 4,            // canned gestures: score floor and consecutive frames
   holdMs: 700, pauseHoldMs: 800, cooldownMs: 1000, // every hold is under a second: arms tire
@@ -73,6 +74,7 @@ export const ENGINE_DEFAULTS = {
   twoMinGap: 1.2,                                 // two-hand gestures pause when the hands come closer than this, in palm widths
   edgeMargin: 0.035,                              // a hand this close to the picture's edge gets a warning before it is lost
   deadband: 1.2,                                  // px per frame of palm motion that counts as "still"
+  aimMs: 300, aimOpen: 0.7,                       // the fingertip offset from the palm is followed this slowly, only above this ratio
 };
 
 function features(h, aspect){
@@ -143,10 +145,10 @@ export class GestureEngine {
   setThresholds(o){
     if (o && o.down > 0 && o.up > o.down){ this.cfg.pinchDown = o.down; this.cfg.pinchUp = o.up; }
   }
-  map(pt){
+  map(pt, free){
     const b = this.cfg.box, mx = 1 - pt.x;
-    return {x: clamp((mx - b.x0) / (b.x1 - b.x0), 0, 1) * this.vw,
-            y: clamp((pt.y - b.y0) / (b.y1 - b.y0), 0, 1) * this.vh};
+    const x = (mx - b.x0) / (b.x1 - b.x0), y = (pt.y - b.y0) / (b.y1 - b.y0);
+    return free ? {x: x * this.vw, y: y * this.vh} : {x: clamp(x, 0, 1) * this.vw, y: clamp(y, 0, 1) * this.vh};
   }
 
   /* frames in, events out */
@@ -184,7 +186,7 @@ export class GestureEngine {
     if (P){
       const f = P.f;
       ev.push({type: 'cursor', t, visible: true, x: P.disp.x, y: P.disp.y,
-        closeness: f ? clamp((1.0 - f.pinch) / (1.0 - cfg.pinchDown), 0, 1) : 0,
+        closeness: f ? clamp((1.0 - (P.rs == null ? f.pinch : P.rs)) / (1.0 - cfg.pinchDown), 0, 1) : 0,
         pressed: !!P.press, dragging: !!(P.press && P.press.dragging), grabbing: !!P.grab,
         scissors: P.v.armed, two: !!this.two, size: f ? f.size : 0, stale: P.seen !== t,
         edge: f ? edgeOf(f, cfg.edgeMargin) : null, hscore: f ? f.hscore : 1,
@@ -328,9 +330,24 @@ export class GestureEngine {
     const geoFist = cMean < 0.9 && cMax < 1.1 && f.thumbOut < 1.05;
     const isFist = (f.gesture === 'Closed_Fist' && f.score >= cfg.gestureScore) || (geoFist && !blockedForFist);
 
-    // ---- cursor source point (fingertip midpoint, or the palm while grabbing), mapped and filtered
+    // ---- cursor source point (the aim point below, or the palm while grabbing), mapped and filtered
     const palmPx = this.map(f.palm);
-    const midPx = this.map(f.mid);
+    /* the aim point rides on the palm, which stays still while the fingers close. The fingertips, which move and
+       jitter most just as they touch, only set an offset from it that is followed slowly while the hand is open
+       and frozen from the moment the fingers start to close, so a pinch does not move the cursor */
+    const palmF = this.map(f.palm, true), midF = this.map(f.mid, true);
+    const offNow = {x: midF.x - palmF.x, y: midF.y - palmF.y};
+    // only an open, pointing hand moves the offset: not a pinch closing, a thumbs up, a V sign or a fist
+    const shaped = f.score >= cfg.gestureScore * 0.8 && ['Thumb_Up', 'Thumb_Down', 'Victory', 'Pointing_Up', 'Closed_Fist'].includes(f.gesture);
+    const vLike = f.curl[0] > 1.35 && f.curl[1] > 1.35 && f.curl[2] < 1.15 && f.curl[3] < 1.2;
+    const opening = f.pinch > cfg.aimOpen && (P.rs == null || f.pinch > P.rs - 0.03) && f.curl[0] > 1.1 && !shaped && !vLike
+      && !P.press && !P.held && !P.grab && !P.v.armed;
+    if (!P.aim) P.aim = {x: offNow.x, y: offNow.y, t};
+    else {
+      const a = opening ? 1 - Math.exp(-Math.max(0, t - P.aim.t) / cfg.aimMs) : 0;
+      P.aim.x += a * (offNow.x - P.aim.x); P.aim.y += a * (offNow.y - P.aim.y); P.aim.t = t;
+    }
+    const midPx = {x: clamp(palmF.x + P.aim.x, 0, this.vw), y: clamp(palmF.y + P.aim.y, 0, this.vh)};
     const wantSrc = P.grab ? 'palm' : 'mid';
     const rawSrc = wantSrc === 'palm' ? palmPx : midPx;
     if (P.lastRaw && P.src !== wantSrc){
@@ -385,9 +402,12 @@ export class GestureEngine {
         const o = this.onset(P, 'rs', +1, t);
         const pr = P.press;
         const v = this.velocity(P, o.t);
-        const click = !pr.dragging && (t - pr.t0) <= cfg.clickMaxMs;
+        /* the thumb can brush the index tip on the way into a fist: by the time it moves on, the index is curled into
+           the palm (about 0.6 to 0.75 here), where no pinch leaves it, so that is not a click */
+        const fisting = !pr.dragging && f.curl[0] < cfg.pinchIndexMin;
+        const click = !pr.dragging && !fisting && (t - pr.t0) <= cfg.clickMaxMs;
         ev.push({type: 'pinchup', t, ot: click ? pr.t0 : o.t, x: click ? pr.x : o.x, y: click ? pr.y : o.y, click, dragged: pr.dragging,
-                 vx: v.vx, vy: v.vy, dur: t - pr.t0, reason: 'release'});
+                 vx: v.vx, vy: v.vy, dur: t - pr.t0, reason: fisting ? 'cancel' : 'release'});
         P.press = null;
       }
     }
@@ -1238,7 +1258,13 @@ class HandUI {
     this.stopMomentum();
     if (this.paused || !this.cur) return;
     const p = this.at(e.ot != null ? e.ot : e.t);
-    if (this.practice){ this.press = {x: p.x, y: p.y}; this.cal.curMin = 1e9; return; }
+    if (this.practice){
+      this.press = {x: p.x, y: p.y}; this.cal.curMin = 1e9;
+      // the dot answers as soon as the fingers close, not only when they open again
+      const d = this.practice.stage === 'dots' && this.practiceDot();
+      if (d){ const r = d.getBoundingClientRect(); d.classList.toggle('press', Math.hypot(p.x - r.left - r.width / 2, p.y - r.top - r.height / 2) <= 60); }
+      return;
+    }
     const hit = document.elementFromPoint(p.x, p.y);
     const base = hit && hit.closest && hit.closest('#seqscroll .b');
     this.press = {x: p.x, y: p.y, lx: this.cur.x, ly: this.cur.y, t0: e.t, vx: 0, vy: 0, vt: e.t};
@@ -1568,14 +1594,23 @@ class HandUI {
     }
   }
   practiceUp(e){
+    /* any pinch that was let go counts, a click or a short drag: the practice is for finding the pinch, and a
+       hand that drifts a little while pinching must not be ignored. Where it closed or where it opened may be on target */
+    const letGo = e.reason === 'release' || e.click;
+    const pr = this.press, near = (cx, cy, rad) => Math.hypot(e.x - cx, e.y - cy) <= rad || (pr && Math.hypot(pr.x - cx, pr.y - cy) <= rad);
     if (this.practice && this.practice.stage === 'tilt'){
       const btn = this.practice.ov.querySelector('[data-a="next"]');
-      if (btn && e.click){ const r = btn.getBoundingClientRect(); if (e.x >= r.left - 8 && e.x <= r.right + 8 && e.y >= r.top - 8 && e.y <= r.bottom + 8){ this.setHover(null); this.practiceDots('pinch'); } }
+      if (btn && letGo){
+        const r = btn.getBoundingClientRect(), on = (x, y) => x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 8 && y <= r.bottom + 8;
+        if (on(e.x, e.y) || (pr && on(pr.x, pr.y))){ this.setHover(null); this.practiceDots('pinch'); }
+      }
       return;
     }
-    const d = this.practiceDot(); if (!d || !e.click) return;
+    const d = this.practiceDot(); if (!d) return;
+    d.classList.remove('press');
+    if (!letGo) return;
     const r = d.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    if (Math.hypot(e.x - cx, e.y - cy) > 60) return;
+    if (!near(cx, cy, 60)) return;
     if (this.cal.curMin < 1e8) this.cal.mins.push(this.cal.curMin);
     d.classList.add('done'); d.innerHTML = window.APP.ico('check');
     const p = this.practice;
