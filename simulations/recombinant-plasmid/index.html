@@ -1128,6 +1128,7 @@ en: {
   goalBtn:'Goal and guidelines', goalBtnTitle:'Show the goal and the guidelines for choosing the enzyme',
   edgeLegend:(n) => `${n} base pairs from each end`,
   bpShort:(n) => `${n} bp`,
+  tabQuestion:(n) => `Question ${n}`, tabProgress:'Progress',
   tabResult:'Result',
   tabEvidence:'Evidence', tabWhy:'Why',
   pagerLabel:'Parts of this step', partN:(n) => `Part ${n}`, tabGuide:'Guidelines', tabVerdict:'Verdict', tabDNA:'Recombinant DNA', tabCompare:'Step 17',
@@ -1504,6 +1505,7 @@ es: {
   goalBtn:'Meta y reglas', goalBtnTitle:'Mostrar la meta y las reglas para elegir la enzima',
   edgeLegend:(n) => `${n} pares de bases desde cada extremo`,
   bpShort:(n) => `${n} pb`,
+  tabQuestion:(n) => `Pregunta ${n}`, tabProgress:'Avance',
   tabResult:'Resultado',
   tabEvidence:'Evidencia', tabWhy:'Por qué',
   pagerLabel:'Partes de este paso', partN:(n) => `Parte ${n}`, tabGuide:'Reglas', tabVerdict:'Resultado', tabDNA:'ADN recombinante', tabCompare:'Paso 17',
@@ -2721,6 +2723,9 @@ function packSide(level = 0){
         const h = els[i].querySelector('h3');
         if (h){ const sp = h.querySelector('span:not(.cnt)'); return (sp || h).textContent.trim().split(/\s+·\s+|:\s+/)[0]; }
         if (els[i].querySelector('.msg')) return L.tabResult;
+        /* a row of quiet actions alone in a part (split from its card) is named by its action */
+        const qb = els[i].querySelector('.quietrow button');
+        if (qb) return qb.textContent.trim();
       }
       return '';
     };
@@ -3644,6 +3649,7 @@ function paneCheck(){
   nowDo(L.qTask(S.qIndex + 1, total), L.qWhy);
   const box = document.createElement('div');
   box.className = 'box';
+  box.dataset.tab = L.tabQuestion(S.qIndex + 1);
   const head = document.createElement('p');
   head.className = 'qhead';
   head.id = 'qhead';
@@ -3691,6 +3697,7 @@ function paneCheck(){
   }
   const done = QKEYS.filter(k => S.qDone[k]).length;
   const foot = document.createElement('div');
+  foot.dataset.tab = L.tabProgress;
   foot.innerHTML = meter() + `<p class="tiny" style="margin-top:6px">${L.qScore(done, total)}</p>`;
   body.appendChild(foot);
 }
