@@ -625,6 +625,9 @@
   #hcPractice .pdot.over{transform:scale(1.08)}
   #hcPractice .pdot.done{background:var(--ok);color:var(--ok-on);box-shadow:0 0 0 8px var(--ok-soft)}
   #hcPractice .pdot svg{width:30px;height:30px;stroke-width:3}
+  #hcPractice .tiltcv{display:block;width:min(368px,100%);aspect-ratio:4/3;height:auto;margin:10px auto 0;border-radius:var(--r-sm);background:#05070b}
+  #hcPractice .tiltacts{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+  #hcPractice .tiltacts .btn{flex:none}
 
   #hcTile [hidden],#hcPractice [hidden],.hcJoin[hidden]{display:none !important}
   /* joins to hold for ligase, in Build step 3 */
@@ -1014,6 +1017,10 @@ en: {
              'The mouse, the touch screen and the keyboard keep working.'],
   hcConsentNext:'First, a 30-second practice.',
   hcStart:'Turn on the camera', hcNotNow:'Not now',
+  hcTiltH:'Get ready: elbows on the desk, both hands up',
+  hcTiltHow:'Rest your elbows on the desk and raise your forearms. Tilt the screen until both hands are inside the dashed box in the picture below.',
+  hcTiltOk:'Both hands are in the box.', hcTiltCount:(n) => n === 1 ? '1 hand of 2 in the box' : `${n} hands of 2 in the box`,
+  hcTiltNext:'Continue',
   hcPracticeH:'Practice: move to each dot and pinch it',
   hcPracticeHow:'Touch your thumb and index finger together, then open them. The ring closes as your fingers close.',
   hcDot:(n) => `Dot ${n} of 3`,
@@ -1022,7 +1029,11 @@ en: {
   hcLoading:'Starting the camera and hand tracking…',
   hcLooking:'Looking for a hand', hcTracking:'Tracking your hand',
   hcDark:'Too dark: add light in front of you', hcNear:'Too close: move your hand back', hcFar:'Too far: bring your hand closer',
-  hcPaused:'Paused: show both open palms for a second to resume',
+  hcPaused:'Paused: show both open palms for a moment to resume',
+  hcEdgeLow:'Hand near the bottom edge: raise it a little', hcEdgeHigh:'Hand near the top edge: lower it a little',
+  hcEdgeSide:'Hand near the side edge: move it toward the middle',
+  hcBacklit:'Bright light behind you: turn away from the window or close the blind',
+  hcFarOnly:'A hand is in view but too far: sit closer, or this may be a neighbour’s hand',
   hcSlow:'Slow device: tracking one hand',
   hcCamOn:'Camera on', hcVideoOff:'Hide video', hcVideoOn:'Show video',
   hcSnipHere:'Snip over a molecule.', hcFlipped:'Piece turned round.', hcHoldSeal:'Keep holding to seal',
@@ -1038,7 +1049,8 @@ en: {
        flip:['Holding the piece, turn your wrist over','Turns the piece round'],
        seal:['Pinch and hold on a join','Ligase seals the ring'],
        thumb:['Thumbs up, held','Presses the step’s main button'],
-       pause:['Both palms open, held for a second','Pauses or resumes hand control']},
+       pause:['Both palms open, held for a moment','Pauses or resumes hand control'],
+       rest:['Lower your hands to rest','Nothing happens while they are out of view']},
   hcRepair:'The overhangs pair again: these ends fit each other.', hcNoRepair:'Blunt ends: nothing holds them together, so they drift apart.',
   hcEvidenceH:'Add evidence (pinch a sentence)',
   hcEvidence:['It cuts the plasmid only once.',
@@ -1317,6 +1329,10 @@ es: {
              'El mouse, la pantalla táctil y el teclado siguen funcionando.'],
   hcConsentNext:'Primero, una práctica de 30 segundos.',
   hcStart:'Encender la cámara', hcNotNow:'Ahora no',
+  hcTiltH:'Prepárate: codos en la mesa y las dos manos arriba',
+  hcTiltHow:'Apoya los codos en la mesa y levanta los antebrazos. Inclina la pantalla hasta que las dos manos queden dentro del recuadro punteado de la imagen de abajo.',
+  hcTiltOk:'Las dos manos están en el recuadro.', hcTiltCount:(n) => n === 1 ? '1 mano de 2 en el recuadro' : `${n} manos de 2 en el recuadro`,
+  hcTiltNext:'Continuar',
   hcPracticeH:'Práctica: lleva el cursor a cada punto y haz un pellizco (pinch)',
   hcPracticeHow:'Junta la punta del pulgar con la del índice y luego sepáralas. El anillo se cierra a medida que cierras los dedos.',
   hcDot:(n) => `Punto ${n} de 3`,
@@ -1325,7 +1341,11 @@ es: {
   hcLoading:'Encendiendo la cámara y el seguimiento de la mano…',
   hcLooking:'Buscando una mano', hcTracking:'Siguiendo tu mano',
   hcDark:'Muy oscuro: pon más luz frente a ti', hcNear:'Muy cerca: aleja la mano', hcFar:'Muy lejos: acerca la mano',
-  hcPaused:'En pausa: muestra las dos palmas abiertas un segundo para seguir',
+  hcPaused:'En pausa: muestra las dos palmas abiertas un momento para seguir',
+  hcEdgeLow:'Mano cerca del borde de abajo: súbela un poco', hcEdgeHigh:'Mano cerca del borde de arriba: bájala un poco',
+  hcEdgeSide:'Mano cerca del borde lateral: muévela hacia el centro',
+  hcBacklit:'Hay mucha luz detrás de ti: no te sientes de espaldas a la ventana o cierra la cortina',
+  hcFarOnly:'Se ve una mano, pero está muy lejos: acércate, o puede ser la mano de un compañero',
   hcSlow:'Equipo lento: se sigue una sola mano',
   hcCamOn:'Cámara encendida', hcVideoOff:'Ocultar el video', hcVideoOn:'Mostrar el video',
   hcSnipHere:'Haz el corte sobre una molécula.', hcFlipped:'Le diste la vuelta a la pieza.', hcHoldSeal:'Sigue sosteniendo para sellar',
@@ -1341,7 +1361,8 @@ es: {
        flip:['Con la pieza tomada, gira la muñeca','Le da la vuelta a la pieza'],
        seal:['Pellizco sostenido sobre una unión','La ligasa (ligase) sella el anillo'],
        thumb:['Pulgar arriba, sostenido','Presiona el botón principal del paso'],
-       pause:['Las dos palmas abiertas durante un segundo','Pausa o reanuda el control con la mano']},
+       pause:['Las dos palmas abiertas durante un momento','Pausa o reanuda el control con la mano'],
+       rest:['Baja las manos para descansar','No pasa nada mientras no se ven']},
   hcRepair:'Los salientes se vuelven a emparejar: estos extremos encajan.', hcNoRepair:'Extremos romos: nada los mantiene unidos, así que se separan.',
   hcEvidenceH:'Agregar evidencia (haz un pellizco sobre una oración)',
   hcEvidence:['Corta el plásmido una sola vez.',
@@ -1619,6 +1640,7 @@ const ICON = {
   camera:'<rect x="3" y="7" width="13" height="10.5" rx="2"/><path d="M16 11l5-3v9l-5-3"/>',
   eyeOff:'<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 7.6C4 9.4 2.5 12 2.5 12S6 18 12 18a9 9 0 0 0 4.2-1"/>',
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.7.4-1.2 1-1.2 1.8v.5M12 17h.01"/>',
+  rest:'<path d="M12 4.5v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/>',
 };
 const ico = (name, cls) =>
   `<svg class="i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON[name] || ''}</svg>`;
@@ -1778,7 +1800,7 @@ function toggleGuide(force){
 }
 const GUIDE_NOW = {intro:['move','pinch','thumb'], scan:['move','pinch','drag','thumb'], ends:['pinch','snip','fist','two'],
   check:['pinch','thumb'], pick:['pinch','drag','thumb'], build:['snip','drag','flip','seal','fist']};
-const GUIDE_ICON = {move:'hand', pinch:'pinch', drag:'drag', fist:'fist', two:'two', snip:'scissors', flip:'flip', seal:'seal', thumb:'thumb', pause:'pause'};
+const GUIDE_ICON = {move:'hand', pinch:'pinch', drag:'drag', fist:'fist', two:'two', snip:'scissors', flip:'flip', seal:'seal', thumb:'thumb', pause:'pause', rest:'rest'};
 function drawGuide(g){
   const now = GUIDE_NOW[STAGE_IDS[S.stage]] || [];
   const item = k => `<div class="gi"><span class="gic">${ico(GUIDE_ICON[k])}</span><b>${L.hcG[k][0]}</b><span>${L.hcG[k][1]}</span></div>`;

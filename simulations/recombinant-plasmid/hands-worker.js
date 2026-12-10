@@ -41,7 +41,7 @@ function pack(res){
     return {
       landmarks: lm.map(p => ({x: p.x, y: p.y, z: p.z})),
       world: res.worldLandmarks && res.worldLandmarks[i] ? res.worldLandmarks[i].map(p => ({x: p.x, y: p.y, z: p.z})) : null,
-      handedness: h ? h.categoryName : '',
+      handedness: h ? h.categoryName : '', hscore: h ? h.score : 1,
       gesture: g ? g.categoryName : 'None',
       score: g ? g.score : 0,
     };

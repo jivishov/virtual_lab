@@ -50,12 +50,16 @@ export class OneEuro {
 /* ============================== GestureEngine ============================== */
 export const ENGINE_DEFAULTS = {
   aspect: 640 / 480,
-  box: {x0:0.15, x1:0.85, y0:0.20, y1:0.80},   // inner camera box mapped to the whole viewport
+  /* inner camera box mapped to the whole viewport. A laptop camera sits on top of the lid: with elbows on the desk
+     and forearms raised, the hands show in the lower middle of the picture. The box is for the cursor point, the
+     fingertips, which sit about 0.14 of the picture above the palm and 0.2 above the wrist: ending it at 0.75 puts
+     the palms at about 0.39 to 0.89, low in the picture, with the wrist still inside it at the bottom of the screen. */
+  box: {x0:0.15, x1:0.85, y0:0.25, y1:0.75},
   pinchDown: 0.25, pinchUp: 0.40, pinchFrames: 2, // thumb-index distance / palm width, with hysteresis
   pinchIndexMin: 1.05,                            // the index must be out of the palm for a pinch (a fist is not a pinch)
   lossGraceMs: 250,                               // shorter losses keep the current state
   gestureScore: 0.6, gestureFrames: 4,            // canned gestures: score floor and consecutive frames
-  holdMs: 700, pauseHoldMs: 1000, cooldownMs: 1000,
+  holdMs: 700, pauseHoldMs: 800, cooldownMs: 1000, // every hold is under a second: arms tire
   lookMinMs: 60, lookMaxMs: 300,                  // press at the cursor from before the fingers began to close
   clickSlop: 18, clickMaxMs: 1500,                // px a click may drift; longer presses are holds or drags
   fistFrames: 3,
@@ -63,7 +67,11 @@ export const ENGINE_DEFAULTS = {
   holdGraceMs: 200,                               // a hold survives a classifier flicker this long
   flipDot: -0.2, flipFrames: 3,
   euro: {minCutoff: 0.8, beta: 0.012, dCutoff: 1.0},
-  sizeNear: 0.30, sizeFar: 0.055,                 // palm width as a share of the frame width
+  sizeNear: 0.30, sizeFar: 0.06,                  // palm width as a share of the frame width (status words only)
+  sizeIgnore: 0.045,                              // smaller hands are a neighbour's, further back: ignored
+  secondRatio: 0.55,                              // a second hand counts only if at least this share of the first's size
+  twoMinGap: 1.2,                                 // two-hand gestures pause when the hands come closer than this, in palm widths
+  edgeMargin: 0.035,                              // a hand this close to the picture's edge gets a warning before it is lost
   deadband: 1.2,                                  // px per frame of palm motion that counts as "still"
 };
 
@@ -83,8 +91,17 @@ function features(h, aspect){
     palm: mean(L, [0, 5, 9, 13, 17]),
     wrist: {x:L[0].x, y:L[0].y},
     size: Math.hypot((L[5].x - L[17].x), (L[5].y - L[17].y) / aspect),
-    gesture: h.gesture || 'None', score: h.score || 0, handedness: h.handedness || '',
+    box: L.reduce((b, p) => ({x0: Math.min(b.x0, p.x), x1: Math.max(b.x1, p.x), y0: Math.min(b.y0, p.y), y1: Math.max(b.y1, p.y)}),
+      {x0: 1, x1: 0, y0: 1, y1: 0}),
+    gesture: h.gesture || 'None', score: h.score || 0, handedness: h.handedness || '', hscore: h.hscore == null ? 1 : h.hscore,
   };
+}
+/* which picture edge a hand is about to leave by, if any (raw camera coordinates, not mirrored) */
+function edgeOf(f, m){
+  if (f.box.y1 > 1 - m) return 'low';
+  if (f.box.y0 < m) return 'high';
+  if (f.box.x0 < m || f.box.x1 > 1 - m) return 'side';
+  return null;
 }
 
 let trackSeq = 0;
@@ -137,7 +154,9 @@ export class GestureEngine {
     const ev = [], t = frame.t, cfg = this.cfg;
     this.t = t;
     const hands = (frame.hands || []).filter(h => h && h.landmarks && h.landmarks.length === 21);
-    const fs = hands.map(h => features(h, cfg.aspect));
+    const all = hands.map(h => features(h, cfg.aspect));
+    const fs = this.pickHands(all);
+    this.farOnly = all.length > 0 && fs.length === 0;
     this.assign(fs, t, ev);
 
     // pause works even while paused: both open palms, held
@@ -168,12 +187,29 @@ export class GestureEngine {
         closeness: f ? clamp((1.0 - f.pinch) / (1.0 - cfg.pinchDown), 0, 1) : 0,
         pressed: !!P.press, dragging: !!(P.press && P.press.dragging), grabbing: !!P.grab,
         scissors: P.v.armed, two: !!this.two, size: f ? f.size : 0, stale: P.seen !== t,
+        edge: f ? edgeOf(f, cfg.edgeMargin) : null, hscore: f ? f.hscore : 1,
         gesture: P.g.cnt >= cfg.gestureFrames ? P.g.label : 'None'});
     } else {
-      ev.push({type: 'cursor', t, visible: false});
+      ev.push({type: 'cursor', t, visible: false, farOnly: this.farOnly});
     }
     this.last = ev;
     return ev;
+  }
+
+  /* classroom: a neighbour's hands can be in the picture. Hands smaller than sizeIgnore are ignored; the primary
+     hand, once found, keeps its place until it is lost; a second hand counts only if it is near the first's size */
+  pickHands(fs){
+    const cfg = this.cfg;
+    fs = fs.filter(f => f.size >= cfg.sizeIgnore).sort((a, b) => b.size - a.size);
+    if (fs.length <= 1) return fs;
+    let first = fs[0];
+    if (this.p){
+      const d = f => Math.hypot(f.wrist.x - this.p.wrist.x, f.wrist.y - this.p.wrist.y);
+      const near = fs.reduce((a, b) => d(b) < d(a) ? b : a);
+      if (d(near) < 0.2) first = near;
+    }
+    const second = fs.find(f => f !== first && f.size >= first.size * cfg.secondRatio);
+    return second ? [first, second] : [first];
   }
 
   /* keep the primary hand primary until it is lost; match hands to tracks by wrist distance */
@@ -184,9 +220,10 @@ export class GestureEngine {
     let pf = null, sf = null;
     if (fs.length === 1){
       const f = fs[0];
-      if (this.p && (!this.s || dist(this.p, f) <= dist(this.s, f))) pf = f;
-      else if (this.s) sf = f;
-      else pf = f;
+      // once the other hand has gone (its track not seen since before the primary's), a single hand is the
+      // primary, even where the other hand last was: a stale track must not steal it
+      if (!this.p || !this.s || this.s.seen < this.p.seen || dist(this.p, f) <= dist(this.s, f)) pf = f;
+      else sf = f;
     } else if (fs.length >= 2){
       const [a, b] = fs;
       if (!this.p) { pf = a; sf = b; }
@@ -216,7 +253,8 @@ export class GestureEngine {
       if (this.s && t - this.s.seen <= cfg.lossGraceMs){
         // the other hand takes over, starting fresh
         const f = this.s.f; this.s = null;
-        this.p = newTrack(f, t, cfg); this.p.f = f; this.p.seen = this.p.born; this.p.suppress = true;
+        // a pinch already closed when it takes over belongs to the old role: it is ignored until let go
+        this.p = newTrack(f, t, cfg); this.p.f = f; this.p.seen = this.p.born; this.p.suppress = !!f && f.pinch < cfg.pinchUp;
         ev.push({type: 'found', t});
       }
     }
@@ -440,13 +478,19 @@ export class GestureEngine {
 
   /* both hands pinched: spread or close to zoom, twist to roll */
   stepTwo(t, ev){
-    const P = this.p, S = this.s;
+    const P = this.p, S = this.s, cfg = this.cfg;
     const both = P && S && P.held && S.held && P.seen === t && S.seen === t && !P.grab;
     if (both){
       const a = P.disp, b = S.disp;
       const d = Math.hypot(b.x - a.x, b.y - a.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
       const c = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
-      if (!this.two){
+      // hands that come close or cross lose tracking: closer than about 8 cm (1.2 palm widths) the gesture
+      // holds still, and it carries on from there, without a jump, once they part again
+      const gap = Math.hypot(P.f.mid.x - S.f.mid.x, (P.f.mid.y - S.f.mid.y) / cfg.aspect)
+        / Math.max(1e-6, (P.f.size + S.f.size) / 2);
+      const tooClose = gap < cfg.twoMinGap;
+      if (this.two && tooClose){ this.two = {d, ang, c, close: true}; }
+      else if (!this.two){
         if (P.press){
           ev.push({type: 'pinchup', t, x: P.press.x, y: P.press.y, click: false, dragged: false, vx: 0, vy: 0, dur: t - P.press.t0, reason: 'twohand'});
           P.press = null;
@@ -545,7 +589,7 @@ const HAND_LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10]
 const packResult = res => (res.landmarks || []).map((lm, i) => {
   const g = res.gestures && res.gestures[i] && res.gestures[i][0];
   const h = res.handedness && res.handedness[i] && res.handedness[i][0];
-  return {landmarks: lm, world: res.worldLandmarks && res.worldLandmarks[i], handedness: h ? h.categoryName : '',
+  return {landmarks: lm, world: res.worldLandmarks && res.worldLandmarks[i], handedness: h ? h.categoryName : '', hscore: h ? h.score : 1,
     gesture: g ? g.categoryName : 'None', score: g ? g.score : 0};
 });
 /* MediaPipe Tasks 1.2.x POSTs usage counters (task name, timings; no images) to odml.pa.googleapis.com once
@@ -756,8 +800,17 @@ export class HandSource {
       try {
         g.drawImage(v, 0, 0, 32, 24);
         const d = g.getImageData(0, 0, 32, 24).data;
-        let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+        let s = 0, edge = 0, ne = 0, mid = 0, nm = 0;
+        for (let i = 0, k = 0; i < d.length; i += 4, k++){
+          const y = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2], px = k % 32, py = (k / 32) | 0;
+          s += y;
+          if (px < 5 || px > 26 || py < 4){ edge += y; ne++; }                  // the sides and top: where a window shows
+          else if (px > 9 && px < 22 && py > 6 && py < 20){ mid += y; nm++; }   // the middle: the student
+        }
         this.onStatus(s / (d.length / 4) < 42 ? 'dark' : 'light');
+        // a window behind: the edges far brighter than the student in the middle
+        edge /= ne; mid /= nm;
+        this.onStatus(edge > 170 && edge - mid > 70 ? 'backlit' : 'frontlit');
       } catch (e){}
     }, 1000);
   }
@@ -878,12 +931,17 @@ class HandUI {
     if (!this.tile) return;
     const L = Lx();
     let key = 'hcTracking', warn = false;
+    const cfg = this.engine.cfg, now = performance.now();
+    // a window behind the student: a bright frame edge, a dark middle, and a hand found poorly or not at all
+    const lowConf = !this.visible ? now - (this.seenAt || 0) > 1500 : this.hs < 0.8;
     if (this.loading) key = 'hcLoading';
     else if (this.paused){ key = 'hcPaused'; warn = true; }
-    else if (!this.visible){ key = 'hcLooking'; warn = true; }
+    else if (this.backlit && lowConf){ key = 'hcBacklit'; warn = true; }
+    else if (!this.visible){ key = this.farOnly ? 'hcFarOnly' : this.light === 'dark' ? 'hcDark' : 'hcLooking'; warn = true; }
     else if (this.light === 'dark'){ key = 'hcDark'; warn = true; }
-    else if (this.size > this.engine.cfg.sizeNear){ key = 'hcNear'; warn = true; }
-    else if (this.size && this.size < this.engine.cfg.sizeFar){ key = 'hcFar'; warn = true; }
+    else if (this.edge){ key = this.edge === 'low' ? 'hcEdgeLow' : this.edge === 'high' ? 'hcEdgeHigh' : 'hcEdgeSide'; warn = true; }
+    else if (this.size > cfg.sizeNear){ key = 'hcNear'; warn = true; }
+    else if (this.size && this.size < cfg.sizeFar){ key = 'hcFar'; warn = true; }
     const st = this.tile.querySelector('.st');
     if (st.dataset.k === key) return;
     st.dataset.k = key;
@@ -909,18 +967,35 @@ class HandUI {
     return evs;
   }
   skeleton(frame){
-    const g = this.ctx; if (!g) return;
-    const W = this.canvas.width, H = this.canvas.height;
+    if (this.ctx) this.drawCam(this.ctx, this.canvas.width, this.canvas.height, frame, false);
+    const p = this.practice;
+    if (p && p.stage === 'tilt' && p.cx){ this.drawCam(p.cx, p.cv.width, p.cv.height, frame, true); this.tiltTick(frame); }
+  }
+  /* the camera picture as the student sees it (mirrored): the box that moves the cursor, and the hands */
+  drawCam(g, W, H, frame, withVideo){
+    const k = W / 368;
     g.clearRect(0, 0, W, H);
+    if (withVideo){
+      g.fillStyle = '#05070b'; g.fillRect(0, 0, W, H);
+      const v = this.video;
+      if (v && !this.videoOff && this.opts.source === 'camera' && v.readyState >= 2){
+        g.save(); g.translate(W, 0); g.scale(-1, 1); g.globalAlpha = 0.85; g.drawImage(v, 0, 0, W, H); g.restore();
+      }
+    }
+    const b = this.engine.cfg.box;
+    g.save();
+    g.setLineDash([9 * k, 7 * k]); g.lineWidth = 2.5 * k; g.strokeStyle = 'rgba(255,255,255,.7)';
+    g.strokeRect(b.x0 * W, b.y0 * H, (b.x1 - b.x0) * W, (b.y1 - b.y0) * H);
+    g.restore();
     (frame.hands || []).forEach((h, i) => {
       const P = h.landmarks.map(p => [(1 - p.x) * W, p.y * H]);
-      g.lineWidth = 4; g.lineCap = 'round';
+      g.lineWidth = 4 * k; g.lineCap = 'round';
       g.strokeStyle = i === 0 ? 'rgba(255,140,66,.95)' : 'rgba(160,170,192,.9)';
       g.beginPath();
-      for (const [a, b] of HAND_LINKS){ g.moveTo(P[a][0], P[a][1]); g.lineTo(P[b][0], P[b][1]); }
+      for (const [a, c] of HAND_LINKS){ g.moveTo(P[a][0], P[a][1]); g.lineTo(P[c][0], P[c][1]); }
       g.stroke();
       g.fillStyle = '#fff';
-      for (const [x, y] of P){ g.beginPath(); g.arc(x, y, 3.2, 0, Math.PI * 2); g.fill(); }
+      for (const [x, y] of P){ g.beginPath(); g.arc(x, y, 3.2 * k, 0, Math.PI * 2); g.fill(); }
     });
   }
 
@@ -1029,6 +1104,9 @@ class HandUI {
         const wasVisible = this.visible;
         this.visible = !!e.visible && !this.paused;
         if (e.size != null) this.size = e.size;
+        this.farOnly = !!e.farOnly;
+        this.edge = e.visible ? e.edge || null : null;
+        if (e.visible){ this.seenAt = performance.now(); this.hs = this.hs == null ? (e.hscore ?? 1) : this.hs * 0.8 + 0.2 * (e.hscore ?? 1); }
         if (!e.visible){ this.cur = this.cur || null; this.setHover(null); this.lens.classList.remove('on'); this.paintStatus(); this.cursorState = {}; return; }
         this.locate(e);
         const {x, y} = this.cur;
@@ -1056,7 +1134,7 @@ class HandUI {
         else if (this.mode === 'ligate' && this.press){
           if (Math.hypot(x - this.press.x, y - this.press.y) > 48){ this.cancelLigate(); }
           else {
-            const p = clamp((e.t - this.press.t0) / 1200, 0, 1);
+            const p = clamp((e.t - this.press.t0) / 700, 0, 1);  // under a second: arms tire
             this.hold = {kind: 'seal', progress: p};
             if (p >= 1){ this.press.done = true; this.mode = 'done'; this.hold = null; this.clickSel('[data-fk="b-seal"]'); }
           }
@@ -1091,7 +1169,8 @@ class HandUI {
         if (this.overStage(e.centre.x, e.centre.y) || this.mode === 'orbit'){ this.stopMomentum(); this.endMode('twohand'); this.mode = 'two'; }
         return;
       case 'twohand':
-        if (this.mode === 'two' && window.DNA3D){ DNA3D.zoom(e.scale); DNA3D.roll(e.angle); }
+        // a gain of 1.5, so a small change in the hands' spread is enough and they never need to come close
+        if (this.mode === 'two' && window.DNA3D){ DNA3D.zoom(Math.pow(e.scale, 1.5)); DNA3D.roll(e.angle); }
         return;
       case 'twohandend': if (this.mode === 'two') this.mode = null; return;
       case 'scissors': return;
@@ -1376,23 +1455,65 @@ class HandUI {
   }
 
   /* ---------- first-run practice: three dots, which also calibrate the pinch ---------- */
+  /* step 0, posture: elbows on the desk, forearms up, screen tilted until both hands sit in the box.
+     It moves on by itself once both hands are in the box for half a second (or one hand for 3 s), or on Continue. */
   startPractice(done){
-    const L = Lx();
+    const L = Lx(), ico = window.APP.ico;
     const ov = document.createElement('div');
     ov.id = 'hcPractice';
-    const pts = [[0.26, 0.42], [0.74, 0.42], [0.5, 0.74]];
-    ov.innerHTML = `<div class="card" role="dialog" aria-labelledby="hcPracticeH"><h2 id="hcPracticeH">${L.hcPracticeH}</h2><p>${L.hcPracticeHow}</p>
-      <p class="cnt" aria-live="polite"></p><div class="quietrow bare"><button class="quiet" type="button">${window.APP.ico('arrow')}<span>${L.hcSkip}</span></button></div></div>`
-      + pts.map((p, i) => `<div class="pdot" data-i="${i}" style="left:${p[0] * 100}%;top:${p[1] * 100}%"${i ? ' hidden' : ''}>${i + 1}</div>`).join('');
+    ov.innerHTML = `<div class="card tilt" role="dialog" aria-labelledby="hcTiltH"><h2 id="hcTiltH">${L.hcTiltH}</h2><p>${L.hcTiltHow}</p>
+      <canvas class="tiltcv" width="368" height="276" aria-hidden="true"></canvas>
+      <p class="cnt" aria-live="polite"></p>
+      <div class="tiltacts"><button class="btn pri" type="button" data-a="next">${ico('arrow')}<span>${L.hcTiltNext}</span></button>
+      <button class="quiet" type="button" data-a="skip">${ico('x')}<span>${L.hcSkip}</span></button></div></div>`;
     document.body.appendChild(ov);
-    this.practice = {ov, i: 0, done, t0: performance.now()};
+    const cv = ov.querySelector('.tiltcv');
+    this.practice = {ov, i: 0, done, t0: performance.now(), stage: 'tilt', cv, cx: cv.getContext('2d'), inBox: 0, since: null, n: -1};
     this.engine.setThresholds({down: 0.4, up: 0.55});
-    ov.querySelector('.quiet').onclick = () => this.endPractice(false);
+    ov.querySelector('[data-a="next"]').onclick = () => this.practiceDots('button');
+    ov.querySelector('[data-a="skip"]').onclick = () => this.endPractice(false);
+    ov.querySelector('[data-a="next"]').focus({preventScroll: true});
+    this.tiltCount(0);
+  }
+  tiltCount(n){
+    const p = this.practice; if (!p || p.n === n) return;
+    p.n = n;
+    p.ov.querySelector('.cnt').textContent = n >= 2 ? Lx().hcTiltOk : Lx().hcTiltCount(n);
+  }
+  tiltTick(frame){
+    // timed from when the student sees the count: with the camera, the first result can arrive seconds after
+    // its frame was taken (the model warming up), so the page clock is used; synthetic frames keep their own time
+    const p = this.practice, b = this.engine.cfg.box, t = this.opts.source === 'camera' ? performance.now() : frame.t;
+    // in place: the fingertips (the cursor point) inside the box, and the whole hand inside the picture
+    const n = (frame.hands || []).filter(h => {
+      const L = h.landmarks; if (!L || L.length !== 21) return false;
+      const mx = 1 - (L[4].x + L[8].x) / 2, my = (L[4].y + L[8].y) / 2;
+      return mx >= b.x0 && mx <= b.x1 && my >= b.y0 && my <= b.y1 && L.every(p => p.x > 0.01 && p.x < 0.99 && p.y > 0.01 && p.y < 0.99);
+    }).length;
+    this.tiltCount(Math.min(2, n));
+    const want = n >= 2 ? 500 : n === 1 ? 3000 : Infinity;
+    if (n !== p.inBox){ p.inBox = n; p.since = t; }
+    if (p.since != null && t - p.since >= want) this.practiceDots(n >= 2 ? 'two hands' : 'one hand');
+  }
+  practiceDots(why){
+    const p = this.practice; if (!p || p.stage !== 'tilt') return;
+    const L = Lx();
+    p.stage = 'dots'; p.cx = null; this.tiltWhy = why; this.setHover(null);
+    const pts = [[0.26, 0.42], [0.74, 0.42], [0.5, 0.74]];
+    p.ov.innerHTML = `<div class="card" role="dialog" aria-labelledby="hcPracticeH"><h2 id="hcPracticeH">${L.hcPracticeH}</h2><p>${L.hcPracticeHow}</p>
+      <p class="cnt" aria-live="polite"></p><div class="quietrow bare"><button class="quiet" type="button">${window.APP.ico('arrow')}<span>${L.hcSkip}</span></button></div></div>`
+      + pts.map((q, i) => `<div class="pdot" data-i="${i}" style="left:${q[0] * 100}%;top:${q[1] * 100}%"${i ? ' hidden' : ''}>${i + 1}</div>`).join('');
+    p.ov.querySelector('.quiet').onclick = () => this.endPractice(false);
     this.practiceCount();
   }
   practiceCount(){ const p = this.practice; if (p) p.ov.querySelector('.cnt').textContent = Lx().hcDot(Math.min(3, p.i + 1)); }
   practiceDot(){ const p = this.practice; return p ? p.ov.querySelector(`.pdot[data-i="${p.i}"]`) : null; }
   practiceMove(){
+    if (this.practice && this.practice.stage === 'tilt'){
+      const btn = this.practice.ov.querySelector('[data-a="next"]');
+      if (btn && this.cur){ const r = btn.getBoundingClientRect(); this.setHover(this.cur.x >= r.left && this.cur.x <= r.right && this.cur.y >= r.top && this.cur.y <= r.bottom ? btn : null); }
+      return;
+    }
     const d = this.practiceDot(); if (!d || !this.cur) return;
     const r = d.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const over = Math.hypot(this.cur.x - cx, this.cur.y - cy) < 52;
@@ -1404,6 +1525,11 @@ class HandUI {
     }
   }
   practiceUp(e){
+    if (this.practice && this.practice.stage === 'tilt'){
+      const btn = this.practice.ov.querySelector('[data-a="next"]');
+      if (btn && e.click){ const r = btn.getBoundingClientRect(); if (e.x >= r.left - 8 && e.x <= r.right + 8 && e.y >= r.top - 8 && e.y <= r.bottom + 8){ this.setHover(null); this.practiceDots('pinch'); } }
+      return;
+    }
     const d = this.practiceDot(); if (!d || !e.click) return;
     const r = d.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     if (Math.hypot(e.x - cx, e.y - cy) > 60) return;
@@ -1489,6 +1615,7 @@ export async function enable(opts = {}){
       if (kind === 'slow'){ if (window.DNA3D && DNA3D.quality) DNA3D.quality(true); if (!slowNoted){ slowNoted = true; window.APP.note(Lx().hcSlow); } }
       if (kind === 'fast'){ if (window.DNA3D && DNA3D.quality) DNA3D.quality(false); }
       if (kind === 'dark' || kind === 'light'){ ui.light = kind; ui.paintStatus(); }
+      if (kind === 'backlit' || kind === 'frontlit'){ ui.backlit = kind === 'backlit'; ui.paintStatus(); }
       if (kind === 'fail'){ window.APP.note(Lx().hcLoadFail); disable(); }
     }, {delegate: opts.delegate, worker: opts.worker});
     try { await source.start(ui.video); }
@@ -1527,7 +1654,7 @@ export function state(){
     on, source: srcKind, loaded: true,
     paused: ui ? ui.paused : false, visible: ui ? ui.visible : false,
     cursor: ui && ui.cur ? {x: ui.cur.x, y: ui.cur.y} : null,
-    mode: ui ? ui.mode : null, practice: !!(ui && ui.practice),
+    mode: ui ? ui.mode : null, practice: !!(ui && ui.practice), practiceStage: ui && ui.practice ? ui.practice.stage : null, tiltWhy: ui ? ui.tiltWhy || null : null,
     hover: ui && ui.hoverEl ? (ui.hoverEl.dataset.fk || ui.hoverEl.id || ui.hoverEl.className || ui.hoverEl.tagName) : null,
     base: ui && ui.base ? +ui.base.dataset.pos : null,
     hold: ui && ui.hold ? {...ui.hold} : null,
