@@ -4188,6 +4188,7 @@ if (renderer){
   }
   function addLabel(text, pos, hex, scale){
     const s = sprite(text, hex, scale);
+    s.userData.text = text;
     s.position.copy(pos);
     s.renderOrder = 10;
     world.add(s); labels.push(s);
@@ -4403,6 +4404,7 @@ if (renderer){
         if (viral) viral.visible = true;
       }
       showMarks();
+      reframe();
     },
     cut(enzId){
       const n = ALL_SITES.plasmid[enzId].length;
@@ -4437,12 +4439,14 @@ if (renderer){
                new THREE.Vector3(V.x, -3.0, 0), hex, 1.0);
       shownCut = enzId;
       dirty = true;
+      reframe();
     },
     build(what, enzId, dir){
       if (what === 'reset'){ restoreMolecules(); if (viral) viral.visible = true; shownBuild = ''; return; }
       if (what === 'cut'){ buildCut(enzId, true); shownBuild = 'cut'; }
       if (what === 'fit'){ buildFit(enzId, dir, true); shownBuild = 'fit:' + dir; }
       if (what === 'seal'){ buildSeal(enzId, dir, true); shownBuild = 'seal:' + dir; }
+      reframe();
     },
   };
   API.redraw = () => { lastStage = null; dirty = true; };
@@ -4450,11 +4454,12 @@ if (renderer){
   /* keep labels from sitting on top of one another */
   const pv = new THREE.Vector3();
   /* the cards laid over the 3D view, as boxes in its own coordinates: a label under one is left out like any overlap */
-  const OVERLAYS = ['caption', 'scenehint', 'stagetools', 'hcTile'].map(id => document.getElementById(id));
+  /* (the hand camera's tile exists only once hand control has been turned on, so they are looked up each time) */
+  const overlays = () => ['caption', 'scenehint', 'stagetools', 'hcTile'].map(id => document.getElementById(id));
   function overlayBoxes(){
     const c = canvas.getBoundingClientRect(), out = [];
     if (!c.width || !c.height) return out;
-    for (const n of OVERLAYS){
+    for (const n of overlays()){
       if (!n || n.hidden || n.offsetParent === null) continue;
       const r = n.getBoundingClientRect(); if (!r.width || !r.height) continue;
       out.push({x0: (r.left - c.left) / c.width * 2 - 1, x1: (r.right - c.left) / c.width * 2 - 1,
@@ -4480,13 +4485,147 @@ if (renderer){
       boxes.push(box);
     }
   }
-  /* frame both molecules (about x = -15 to 14) until the student moves the camera */
+  /* ---------- framing ----------
+     Until the student turns or zooms the view, the camera frames both molecules whole, with every label inside the view
+     and clear of the cards laid over it (caption, drag hint, tools, hand camera). It always looks from the same direction;
+     what changes is how far back it stands and where the picture sits in the view (a projection offset, so the centre
+     the student turns about stays put). Every vertex and every label plate is projected, and the nearest distance at
+     which all of them fit is used: the molecules fill the view's limiting dimension, whatever its shape */
   let userMoved = false;
   const resetBtn = document.getElementById('resetView');
   controls.addEventListener('start', () => { userMoved = true; resetBtn.hidden = false; });
   controls.addEventListener('change', () => { dirty = true; });
   const VIEW = new THREE.Vector3(-1, 7.5, 27);
   const TARGET = new THREE.Vector3(-0.5, 0, 0);
+  /* the camera's axes when it looks along VIEW: with them a point's depth and offset are worked out once, and each
+     distance tried costs one division per point */
+  const AX = (() => { const m = new THREE.Matrix4().lookAt(VIEW, new THREE.Vector3(), camera.up);
+    return [0, 1, 2].map(i => new THREE.Vector3().setFromMatrixColumn(m, i)); })();
+  const viewOff = {x: 0, y: 0};
+  function applyOffset(w, h){
+    if (viewOff.x || viewOff.y) camera.setViewOffset(w, h, -viewOff.x, -viewOff.y, w, h);
+    else camera.clearViewOffset();
+  }
+  /* the two molecules at rest, the frame every step starts from: Cut and Build then never need the camera to jump */
+  function restEnvelope(){
+    const pl = [], vi = [], ax = new THREE.Vector3(1, 0, 0), c = new THREE.Vector3(P.x, P.y, P.z), m = 0.72;
+    for (let i = 0; i < 72; i++) for (let j = 0; j < 8; j++){
+      const a = i / 72 * Math.PI * 2, b = j / 8 * Math.PI * 2, r = P.R + Math.cos(b) * m;
+      pl.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(b) * m, Math.sin(a) * r).applyAxisAngle(ax, P.tilt).add(c));
+    }
+    for (let i = 0; i <= 12; i++) for (let j = 0; j < 8; j++){
+      const x = V.x - V.len / 2 - 0.16 + i / 12 * (V.len + 0.32), b = j / 8 * Math.PI * 2;
+      vi.push(new THREE.Vector3(x, V.y + Math.cos(b) * 0.69, V.z + Math.sin(b) * 0.69));
+    }
+    return [pl, vi];
+  }
+  const pw = new THREE.Vector3();
+  /* what is drawn, as camera-relative coordinates: one group of points per molecule (the rest shape included), and the
+     labels with their plates' half sizes in pixels. Moves under way are taken at their end */
+  function fitInput(){
+    const saved = tweens.map(tw => [tw, tw.key === 'rotation' ? new THREE.Vector3(tw.obj.rotation.x, tw.obj.rotation.y, tw.obj.rotation.z) : tw.obj[tw.key].clone()]);
+    saved.forEach(([tw]) => tw.set(tw.to));
+    const freed0 = freedLabel && fragment ? freedLabel.position.clone() : null;
+    if (freed0) freedLabel.position.copy(fragment.position).add(freedOff);
+    world.updateMatrixWorld(true);
+    const T0 = controls.target, q = (x, y, z, out) => { const dx = x - T0.x, dy = y - T0.y, dz = z - T0.z;
+      out.push(dx * AX[0].x + dy * AX[0].y + dz * AX[0].z, dx * AX[1].x + dy * AX[1].y + dz * AX[1].z, dx * AX[2].x + dy * AX[2].y + dz * AX[2].z); };
+    const groups = restEnvelope().map(pts => { const out = []; pts.forEach(p => { p.applyMatrix4(world.matrixWorld); q(p.x, p.y, p.z, out); }); return out; });
+    for (const g of [plasmid, viral, fragment, recomb]){
+      if (!g || !g.parent || !g.visible) continue;
+      const out = [];
+      g.traverseVisible(o => {
+        if (!o.isMesh || o.geometry === rungGeo || !o.geometry.attributes.position) return;
+        const pos = o.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++){ pw.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); q(pw.x, pw.y, pw.z, out); }
+      });
+      groups.push(out);
+    }
+    const labs = labels.map(s => { s.getWorldPosition(pw); const out = []; q(pw.x, pw.y, pw.z, out);
+      const h = s.userData.px * 98 / 50; return {q: out, hw: h * s.userData.ar / 2, hh: h / 2}; });
+    if (freed0) freedLabel.position.copy(freed0);
+    saved.forEach(([tw, v]) => tw.set(v));
+    world.updateMatrixWorld(true);
+    return {groups, labs};
+  }
+  /* the cards over the view, in its pixels, with a little room around them */
+  function chipRects(c){
+    const out = [];
+    for (const n of overlays()){
+      if (!n || n.hidden || n.offsetParent === null) continue;
+      const r = n.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
+      out.push({x0: r.left - c.left - 6, y0: r.top - c.top - 6, x1: r.right - c.left + 6, y1: r.bottom - c.top + 6});
+    }
+    return out;
+  }
+  function frame(W, H){
+    const c = canvas.getBoundingClientRect(), chips = chipRects(c), {groups, labs} = fitInput();
+    const F = H / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), M = 10;
+    /* every molecule's and label's box at distance d, in pixels, before any offset */
+    const boxes = d => {
+      const out = [];
+      for (const g of groups){
+        if (!g.length) continue;
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (let i = 0; i < g.length; i += 3){
+          const z = d - g[i + 2]; if (z < 0.5) return null;
+          const x = W / 2 + F * g[i] / z, y = H / 2 - F * g[i + 1] / z;
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+        out.push({x0, y0, x1, y1});
+      }
+      for (const l of labs){
+        const z = d - l.q[2]; if (z < 0.5) return null;
+        const x = W / 2 + F * l.q[0] / z, y = H / 2 - F * l.q[1] / z;
+        out.push({x0: x - l.hw, y0: y - l.hh, x1: x + l.hw, y1: y + l.hh});
+      }
+      return out;
+    };
+    /* the offset nearest the centred one that keeps every box inside the view and off every card, or null */
+    const place = d => {
+      const bx = boxes(d); if (!bx) return null;
+      const minX = Math.min(...bx.map(b => b.x0)), maxX = Math.max(...bx.map(b => b.x1));
+      const minY = Math.min(...bx.map(b => b.y0)), maxY = Math.max(...bx.map(b => b.y1));
+      const ax0 = M - minX, ax1 = W - M - maxX, ay0 = M - minY, ay1 = H - M - maxY;
+      if (ax0 > ax1 || ay0 > ay1) return null;
+      const forb = [];
+      for (const b of bx) for (const k of chips) forb.push({x0: k.x0 - b.x1, x1: k.x1 - b.x0, y0: k.y0 - b.y1, y1: k.y1 - b.y0});
+      const px = (ax0 + ax1) / 2, py = (ay0 + ay1) / 2;
+      const xs = [px, ax0, ax1], ys = [py, ay0, ay1];
+      for (const f of forb){ xs.push(f.x0, f.x1); ys.push(f.y0, f.y1); }
+      let best = null, bd = Infinity;
+      for (const x of xs){
+        if (x < ax0 - 1e-6 || x > ax1 + 1e-6) continue;
+        for (const y of ys){
+          if (y < ay0 - 1e-6 || y > ay1 + 1e-6) continue;
+          if (forb.some(f => x > f.x0 + 1e-6 && x < f.x1 - 1e-6 && y > f.y0 + 1e-6 && y < f.y1 - 1e-6)) continue;
+          const dd = (x - px) ** 2 + (y - py) ** 2;
+          if (dd < bd){ bd = dd; best = {x, y}; }
+        }
+      }
+      return best;
+    };
+    let lo = controls.minDistance, hi = controls.maxDistance, at = place(hi);
+    if (at){
+      for (let i = 0; i < 16; i++){ const mid = (lo + hi) / 2, p = place(mid); if (p){ hi = mid; at = p; } else lo = mid; }
+    } else {
+      /* too small a view for everything: stand back as far as allowed, centred */
+      const bx = boxes(hi) || [];
+      at = bx.length ? {x: (W - Math.min(...bx.map(b => b.x0)) - Math.max(...bx.map(b => b.x1))) / 2, y: (H - Math.min(...bx.map(b => b.y0)) - Math.max(...bx.map(b => b.y1))) / 2} : {x: 0, y: 0};
+    }
+    camera.position.copy(controls.target).add(VIEW.clone().setLength(hi));
+    camera.lookAt(controls.target);
+    viewOff.x = Math.round(at.x); viewOff.y = Math.round(at.y);
+    applyOffset(W, H);
+  }
+  /* the scene changed (a step, a cut, a build move, a card's size): frame it again unless the student has moved the view */
+  function reframe(){
+    if (userMoved || bench) return;
+    const r = canvas.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
+    frame(r.width, r.height);
+    dirty = true;
+  }
   function resize(){
     const r = canvas.getBoundingClientRect();
     const w = Math.max(1, r.width), h = Math.max(1, r.height);
@@ -4494,13 +4633,8 @@ if (renderer){
     camera.aspect = w / h; camera.updateProjectionMatrix();
     /* a short view keeps its room for the molecules: the drag hint steps aside */
     document.getElementById('stage').classList.toggle('short', h < 240);
-    if (!userMoved){
-      /* frame both molecules to the view's shape: their width (about 33 units with room for the labels) or
-         their height (about 12), whichever needs the camera further back */
-      const t = Math.tan(THREE.MathUtils.degToRad(21));
-      const d = Math.max(6.2 / t, 16.5 / (t * camera.aspect));
-      camera.position.copy(controls.target).add(VIEW.clone().setLength(d));
-    }
+    if (!userMoved && !bench) frame(w, h);
+    else applyOffset(w, h);
     labels.forEach(sizeLabel);
     dirty = true;
     /* a new size clears the canvas: draw again before it is shown, so a splitter drag does not flicker
@@ -4510,7 +4644,37 @@ if (renderer){
   }
   addEventListener('resize', resize);
   new ResizeObserver(resize).observe(canvas);
+  /* a card over the view that grows or goes (a longer caption, the hint stepping aside) moves the frame */
+  let chipRaf = 0;
+  const chipRO = new ResizeObserver(() => { if (!chipRaf) chipRaf = requestAnimationFrame(() => { chipRaf = 0; reframe(); }); });
+  overlays().forEach(n => n && chipRO.observe(n));
   resize();
+  /* where everything is drawn now, in the view's pixels: each molecule's box (every vertex), each label's plate and the
+     cards over the view. For checks */
+  API.frameReport = () => {
+    const c = canvas.getBoundingClientRect(), W = c.width, H = c.height, v = new THREE.Vector3();
+    camera.updateMatrixWorld(); world.updateMatrixWorld(true);
+    const px = p => { v.copy(p).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
+    const r1 = n => Math.round(n * 10) / 10;
+    const mols = [];
+    for (const [name, g] of [['plasmid', plasmid], ['viral', viral], ['fragment', fragment], ['recomb', recomb]]){
+      if (!g || !g.parent || !g.visible) continue;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      g.traverseVisible(o => {
+        if (!o.isMesh || !o.geometry.attributes.position) return;
+        const pos = o.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++){
+          const [x, y] = px(pw.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
+          x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        }
+      });
+      mols.push({name, x0: r1(x0), y0: r1(y0), x1: r1(x1), y1: r1(y1)});
+    }
+    const labs = labels.map(s => { const [x, y] = px(s.getWorldPosition(pw)); const h = s.userData.px * 98 / 50, w = h * s.userData.ar;
+      return {text: s.userData.text, visible: s.visible, x0: r1(x - w / 2), y0: r1(y - h / 2), x1: r1(x + w / 2), y1: r1(y + h / 2)}; });
+    const chips = chipRects(c).map(k => ({x0: k.x0 + 6, y0: k.y0 + 6, x1: k.x1 - 6, y1: k.y1 - 6}));
+    return {W: r1(W), H: r1(H), moved: userMoved, dist: r1(camera.position.distanceTo(controls.target)), off: {...viewOff}, mols, labels: labs, chips};
+  };
   /* back to the framed view of both molecules */
   API.resetView = () => {
     userMoved = false;
