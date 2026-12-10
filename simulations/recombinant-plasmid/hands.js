@@ -120,7 +120,7 @@ function newTrack(f, t, cfg){
     g: {label: 'None', cnt: 0, lastT: 0},
     fistCnt: 0, notFistCnt: 0, grab: null,
     v: {armed: false, lastV: 0},
-    flip: {n0: null, cnt: 0},
+    flip: {n0: null, cnt: 0, out: false},
     disp: {x: 0, y: 0}, f: null,
   };
 }
@@ -376,7 +376,7 @@ export class GestureEngine {
         P.disp = {x: o.x, y: o.y};
         P.hist[P.hist.length - 1].x = o.x; P.hist[P.hist.length - 1].y = o.y;
         P.press = {t0: t, x: o.x, y: o.y, maxD: 0, dragging: false, lastX: o.x, lastY: o.y, moveFrames: 0, prevR: f.pinch};
-        P.flip.n0 = f.normal; P.flip.cnt = 0;
+        P.flip.n0 = f.normal; P.flip.cnt = 0; P.flip.out = false;
         ev.push({type: 'pinchdown', t, ot: o.t, x: o.x, y: o.y});
       }
     } else if (pm === 'up'){
@@ -408,11 +408,16 @@ export class GestureEngine {
           ev.push({type: 'dragmove', t, x: P.disp.x, y: P.disp.y, dx: P.disp.x - pr.lastX, dy: P.disp.y - pr.lastY, sx: pr.x, sy: pr.y});
         }
         pr.lastX = P.disp.x; pr.lastY = P.disp.y;
-        // turning the wrist over while holding
+        /* turning the wrist over while holding: one flip. Turning it back only re-arms (no second flip),
+           so "over and back" turns the piece once; doing it twice turns it twice */
         if (P.flip.n0){
-          if (dot3(f.normal, P.flip.n0) < cfg.flipDot){
-            if (++P.flip.cnt >= cfg.flipFrames){ ev.push({type: 'flip', t, x: P.disp.x, y: P.disp.y}); P.flip.n0 = f.normal; P.flip.cnt = 0; }
-          } else P.flip.cnt = 0;
+          const d = dot3(f.normal, P.flip.n0);
+          if (!P.flip.out){
+            if (d < cfg.flipDot){
+              if (++P.flip.cnt >= cfg.flipFrames){ ev.push({type: 'flip', t, x: P.disp.x, y: P.disp.y}); P.flip.out = true; P.flip.cnt = 0; }
+            } else P.flip.cnt = 0;
+          } else if (d > 0.5){ if (++P.flip.cnt >= cfg.flipFrames){ P.flip.out = false; P.flip.cnt = 0; } }
+          else P.flip.cnt = 0;
         }
       }
     }
@@ -1017,7 +1022,8 @@ class HandUI {
     }).map(n => ({n, r: n.getBoundingClientRect()}));
   }
   locate(e){
-    const raw = {x: e.x, y: e.y}, prev = this.raw || raw;
+    const raw = this.vAim ? {x: this.vAim.x + (e.x - this.vRef.x), y: this.vAim.y + (e.y - this.vRef.y)} : {x: e.x, y: e.y};
+    const prev = this.raw || raw;
     const dx = raw.x - prev.x, dy = raw.y - prev.y;
     this.raw = raw;
     const pos0 = {x: raw.x + this.uiOff.x, y: raw.y + this.uiOff.y};
@@ -1173,7 +1179,13 @@ class HandUI {
         if (this.mode === 'two' && window.DNA3D){ DNA3D.zoom(Math.pow(e.scale, 1.5)); DNA3D.roll(e.angle); }
         return;
       case 'twohandend': if (this.mode === 'two') this.mode = null; return;
-      case 'scissors': return;
+      case 'scissors':
+        /* forming a V tucks the thumb, which drags the fingertip midpoint away from where the student aimed.
+           While the scissors are up, the cursor is anchored where it was just before the V began and moves
+           only with the hand's real movement after that. */
+        if (e.on && this.raw){ this.vAim = this.at(e.t - 300); this.vRef = {x: this.raw.x, y: this.raw.y}; }
+        else if (!e.on){ this.vAim = null; this.vRef = null; }
+        return;
       case 'snip': return this.snip(e, S, stage);
       case 'flip':
         if (this.mode === 'insert' && window.DNA3D && DNA3D.flipInsert()){ APP().say(Lx().hcFlipped); }
