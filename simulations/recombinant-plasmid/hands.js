@@ -1031,7 +1031,7 @@ class HandUI {
     (frame.hands || []).forEach((h, i) => {
       const P = h.landmarks.map(p => [(1 - p.x) * W, p.y * H]);
       g.lineWidth = 4 * k; g.lineCap = 'round';
-      g.strokeStyle = i === 0 ? 'rgba(255,140,66,.95)' : 'rgba(160,170,192,.9)';
+      g.strokeStyle = i === 0 ? 'rgba(236,228,210,.95)' : 'rgba(160,170,192,.9)';
       g.beginPath();
       for (const [a, c] of HAND_LINKS){ g.moveTo(P[a][0], P[a][1]); g.lineTo(P[c][0], P[c][1]); }
       g.stroke();

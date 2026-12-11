@@ -37,10 +37,10 @@ function theme(){
     hand: 0x8a6e5a, handPrimary: 0x1b3d62,
   } : {
     bench: '#0f1521', grid: 'rgba(150,170,210,.07)', tile: '#1c2436', tileLine: 'rgba(190,205,235,.22)', ink: '#eef2fb', dim: '#9aa7c4',
-    rail: '#8f9bb6', railFar: 'rgba(143,155,182,.38)', tick: 'rgba(210,220,240,.5)', pair: '#3ddc97', bad: '#ef476f', ov: '#ffa366', handle: '#7f8aa3', tape: 'rgba(255,214,102,.7)',
+    rail: '#8f9bb6', railFar: 'rgba(143,155,182,.38)', tick: 'rgba(210,220,240,.5)', pair: '#27998d', bad: '#c8432e', ov: '#e6dccb', handle: '#7f8aa3', tape: 'rgba(255,214,102,.7)',
     region: {backbone: '#222b3e', ori: '#1d3350', amp: '#1b3a33', flank: '#232a3a', promoter: '#2c2552', gene: '#3a351c'},
     regionHi: {backbone: '#7f8aa3', ori: '#4aa3ff', amp: '#3ddc97', flank: '#5a6480', promoter: '#7c5cff', gene: '#ffd93d'},
-    hand: 0xc8b4a4, handPrimary: 0xffa366,
+    hand: 0xc8b4a4, handPrimary: 0xece4d2,
   };
 }
 const enzColor = e => (APP.S.light && e.lc) ? e.lc : e.color;

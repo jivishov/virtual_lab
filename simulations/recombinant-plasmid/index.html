@@ -28,21 +28,23 @@
     --text:#e9edf6; --dim:#a0aac0; --dim2:#8792aa;
     --veil:rgba(10,14,22,.6); --veil2:rgba(13,18,32,.74); --veil3:rgba(11,16,27,.92);
     --sel:#ffffff;
-    --ori:#4aa3ff; --amp:#3ddc97; --bone:#7f8aa3; --site:#ff8c42;
+    /* the interface's own colour is ivory, as light's is ink: the five enzyme and four region colours are the only
+       saturated colour and always mean data. Status colours sit apart from them under colour-blind simulation */
+    --ori:#4aa3ff; --amp:#3ddc97; --bone:#7f8aa3; --site:#d8ccb4;
     --prom:#7c5cff; --gene:#ffd93d; --flank:#5a6480;
-    --ok:#3ddc97; --bad:#ef476f; --warn:#ffd166;
-    --ok-ink:#b8f0d6; --bad-ink:#ffc3d1; --warn-ink:#ffe6b0; --ok-on:#082016; --bad-on:#2a0710;
-    --ok-soft:rgba(61,220,151,.11); --bad-soft:rgba(239,71,111,.11); --warn-soft:rgba(255,209,102,.12);
-    --ok-line:rgba(61,220,151,.42); --bad-line:rgba(239,71,111,.45); --warn-line:rgba(255,209,102,.5);
-    --site-ink:#ffa366; --blunt-ink:#e7d0ff;
+    --ok:#27998d; --bad:#c8432e; --warn:#b8862e;
+    --ok-ink:#bdeee9; --bad-ink:#ffc6ba; --warn-ink:#f1dcb0; --ok-on:#061f1d; --bad-on:#2a0905;
+    --ok-soft:rgba(39,153,141,.14); --bad-soft:rgba(200,67,46,.14); --warn-soft:rgba(184,134,46,.14);
+    --ok-line:rgba(39,153,141,.55); --bad-line:rgba(200,67,46,.6); --warn-line:rgba(184,134,46,.55);
+    --site-ink:#f3ead6; --blunt-ink:#c3cad8;
     --nt-bg:#1c2436; --nt-fg:#dde4f2; --nt-site-bg:#26324a; --nt-site-fg:#ffffff;
-    --ov-bg:rgba(255,140,66,.2); --pre-bg:#3b4766; --pre-bg2:#4a5a80; --pre-line:#9aa7c4;
+    --ov-bg:rgba(236,228,210,.16); --pre-bg:#3b4766; --pre-bg2:#4a5a80; --pre-line:#9aa7c4;
     --t-ori:rgba(74,163,255,.14); --t-amp:rgba(61,220,151,.14);
     --t-backbone:rgba(127,138,163,.1); --t-flank:rgba(90,100,128,.12);
     --t-promoter:rgba(124,92,255,.19); --t-gene:rgba(255,217,61,.13);
-    --accent:#ff8c42; --accent-ink:#20160c; --accent-text:#ffa366;
-    --accent-soft:rgba(255,140,66,.13); --accent-line:rgba(255,140,66,.45);
-    --accent-glow:0 6px 18px rgba(255,140,66,.32);
+    --accent:#ece4d2; --accent-ink:#0f1521; --accent-text:#e6dccb;
+    --accent-soft:rgba(236,228,210,.07); --accent-line:rgba(236,228,210,.32);
+    --accent-glow:0 1px 0 rgba(0,0,0,.35);
     --focus:#8ab8ff;
     --r-xs:6px; --r-sm:9px; --r-md:12px; --r-lg:16px; --r-pill:999px;
     --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px;
@@ -53,9 +55,9 @@
     --ease:cubic-bezier(.2,.7,.2,1); --t-fast:140ms;
     --ease-out:cubic-bezier(.23,1,.32,1); --ease-in-out:cubic-bezier(.77,0,.175,1);
     --side-w:432px;
-    --sticky-ink:#ffa366; --sticky-line:rgba(255,140,66,.6); --sticky-bg:rgba(255,140,66,.13);
-    --next-glow:0 8px 22px rgba(255,140,66,.36);
-    --blunt-line:rgba(199,125,255,.6); --blunt-bg:rgba(199,125,255,.13);
+    --sticky-ink:#ece4d2; --sticky-line:rgba(236,228,210,.45); --sticky-bg:rgba(236,228,210,.08);
+    --next-glow:0 1px 0 rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+    --blunt-line:#5a6680; --blunt-bg:rgba(160,170,192,.08);
     --font-ui:"IBM Plex Sans",ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     --font-title:"Source Serif 4",Georgia,"Times New Roman",serif;
     --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -1837,13 +1839,13 @@ const DATA = {
 };
 
 const ENZYMES = [
-  /* color: dark theme; lc: the paper (light) theme, tuned to stay apart from each other under red-green colour
-     blindness; lon: the text that sits on a mark of that colour on paper */
+  /* color: dark theme; lc: the paper (light) theme; both tuned to stay apart from each other under colour-blind
+     simulation. lon / don: the text that sits on a mark of that colour, on paper / in the dark theme (dark ink if none) */
   {id:'BamHI',  site:'GGATCC', top:1, bot:5, color:'#ff8c42', lc:'#f68f31', lon:'#152131'},
   {id:'EcoRI',  site:'GAATTC', top:1, bot:5, color:'#ef476f', lc:'#cd2e73', lon:'#fcfaf4'},
   {id:'HindIII',site:'AAGCTT', top:1, bot:5, color:'#00c2ff', lc:'#28a0c7', lon:'#152131'},
-  {id:'HaeIII', site:'GGCC',   top:2, bot:2, color:'#c77dff', lc:'#7b4cb4', lon:'#fcfaf4'},
-  {id:'PstI',   site:'CTGCAG', top:5, bot:1, color:'#8ac926', lc:'#296b24', lon:'#fcfaf4'},
+  {id:'HaeIII', site:'GGCC',   top:2, bot:2, color:'#a95cbb', lc:'#7b4cb4', lon:'#fcfaf4'},
+  {id:'PstI',   site:'CTGCAG', top:5, bot:1, color:'#3a7a26', lc:'#296b24', lon:'#fcfaf4', don:'#f4f6fb'},
 ];
 const E = {}; ENZYMES.forEach(e => E[e.id] = e);
 const COMP = {A:'T', T:'A', G:'C', C:'G'};
@@ -1969,7 +1971,7 @@ const S = {
 };
 /* which enzyme colour to draw with: the vivid one on dark, a deeper twin on white */
 const ec = e => (S.light && e.lc) ? e.lc : e.color;
-const eon = e => (S.light && e.lon) ? e.lon : '#0b0f17';
+const eon = e => (S.light && e.lon) ? e.lon : (!S.light && e.don) ? e.don : '#0b0f17';
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 function load(){
   try{
@@ -4069,12 +4071,12 @@ if (renderer){
   const THEMES = {
     dark: {bg:0x0a0e16, near:36, far:78, grid1:0x18202f, grid2:0x111823,
            sky:0xbcd4ff, ground:0x090c13, keyI:1.4, rimI:0.6,
-           plate:'rgba(10,14,22,.82)', ink:'#eef2fb',
+           plate:'rgba(10,14,22,.82)', ink:'#eef2fb', turned:0xb8862e,
            RC:{ori:0x4aa3ff, amp:0x3ddc97, backbone:0x7f8aa3, flank:0x5a6480,
                promoter:0x7c5cff, gene:0xffd93d}},
     light:{bg:0xefe9de, near:40, far:96, grid1:0xd3c8b6, grid2:0xe3dbcd,
            sky:0xfffaf0, ground:0xb8ab95, keyI:1.05, rimI:0.25, rimC:0xffe2b8,
-           plate:'rgba(252,250,244,.94)', ink:'#152131', edge:'rgba(145,132,114,.55)',
+           plate:'rgba(252,250,244,.94)', ink:'#152131', edge:'rgba(145,132,114,.55)', turned:0xffd166,
            RC:{ori:0x2a83bc, amp:0x1f906f, backbone:0x6b6157, flank:0x9a9185,
                promoter:0x464cb2, gene:0xd6b443}},
   };
@@ -4379,7 +4381,7 @@ if (renderer){
     clearLabels();
     addLabel(dir === 'reverse' ? LAB().turned : LAB().lined,
              new THREE.Vector3(f.pos.x, f.pos.y + 2.0, f.pos.z),
-             dir === 'reverse' ? 0xffd166 : RC.gene, 0.9);
+             dir === 'reverse' ? T.turned : RC.gene, 0.9);
     addLabel(LAB().plasmid, new THREE.Vector3(P.x, -4.0, 0), RC.backbone, 1.0);
   }
   function buildSeal(enzId, dir, anim){
@@ -4412,7 +4414,7 @@ if (renderer){
     clearLabels();
     addLabel(dir === 'reverse' ? LAB().sealedRev : LAB().rec,
              new THREE.Vector3(-1.0, -4.4, 0),
-             dir === 'reverse' ? 0xffd166 : RC.gene, 1.05);
+             dir === 'reverse' ? T.turned : RC.gene, 1.05);
   }
   function restoreMolecules(){
     clearBuild();
