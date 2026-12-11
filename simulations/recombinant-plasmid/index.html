@@ -467,7 +467,8 @@
   #hunt .kbh svg{width:14px;height:14px}
   #selerr{font-size:var(--fs-md);color:var(--warn-ink);flex-basis:100%}
   #selerr:empty{display:none}
-  #seqscroll{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:4px 14px 12px;
+  /* a finger across the bases selects; up and down scrolls (and a pinch still zooms) */
+  #seqscroll{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:4px 14px 12px;touch-action:pan-y pinch-zoom;
     scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
   .srow{display:flex;align-items:center;gap:10px;line-height:1}
   .srow+.srow{margin-top:3px}
@@ -3388,49 +3389,59 @@ function commit(a, b){
   }
   setErr(L.errLen(len, e.id, e.site.length, e.site));
 }
-seqScroll.addEventListener('mousedown', ev => {
+/* one input path: pointer events, for a mouse, a finger and a pen alike. A tap used to arrive twice, as touch events
+   and then as the mouse events the browser sends after them, so it committed twice (a mark added and taken off again,
+   or taken off and put back) and could leave a start behind. Every press starts clean and every end clears it */
+const posAt = (x, y) => {
+  const n = document.elementFromPoint(x, y), b = n && n.closest ? n.closest('#seqscroll .b') : null;
+  return b ? +b.dataset.pos : null;
+};
+/* a swipe that scrolled the strip or the page was a scroll, not a selection: it marks nothing */
+const scrolledSince = s => s && (Math.abs(seqScroll.scrollLeft - s.x) > 4 || Math.abs(seqScroll.scrollTop - s.y) > 4
+  || Math.abs(window.scrollY - s.w) > 4);
+let seqPress = null;
+function endSeqDrag(){ seqPress = null; dragFrom = null; }
+seqScroll.addEventListener('pointerdown', ev => {
+  endSeqDrag();
+  if (!ev.isPrimary || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
   const p = posOf(ev); if (p == null || seqReadOnly()) return;
-  ev.preventDefault();
+  if (ev.pointerType === 'mouse') ev.preventDefault();
+  setErr('');
+  seqPress = {id: ev.pointerId, touch: ev.pointerType !== 'mouse',
+              at: {x: seqScroll.scrollLeft, y: seqScroll.scrollTop, w: window.scrollY}};
+  dragFrom = p; paintSel(p, p);
+});
+window.addEventListener('pointermove', ev => {
+  if (!seqPress || ev.pointerId !== seqPress.id) return;
+  if (seqPress.touch && scrolledSince(seqPress.at)){ clearSel(); endSeqDrag(); return; }
+  const p = posAt(ev.clientX, ev.clientY); if (p != null) paintSel(dragFrom, p);
+});
+window.addEventListener('pointerup', ev => {
+  if (!seqPress || ev.pointerId !== seqPress.id) return;
+  if (seqPress.touch && scrolledSince(seqPress.at)){ clearSel(); endSeqDrag(); return; }
+  const from = dragFrom, p = posAt(ev.clientX, ev.clientY);
+  endSeqDrag();
+  commit(from, p == null ? from : p);
+});
+window.addEventListener('pointercancel', ev => { if (seqPress && ev.pointerId === seqPress.id){ clearSel(); endSeqDrag(); } });
+/* hand control presses with mouse events of its own (not trusted, so never the browser's echo of a tap) */
+seqScroll.addEventListener('mousedown', ev => {
+  if (ev.isTrusted) return;
+  endSeqDrag();
+  const p = posOf(ev); if (p == null || seqReadOnly()) return;
   setErr('');
   dragFrom = p; paintSel(p, p);
 });
 seqScroll.addEventListener('mousemove', ev => {
-  if (dragFrom == null) return;
+  if (ev.isTrusted || dragFrom == null || seqPress) return;
   const p = posOf(ev); if (p != null) paintSel(dragFrom, p);
 });
 window.addEventListener('mouseup', ev => {
-  if (dragFrom == null) return;
-  const p = posOf(ev);
-  commit(dragFrom, p == null ? dragFrom : p);
-  dragFrom = null;
+  if (ev.isTrusted || dragFrom == null || seqPress) return;
+  const from = dragFrom, p = posOf(ev);
+  endSeqDrag();
+  commit(from, p == null ? from : p);
 });
-const touchPos = t => {
-  const n = document.elementFromPoint(t.clientX, t.clientY);
-  return n && n.closest('.b') ? +n.closest('.b').dataset.pos : null;
-};
-/* a swipe that scrolled the strip was a scroll, not a selection: it marks nothing */
-let touchScroll = null;
-const scrolledSince = s => s && (Math.abs(seqScroll.scrollLeft - s.x) > 4 || Math.abs(seqScroll.scrollTop - s.y) > 4
-  || Math.abs(window.scrollY - s.w) > 4);
-seqScroll.addEventListener('touchstart', ev => {
-  const p = touchPos(ev.touches[0]); if (p == null || seqReadOnly()) return;
-  touchScroll = {x:seqScroll.scrollLeft, y:seqScroll.scrollTop, w:window.scrollY};
-  setErr(''); dragFrom = p; paintSel(p, p);
-}, {passive:true});
-seqScroll.addEventListener('touchmove', ev => {
-  if (dragFrom == null) return;
-  if (scrolledSince(touchScroll)){ clearSel(); dragFrom = null; return; }
-  const p = touchPos(ev.touches[0]);
-  if (p != null) paintSel(dragFrom, p);
-}, {passive:true});
-seqScroll.addEventListener('touchend', ev => {
-  if (dragFrom == null) return;
-  if (scrolledSince(touchScroll)){ clearSel(); dragFrom = null; return; }
-  const p = touchPos(ev.changedTouches[0]);
-  commit(dragFrom, p == null ? dragFrom : p);
-  dragFrom = null;
-});
-seqScroll.addEventListener('touchcancel', () => { clearSel(); dragFrom = null; });
 
 /* ============================ step 2: cut ============================ */
 function paneEnds(){
@@ -4019,7 +4030,7 @@ FLOW.addEventListener('change', () => render());
 /* ============================ go ============================ */
 window.APP = {render, note, say, ico, S, L: () => L, stageId: () => STAGE_IDS[S.stage], save, split: splitDrag, hsplit: hsplitDrag, pageWith,
   /* hand control needs to end a sequence drag without committing it (a lost hand is not a release) */
-  cancelSeqDrag: () => { dragFrom = null; clearSel(); },
+  cancelSeqDrag: () => { endSeqDrag(); clearSel(); },
   guide: f => toggleGuide(f), paintHands: () => paintHands(), readOnlySeq: () => seqReadOnly(),
   /* the bench records progress only through these, the same paths as the side panel */
   showCut: enzId => showCut(enzId), fit: (dir, enzId) => fit(dir, enzId),
