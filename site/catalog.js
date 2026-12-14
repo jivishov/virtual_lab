@@ -64,7 +64,7 @@ window.VL_CATALOG = [
     { key: 'chiralitynobel', sym: 'Ch', type: 'simulation', family: 'chem', badge: 'Nobel', link: 'simulations/chirality_nobel_2026/' },
     { key: 'molecularstudio', sym: 'Ms', type: 'simulation', family: 'chem', badge: '3D', link: 'simulations/molecular-studio/b06-v2/' },
     { key: 'lewisbuilder', sym: 'Lw', type: 'simulation', family: 'chem', link: 'simulations/lewis-structure-builder/' },
-    { key: 'recombinantplasmid', sym: 'Rp', type: 'simulation', family: 'life', badge: '3D', link: 'simulations/recombinant-plasmid/' }
+    { key: 'recombinantplasmid', sym: 'Rp', type: 'simulation', family: 'life', badge: '3D', link: 'simulations/recombinant-plasmid-v2/' }
 ];
 
 // ===== LINE ART =====
