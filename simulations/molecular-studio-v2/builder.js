@@ -414,7 +414,8 @@ export function createBuilder(app) {
       if(!dragging&&!ionic())return false;
       const camera=app.viewer.camera;
       if(!moving){saveUndo();moving=true;selected=a.id;}
-      const change=unproject(camera.basis,[dx/camera.scale,-dy/camera.scale,0]);
+      const scale=camera.scale*(a.factor||1);
+      const change=unproject(camera.basis,[dx/scale,-dy/scale,0]);
       const current=M.atom(g,a.id);
       current.position=add(current.position,change).map(v=>clamp(v,-70,70));
       app.scene(scene());return true;

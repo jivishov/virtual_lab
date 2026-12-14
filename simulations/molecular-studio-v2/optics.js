@@ -1,8 +1,10 @@
 // The camera keeps an orthonormal basis, in world coordinates. +z faces
-// the viewer. Orthographic projection keeps angle comparisons reproducible.
+// the viewer. A zero lens gives an orthographic view for measurements.
 import {V} from '../molecular-studio/b06-v2/molecule-model.js';
 export const {add, sub, dot, unit, cross, mul} = V;
 export const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+export const depthOn = () => globalThis.document?.body?.dataset.depth!=='flat';
+export const perspective = (z,lens) => 1/(1-clamp(z*lens,-.28,.28));
 export const rad = n => n * Math.PI / 180;
 export const degrees = (u, v) => Math.acos(clamp(dot(unit(u), unit(v)), -1, 1)) * 180 / Math.PI;
 export const degreeText = n => n == null ? 'End-on' : (+n.toFixed(1)) + '°';
@@ -44,7 +46,8 @@ export const colors = {
   S:'#ffca26', P:'#ff832a', B:'#ffa58c', Br:'#ad4431', I:'#8242bb', Si:'#d7ad78',
   Xe:'#51ccde', Se:'#ec8839', Be:'#98c951', Li:'#ab84ef', Na:'#a371f5', Mg:'#65c689',
   K:'#8753d6', Ca:'#25ae92', Fe:'#bc663e', Zn:'#838fbc', Cu:'#dd8747', Ag:'#c7d0dd',
-  Ba:'#599a6e', pair:'#8c69fb', LP:'#8662f5', X:'#7497d8'
+  Ba:'#599a6e', pair:'#8c69fb', LP:'#8662f5', X:'#7497d8',
+  protons:'#fa405d', neutrons:'#91a7d3', electrons:'#6242f6'
 };
 export const colorFor = el => colors[el] || '#7894ce';
 export const darkInk = el => ['H','S','F','B','Be','Si','Xe','Ag','Ca','Mg'].includes(el);

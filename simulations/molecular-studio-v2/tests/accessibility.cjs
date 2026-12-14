@@ -2,7 +2,7 @@ const {start,base,assert}=require('./support.cjs');
 (async()=>{
 const {browser,page,doIt:d}=await start(1245,755);
 await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
-for(const name of ['start','compare-shapes','library','practice','lewis','mode:builder','periodic','add:C','geometry','choose:ionic','mode:reactions','balance','manual','voice','hands','notes','menu,teacher','menu,help']){
+for(const name of ['start','atom-model:cloud','scope:whole','atom-model:bohr,immerse','immerse,mode:shapes','compare-shapes','library','practice','lewis','mode:builder','periodic','add:C','geometry','choose:ionic','mode:reactions','balance','manual','voice','hands','notes','menu,teacher','menu,help']){
  if(name!=='start')for(const cmd of name.split(','))await d(cmd);
  await page.waitForTimeout(280);
  const result=await page.evaluate(async()=>{
@@ -12,5 +12,5 @@ for(const name of ['start','compare-shapes','library','practice','lewis','mode:b
  assert.deepEqual(result,[],name);
  if(await page.locator('#sheet').isVisible())await d('close');
 }
-await browser.close();console.log("Accessibility checks passed on 18 screens and dialogs.");
+await browser.close();console.log("Accessibility checks passed on 22 screens and dialogs.");
 })().catch(e=>{console.error(e);process.exit(1)});

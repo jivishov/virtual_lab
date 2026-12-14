@@ -206,3 +206,92 @@ test('All balanced equations have positive, relatively prime integer coefficient
     assert.equal(coefficients.reduce(gcd),1,rx.id);
   }
 });
+
+import * as A from '../atomic/atom-model.js';
+import {radial,angular,computeGeometry} from '../atomic/hydrogenic.js';
+import {atomLink,fromAtomLink,restore} from '../atomic/snapshot.js';
+import {perspective} from '../optics.js';
+
+test('All 118 elements retain integer mass and bounded occupancy, with observed neutral states through uranium',()=>{
+  assert.equal(A.orbitals.length,140);
+  assert.deepEqual(A.levels.map(n=>A.orbitals.filter(o=>o.n===n).length),[1,4,9,16,25,36,49]);
+  for(const e of periodicTable){
+    const a=A.blankAtom();a.protons=e.number;
+    a.neutrons=Math.round(parseFloat(e.weight.replace('[','')))-e.number;
+    for(let j=0;j<e.number;j++)assert.ok(A.changeParticle(a,'electrons',1));
+    A.finishAutomaticNeutral(a);
+    assert.ok(A.validAtom(a),e.symbol);
+    assert.equal(A.identity(a).symbol,e.symbol);
+    assert.equal(A.identity(a).charge,0);
+    assert.ok(!A.needsGroundArrangement(a));
+    const count=A.shellCounts(a);
+    assert.ok(count.every((k,j)=>k<=2*(j+1)**2));
+    if(e.number<=92)assert.deepEqual(a.occupations,A.referenceOccupations(e.number));
+    if(e.number===118)assert.deepEqual(count,[2,8,18,32,32,18,8]);
+  }
+  assert.equal(A.referenceOccupations(93),null);
+  for(const [z,group,amount] of [[24,'3d',5],[29,'3d',10],[46,'4d',10],[64,'5d',1],[79,'5d',10],[90,'6d',2]]){
+    const a={occupations:A.referenceOccupations(z)};
+    assert.equal(A.configuration(a).find(v=>v.group.name===group).count,amount);
+  }
+});
+
+test('Atomic examples, isotopes, ions, spin pairing, manual shells and assignment links agree',()=>{
+  assert.equal(A.examples.length,13);
+  for(const preset of A.examples){
+    const {atom,focus}=A.makeExample(preset.id),i=A.identity(atom);
+    assert.ok(A.validAtom(atom));
+    assert.equal(i.electrons,preset.e??1);
+    assert.equal(i.charge,preset.p-i.electrons);
+    assert.equal(i.mass,preset.p+preset.n);
+    assert.equal(A.needsGroundArrangement(atom),!!preset.excited);
+    const s=restore({atom,focus,target:4,shownLevel:7,style:'dots',section:true,model:'cloud',axes:false});
+    assert.deepEqual(fromAtomLink(atomLink(s)),s);
+  }
+  const a=A.makeExample('c').atom;
+  assert.deepEqual(A.shellCounts(a).slice(0,2),[2,4]);
+  assert.equal(a.occupations['2p-0'],1);assert.equal(a.occupations['2p-1'],1);
+  assert.equal(A.changeParticle(a,'electrons',1,1),null);
+  assert.equal(A.changeParticle(a,'electrons',1,7),'7s-0');
+  assert.equal(A.changeParticle(a,'electrons',-1),'7s-0');
+  assert.ok(!A.setElectron(a,A.byId.get('1s-0'),1));
+  assert.ok(!A.validAtom({...a,occupations:{'2p-4':1}}));
+  assert.ok(!A.validAtom({...a,occupations:{'2p-0':3}}));
+  for(const bad of ['lab.119.1.12.1s-0.01000.0.0.1','lab.0.0.222.1i-0.11111.0.0.1','lab.1.-1.12.1s-0.01000.0.0.1','__proto__','',null]){
+    assert.equal(fromAtomLink(bad),null);
+  }
+});
+
+test('Hydrogenic nodes, orientations, phase, probability sampling and meshes use finite 3D coordinates',()=>{
+  close(radial(2,0,2),0);
+  close(angular(A.byId.get('2p-0'),0,Math.PI/2),0);
+  assert.ok(angular(A.byId.get('2p-0'),0,0)*angular(A.byId.get('2p-0'),0,Math.PI)<0);
+  for(const o of A.orbitals){
+    assert.ok(Number.isFinite(angular(o,.39,1.36)));
+    assert.ok(Number.isFinite(radial(o.n,o.l,.6)));
+  }
+  for(const id of ['1s-0','2p-0','3d-2','4f-0','7i-12']){
+    const data=computeGeometry({kind:'surface',id});
+    assert.ok(data.radius>0&&data.xyz.length>600);
+    assert.equal(data.indices.length%3,0);
+    assert.ok(data.indices.every(i=>i<data.xyz.length/3));
+    assert.ok(data.xyz.every(Number.isFinite)&&data.normals.every(Number.isFinite));
+    if(id!=='1s-0')assert.ok(data.signs.includes(-1)&&data.signs.includes(1));
+  }
+  const whole=computeGeometry({kind:'whole',occupations:A.makeExample('c').atom.occupations});
+  assert.equal(whole.xyz.length,45000);
+  assert.ok(whole.signs.every(s=>!s));
+  assert.equal(computeGeometry({kind:'dots',id:'2s-0'}).xyz.length,39000);
+});
+
+test('Perspective changes apparent sizes and projected angles without changing a spatial measurement',()=>{
+  assert.ok(perspective(1,.2)>perspective(0,.2)&&perspective(0,.2)>perspective(-1,.2));
+  assert.equal(perspective(2,0),1);
+  const model={atoms:[{id:1,p:[1,0,0]},{id:2,p:[0,0,0]},{id:3,p:[0,1,0]}],angle:[1,2,3]};
+  const screen=[{id:1,x:10,y:0},{id:2,x:0,y:0},{id:3,x:10,y:10}];
+  const reading=measure(model,identity(),screen);
+  close(reading.trueAngle,90);close(reading.projection,45);
+  for(const [speech,action] of [['atoms','mode:atoms'],['Add a neutron','particle:neutrons:1'],
+    ['remove an electron','particle:electrons:-1'],['show 2p','config:2p'],['shell seven','shell:7'],
+    ['Show electron cloud','atom-model:cloud'],['flat view','depth:off']])assert.equal(parseCommand(speech).action,action);
+});

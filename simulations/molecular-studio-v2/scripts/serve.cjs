@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const directory=path.resolve(__dirname,'../../..');
 const studioPath='/simulations/molecular-studio-v2/';
 const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.css':'text/css',
-  '.svg':'image/svg+xml','.woff2':'font/woff2','.wasm':'application/wasm','.task':'application/octet-stream','.txt':'text/plain'};
+  '.tflite':'application/octet-stream','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.wasm':'application/wasm','.task':'application/octet-stream','.txt':'text/plain'};
 function createServer(){
   return http.createServer((request,response)=>{
     const raw=(request.url||'/').split('?')[0];

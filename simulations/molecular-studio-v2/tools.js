@@ -12,8 +12,11 @@ import {drawScene} from './render.js';
 
 const familyNames={...families,nonmetal:'Reactive nonmetal'};
 const utcDate=ms=>new Date(ms).toLocaleString('en-US',{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-const taskKey=app=>app.mode+'/'+app.active.id;
+const taskKey=app=>app.mode+'/'+(app.active.shareId||app.active.id);
 const studioFacts={
+  atoms:['Use particle counts to identify elements, isotopes and ions. Connect shell counts to orbital occupancy and probability.',
+    'Compare carbon-12 with carbon-14. Then remove one electron from the neutral atom and ask students to predict the charge. Open 2p to connect its electrons with the second shell.',
+    'Which particle changes the element? Which changes the isotope without changing charge? What does a denser region of a cloud tell you?'],
   shapes:['Compare molecular shape and electron geometry. Distinguish the angle between bonds from its flat projection.',
     'Ask students to start the activity, place every piece and predict the shape. Have them record one angle from two different views.',
     'Why might two views of the same molecule show different angles on a flat screen?'],
@@ -26,6 +29,12 @@ const studioFacts={
 };
 
 function keyFor(app){
+  if(app.mode==='atoms'){
+    const i=app.active.info,a=app.active.atom;
+    return '<h3>'+esc(i.title)+'</h3><div class="facts compact">'+row('Protons',a.protons)+row('Neutrons',a.neutrons)+
+      row('Electrons',i.electrons)+row('Mass number',i.mass)+row('Net charge',i.charge>0?'+'+i.charge:i.charge)+'</div>'+
+      tip('Carbon-14 has two more neutrons than carbon-12. Removing one electron from a neutral atom makes an ion with charge +1. Denser clouds indicate higher probability.','BookOpen');
+  }
   if(app.mode==='shapes'){
     const m=app.active.molecule,f=caseFacts(m);
     return '<h3>'+esc(formulaName(m))+'</h3><div class="facts compact">'+
@@ -95,6 +104,8 @@ export function createTools(app){
     showDialog('Help & shortcuts',
       '<h3>Explore a model</h3><p>Drag to turn it. Scroll or pinch to zoom. Shift-drag to pan. Choose a molecule by its name or open the library. Select an atom to see its details.</p>'+
       '<div class="facts compact">'+row('Rotate a focused model','Arrow keys')+row('Zoom','+ / −')+row('Reset camera','R')+row('Immerse','F')+row('Undo a build','Ctrl / ⌘ + Z')+row('Close or cancel','Esc')+'</div>'+
+      '<p>Perspective depth makes closer particles appear larger. Open Display or the model style menu to turn it off for a flat projection. The angle label always reports the 3D angle.</p>'+
+      '<details class="fold"><summary>Atoms &amp; electron clouds</summary><p>Use the particle controls to change the nucleus or electrons. Drag neutrons and protons to the center. Select an energy level to edit that shell, or use automatic filling. Choose an entry under Electron configuration to explore an orbital.</p><p>Use the periodic table to load a neutral atom. Open Examples for isotopes, ions and excited hydrogen orbitals. Use the question mark by Electron configuration for model limits and sources.</p><p>In immersive view you can move the two panels using their handles or the arrow keys. Choose Camera for backgrounds and reach calibration. To move a particle, choose Tools, point and pinch. Open your hand over the atom to drop it. In View, close a hand to rotate or spread two closed hands to zoom.</p></details>'+
       '<details class="fold"><summary>Shapes & practice</summary><p>Start with the guide. The purple angle is measured in 3D. Some gallery models use measured angles. The guided kit always uses ideal VSEPR directions.</p><p>VSEPR stands for valence shell electron pair repulsion. It predicts how electron regions around an atom spread apart. Each bond takes one direction, even a multiple bond. Each central lone pair takes another.</p><p>Use the tray and letter buttons to build without dragging. Select an occupied site to swap or remove it. End atoms include their terminal pairs. Purple lobes represent pairs on the center.</p><p>The bond workshop lets you compare distances, rotate the attached group in ethane and inspect the locked double bond in ethene. Choose Compare to study any two gallery models side by side.</p></details>'+
       '<details class="fold"><summary>Molecule builder</summary><p>Click an element to place it. Select its parent first to make a bond, or drag an element onto an atom or open ring. Set a double or triple bond before attaching. Select an atom to change its lone pairs, inspect its geometry or edit its connections.</p><p>Select the first atom, then drag a bond from the tray onto another atom. You can also use Join and select the second atom. Open Model tools to move atoms, reapply ideal positions, save an editable file or open an earlier one. Each bench saves a separate draft.</p><p>Ionic compounds use set charges. Electron transfer starts with neutral atoms. Touch a metal to a nonmetal or select each in turn. Both models count formula units. They do not predict whether an isolated ion or bulk material is stable.</p></details>'+
       '<details class="fold"><summary>Reactions</summary><p>Play, step through the five views, or scrub the timeline. Select an atom and follow its ID. Rewind to build the reactants from single atoms. Use the reaction details button for physical states, conditions and net ionic equations.</p><p>Broken and forming connections show atom accounting. These are schematic paths, not reaction mechanisms. Dotted links indicate ionic associations.</p></details>'+
@@ -136,15 +147,15 @@ export function createTools(app){
       (ion?' · Kit ion '+ionLabel(a.symbol):'')+'</small></div></div>';
   }
   function periodic(open=true){
-    if(open){selected.clear();chosen=canAdd()?app.active.currentAtom?.element||'O':'O';}
+    if(open){selected.clear();chosen=app.mode==='atoms'&&app.active.atom.protons?app.active.info.symbol:canAdd()?app.active.currentAtom?.element||'O':'O';}
     const build=canAdd();
     showDialog('Periodic table',
       '<div id="element-info">'+elementInfo()+'</div>'+
       '<div class="periodic-scroll"><div class="periodic-table">'+
       periodicTable.map(a=>button('element:'+a.symbol,'<small>'+a.number+'</small> <b>'+a.symbol+'</b><span class="sr-only"> · '+a.name+(build&&!supported(a.symbol)?', reference only':'')+'</span>','pt-tile '+a.family+
         (build&&!supported(a.symbol)?' reference-only':''),isChecked(!build&&chosen===a.symbol)+' title="'+a.name+' · '+a.weight+' u" style="grid-row:'+a.row+';grid-column:'+a.column+'"')).join('')+
-      '</div></div><p class="small-copy">'+(build?'Choose up to five colored elements for the tray. Gray cells are for reference.':'Select any element to inspect its atomic number, mass and family.')+' Brackets indicate a representative isotope mass number.</p>',
-      'table-sheet',build?'<span id="pt-selected">No elements selected</span>'+btn('add-palette','Plus','Add to tray','primary','disabled'):btn('close',null,'Done','primary grow'));
+      '</div></div><p class="small-copy">'+(app.mode==='atoms'?'Build a neutral atom using the rounded table value as an example mass number. Change the neutron count to explore other isotopes.':build?'Choose up to five colored elements for the tray. Gray cells are for reference.':'Select any element to inspect its atomic number, mass and family.')+' Brackets indicate a representative isotope mass number.</p>',
+      'table-sheet',build?'<span id="pt-selected">No elements selected</span>'+btn('add-palette','Plus','Add to tray','primary','disabled'):app.mode==='atoms'?btn('build-atom','Atom','Build atom','primary grow'):btn('close',null,'Done','primary grow'));
   }
   function selectElement(value){
     chosen=value;
@@ -186,8 +197,8 @@ export function createTools(app){
     g.addColorStop(0,'#f1f7ff');g.addColorStop(1,'#eeeaff');ctx.fillStyle=g;ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.drawImage(source,0,0);
     const size=clamp(canvas.width*.025,15,46);
-    ctx.fillStyle='#25304c';ctx.font='700 '+size+'px "DM Sans",sans-serif';ctx.fillText(app.active.label(),size,1.95*size,canvas.width-size*2);
-    ctx.font='540 '+size*.63+'px "DM Sans",sans-serif';ctx.fillStyle='#76699e';ctx.fillText('Molecular Studio',size,canvas.height-size);
+    ctx.fillStyle='#25304c';ctx.font='700 '+size+'px "DM Sans",sans-serif';ctx.fillText(app.active.description||app.active.label(),size,1.95*size,canvas.width-size*2);
+    ctx.font='540 '+size*.63+'px "DM Sans",sans-serif';ctx.fillStyle='#76699e';ctx.textAlign='right';ctx.fillText('Molecular Studio',canvas.width-size,canvas.height-size);
     const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='orbit-'+app.active.id+'.png';a.click();
   }
   function pad(){
@@ -252,6 +263,7 @@ export function createTools(app){
         case 'help':help();break;
         case 'read':speak();break;
         case 'periodic':periodic();break;
+        case 'build-atom':closeDialog();app.active.periodicAtom?.(chosen);break;
         case 'element':selectElement(value);break;
         case 'add-palette':{
           const list=[...selected];closeDialog();

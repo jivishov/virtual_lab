@@ -232,7 +232,7 @@ export function createShapes(app) {
     persist();app.render(n===0);
   }
   function record(){
-    const reading=measure(app.viewer.scene,app.viewer.camera.basis);
+    const reading=measure(app.viewer.scene,app.viewer.camera.basis,app.viewer.positions);
     const direction=app.viewer.camera.basis[2].slice();
     if(!reading)return;
     if(app.sensors.tracking&&!q('reading').value)q('reading').value=+reading.trueAngle.toFixed(1);
@@ -299,7 +299,7 @@ export function createShapes(app) {
     },
     frame(camera){
       if(!practice||build?.step!==2||!q('true-angle'))return;
-      const reading=measure(app.viewer.scene,camera.basis);if(!reading)return;
+      const reading=measure(app.viewer.scene,camera.basis,app.viewer.positions);if(!reading)return;
       q('true-angle').textContent=degreeText(reading.trueAngle);
       q('projected').textContent=degreeText(reading.projection);
     },

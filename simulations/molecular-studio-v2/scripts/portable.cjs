@@ -13,7 +13,7 @@ const out=path.resolve(process.argv[2]||title);
 
 // Bundle both WASM variants. Decode only when a student elects to start a
 // camera. Blob URLs keep the file independent of local-server CORS rules.
-async function offlineDetector(signal){
+async function offlineDetector(signal,canvas){
   const urls=[];
   const blob=(bytes,mime)=>{
     const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
@@ -30,10 +30,14 @@ async function offlineDetector(signal){
   let model=null;
   try{
     const bundle=blob(await inflate('bundle'),'text/javascript');
-    const {HandLandmarker,FilesetResolver}=await import(bundle);
+    const {HandLandmarker,ImageSegmenter,FilesetResolver}=await import(bundle);
     const simd=await FilesetResolver.isSimdSupported()?'simd':'base';
-    const [loader,wasm,modelAssetBuffer]=await Promise.all([inflate(simd+'-js'),inflate(simd+'-wasm'),inflate('hand')]);
+    const [loader,wasm,modelAssetBuffer]=await Promise.all([inflate(simd+'-js'),inflate(simd+'-wasm'),inflate(canvas?'person':'hand')]);
     const files={wasmLoaderPath:blob(loader,'text/javascript'),wasmBinaryPath:blob(wasm,'application/wasm')};
+    if(canvas)return await ImageSegmenter.createFromOptions(files,{
+      baseOptions:{modelAssetBuffer,delegate:'CPU'},canvas,runningMode:'VIDEO',
+      outputCategoryMask:false,outputConfidenceMasks:true
+    });
     model=await HandLandmarker.createFromOptions(files,{
       baseOptions:{modelAssetBuffer,delegate:'CPU'},runningMode:'VIDEO',numHands:2,
       minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.6
@@ -45,19 +49,21 @@ async function offlineDetector(signal){
   }
 }
 const packed={
-  'bundle':'vision_bundle.mjs',hand:'hand_landmarker.task',
+  'bundle':'vision_bundle.mjs',hand:'hand_landmarker.task',person:'atomic/visor/selfie_segmenter_landscape.tflite',
   'simd-js':'wasm/vision_wasm_internal.js','simd-wasm':'wasm/vision_wasm_internal.wasm',
   'base-js':'wasm/vision_wasm_nosimd_internal.js','base-wasm':'wasm/vision_wasm_nosimd_internal.wasm'
 };
 const data=Object.entries(packed).map(([name,file])=>{
-  const compressed=zlib.gzipSync(read(media+file,true),{level:8});
+  const compressed=zlib.gzipSync(read(name==='person'?file:media+file,true),{level:8});
   return '<script type="application/octet-stream" id="offline-'+name+'">'+compressed.toString('base64')+'</script>';
 }).join('\n');
 const bundled=esbuild.buildSync({entryPoints:[path.join(root,'app.js')],bundle:true,format:'iife',
   write:false,minify:true,target:['es2022'],define:{'import.meta.url':'document.baseURI'},legalComments:'inline'}).outputFiles[0].text;
-const notices=['../../LICENSE','assets/lucide-LICENSE.txt','assets/dm-sans-LICENSE.txt',media+'NOTICE.txt',media+'LICENSE.txt']
+const notices=['../../LICENSE','atomic/visor/MODEL-LICENSE.txt','assets/lucide-LICENSE.txt','assets/dm-sans-LICENSE.txt',media+'NOTICE.txt',media+'LICENSE.txt']
   .map(file=>file+'\n'+read(file)).join('\n\n');
-const styles=read('studio.css').replaceAll('assets/dm-sans.woff2',asset('assets/dm-sans.woff2','font/woff2'));
+const styles=read('studio.css')
+  .replaceAll('atomic/visor/detector-hall.webp',asset('atomic/visor/detector-hall.webp','image/webp'))
+  .replaceAll('assets/dm-sans.woff2',asset('assets/dm-sans.woff2','font/woff2'));
 const page=read('index.html').replaceAll('assets/orbit.svg',asset('assets/orbit.svg','image/svg+xml'))
   .replace('<link rel="stylesheet" href="studio.css">',()=>'<style>'+styles+'</style>')
   .replace('<script type="module" src="./app.js"></script>',()=>'<script type="text/plain" id="licenses">'+notices+'</script>\n'+

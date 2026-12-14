@@ -8,6 +8,13 @@ const block=(title,copy,body)=>'<section><h2>'+esc(title)+'</h2><p>'+esc(copy)+'
 const table=(columns,labels)=>'<table><thead><tr>'+columns.map(s=>'<th>'+esc(s)+'</th>').join('')+
   '</tr></thead><tbody>'+labels.map(l=>'<tr><td>'+esc(l)+'</td>'+'<td></td>'.repeat(columns.length-1)+'</tr>').join('')+'</tbody></table>';
 const sketch='<div class="sketch-area"></div>';
+function atomSheet(){
+  return block('1. Count the particles','Load carbon-12. Change only the neutrons to make carbon-14. Now remove one electron. Record the counts at each stage.',
+      table(['Model','Protons','Neutrons','Electrons','Mass number','Charge'],['Carbon-12','Carbon-14','Carbon ion']))+
+    block('2. Explain your changes','Why are both nuclei carbon? Which change made the ion positive? Give a rule for finding mass number and charge.',lines(3))+
+    block('3. From shells to orbitals','Return to carbon-12. Sketch its occupied energy levels, then draw the three 2p orbital boxes. Use arrows to show how the electrons occupy them.',sketch)+
+    block('4. Read a probability cloud','Open the hydrogen 2s example. Describe the gap between dense regions. What can this picture tell you about where the electron may be found?',lines(3));
+}
 function shapeSheet(m){
   return block('1. Draw the electron pairs','Sketch a Lewis structure for '+m.formula+'. Include all lone pairs and any ionic charge. Circle the central '+m.center+' atom you will study.',sketch)+
     block('2. Predict the shape','Count one domain for each bonded neighbor and one for each lone pair at the circled atom. Predict whether the bond arrows cancel.',
@@ -45,7 +52,7 @@ function reactionSheet(rx){
     block('4. Explain the change','Which connections changed? How do the counts show that matter was conserved? Explain one thing these animated paths cannot tell you about the real reaction.',lines(4));
 }
 export function worksheet(app){
-  const body=app.mode==='shapes'?shapeSheet(app.active.molecule):app.mode==='builder'?buildSheet(app.active):reactionSheet(app.active.reaction);
+  const body=app.mode==='atoms'?atomSheet():app.mode==='shapes'?shapeSheet(app.active.molecule):app.mode==='builder'?buildSheet(app.active):reactionSheet(app.active.reaction);
   return '<article class="worksheet"><header><strong>Molecular Studio</strong><span>Student investigation</span></header>'+
     '<h1>'+esc(app.active.label())+'</h1><div class="student-line"><span>Name</span><i></i><span>Date</span><i></i></div>'+
     body+'<footer>Molecular Studio · Orbit &nbsp; / &nbsp; '+esc(app.mode)+'</footer></article>';

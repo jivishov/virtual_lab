@@ -325,7 +325,8 @@ export function createReactions(app) {
       if(!manual||!a)return false;
       if(!dragging){undo.push(R.clone(state));redo=[];dragging=true;}
       const current=state.atoms.find(b=>a.id===b.id),camera=app.viewer.camera;
-      current.p=add(current.p,unproject(camera.basis,[dx/camera.scale,-dy/camera.scale,0]));
+      const scale=camera.scale*(a.factor||1);
+      current.p=add(current.p,unproject(camera.basis,[dx/scale,-dy/scale,0]));
       app.scene(scene());return true;
     },
     drop(){dragging=false;persist();app.render(false,true);},

@@ -3,13 +3,15 @@ import {q,el,all,esc,icon,button,btn,ib,isChecked,menuItem,read,save,toast,showD
 import {Viewer,drawScene} from './render.js';
 import {clamp,turn} from './optics.js';
 import {MOLECULES} from '../molecular-studio/b06-v2/chemistry.js';
+import {createAtoms} from './atoms.js';
 import {createShapes} from './shapes.js';
 import {createBuilder} from './builder.js';
 import {createReactions} from './reactions.js';
 import {createTools} from './tools.js';
 import {createSensors} from './sensors.js';
 
-const modes={shapes:['Shapes','Shapes'],builder:['Builder','Blocks'],reactions:['Reactions','FlaskConical']};
+document.body.dataset.depth=read('perspective',true)?'deep':'flat';
+const modes={atoms:['Atoms','Atom'],shapes:['Shapes','Shapes'],builder:['Builder','Blocks'],reactions:['Reactions','FlaskConical']};
 // Mouse and gesture users can page through long lists without swiping.
 customElements.define('choice-strip',class extends HTMLElement{
   connectedCallback(){
@@ -43,7 +45,7 @@ customElements.define('choice-strip',class extends HTMLElement{
   }
   disconnectedCallback(){this.observer.disconnect();}
 });
-let mode='shapes', active, sensors, tools;
+let mode='atoms', active, sensors, tools;
 const viewer=new Viewer(q('model'),{
   frame(camera){
     active?.frame?.(camera);
@@ -74,15 +76,16 @@ function clearCarry(){
 const studio={
   viewer,carry,clearCarry,render,go,act,display:'ball',get mode(){return mode;},get active(){return active;},
   get sensors(){return sensors;}, get tools(){return tools;},
+  activities(name){return modules[name].items();},
   get immersed(){return document.body.classList.contains('immersed');},
   scene(scene,reset=false){
-    scene.space=this.display==='space';
+    scene.space=mode!=='atoms'&&this.display==='space';
     scene.big=document.body.classList.contains('projector');
-    viewer.canvas.setAttribute('aria-label',(active.label?.()||'Model')+'. Interactive 3D view. Drag or use arrow keys to rotate, plus and minus to zoom. Use the guide for keyboard controls.');
+    viewer.canvas.setAttribute('aria-label',(active.description||active.label?.()||'Model')+'. Interactive 3D view. Drag or use arrow keys to rotate, plus and minus to zoom. Use the guide for keyboard controls.');
     viewer.set(scene,reset);
   }
 };
-const modules={shapes:createShapes(studio),builder:createBuilder(studio),reactions:createReactions(studio)};
+const modules={atoms:createAtoms(studio),shapes:createShapes(studio),builder:createBuilder(studio),reactions:createReactions(studio)};
 tools=createTools(studio);
 sensors=createSensors(studio);
 
@@ -94,7 +97,8 @@ function renderNav(){
     '<i class="rule"></i>'+ib('notes','NotebookPen','Field notes')+ib('menu','Ellipsis','More tools','', 'aria-haspopup="true"',23);
 }
 function displayTools() {
-  q('display-tools').innerHTML=button('display',icon('Box',18)+'<span>'+(studio.display==='space'?'Space-filling':'Ball & stick')+'</span>'+icon('ChevronDown',15),'display-type float','aria-label="'+(studio.display==='space'?'Space-filling':'Ball &amp; stick')+' · Display style and views" aria-haspopup="true"')+
+  const label=mode==='atoms'?'Display':studio.display==='space'?'Space-filling':'Ball & stick';
+  q('display-tools').innerHTML=button('display',icon(mode==='atoms'?'Settings2':'Box',18)+'<span>'+label+'</span>'+icon('ChevronDown',15),'display-type float','aria-label="'+esc(label)+' · Display style and views" aria-haspopup="true"')+
     ib('immerse',studio.immersed?'Minimize':'Maximize',studio.immersed?'Exit immersive view':'Immerse','float');
   q('view-tools').innerHTML=ib('rotate','Rotate3d','Rotate model','',isChecked(viewer.tool==='rotate'),22)+
     ib('pan','Move','Pan view','',isChecked(viewer.tool==='pan'))+'<i class="rule"></i>'+
@@ -111,6 +115,7 @@ function compass(){
 function setContent(target,html) {if(q(target).innerHTML!==html)q(target).innerHTML=html;}
 function render(reset=false,keep=false){
   const focus=document.activeElement?.dataset?.do;
+  const stepper=!!document.activeElement?.closest('.particle-stepper');
   const scroll=keep?el('.panel-body')?.scrollTop||0:0;
   const expanded=keep?all('#panel details[open] > summary').map(s=>s.textContent):[];
   if(reset){
@@ -134,7 +139,10 @@ function render(reset=false,keep=false){
   active.afterRender?.();
   tools.speakerUI();
   if(el('.panel-body'))el('.panel-body').scrollTop=scroll;
-  if(keep&&focus&&!q('sheet').open)el('[data-do="'+CSS.escape(focus)+'"]')?.focus({preventScroll:true});
+  if(keep&&focus&&!q('sheet').open){
+    const candidates=all((stepper?'.particle-stepper ':'')+'[data-do="'+CSS.escape(focus)+'"]');
+    candidates.find(b=>!b.disabled&&b.getClientRects().length&&(!el('dialog[open]')||b.closest('dialog[open]')))?.focus({preventScroll:true});
+  }
   document.title=active.label()+' · Molecular Studio';
   if(!keep&&innerWidth<=800&&scrollY>0&&mode==='shapes'&&active.practice){
     const edge=q('panel').getBoundingClientRect().top;
@@ -146,7 +154,10 @@ function switchMode(next,id,step) {
   if(!Object.hasOwn(modules,next))next='shapes';
   if(q('sheet').open)closeDialog();
   hidePopover();toast('');q('atom-card').hidden=true;
-  active?.leave?.();tools.cancelSpeech();
+  const sameImmersive=studio.immersed&&mode==='atoms'&&next===mode;
+  if(studio.immersed&&next!==mode)immerse(false);
+  if(!sameImmersive)active?.leave?.();
+  tools.cancelSpeech();
   mode=next;active=modules[mode];
   active.open(id,step);
   q('stage-tip').setAttribute('aria-live',mode==='builder'&&active.id==='transfer'?'polite':'off');
@@ -156,7 +167,7 @@ function switchMode(next,id,step) {
 }
 function go(next,id,step){
   const validMode=Object.hasOwn(modules,next)?next:'shapes';
-  const item=id||modules[validMode].id;
+  const item=id||(validMode==='atoms'?'work':modules[validMode].id);
   const hash='#'+validMode+'/'+item+(step?'/'+step:'');
   if(location.hash!==hash){
     try{history.pushState(null,'',hash);}
@@ -166,13 +177,17 @@ function go(next,id,step){
 }
 function fromHash(){
   const [next,id,step]=location.hash.slice(1).split('/');
-  switchMode(next||'shapes',id,step);
+  switchMode(next==='atomic'?'atoms':next||'atoms',id,step);
+  if(next==='atomic'&&!studio.immersed)immerse(true);
 }
-const styleMenu=()=>['ball','space'].map((id,i)=>menuItem('style:'+id,i?'Circle':'Box',i?'Space-filling':'Ball & stick',studio.display===id?icon('Check',17):'')).join('')+
+const styleMenu=()=>(mode==='atoms'?active.displayMenu():['ball','space'].map((id,i)=>menuItem('style:'+id,i?'Circle':'Box',i?'Space-filling':'Ball & stick',studio.display===id?icon('Check',17):'')).join(''))+
+  menuItem('depth','Layers3','Perspective depth',document.body.dataset.depth==='deep'?icon('Check',17):'')+
   '<hr><div class="menu-label">Camera angle</div><div class="view-grid">'+['Front','Back','Top','Side','Oblique','Home'].map(v=>button('view:'+v.toLowerCase(),v,'small')).join('')+'</div>'+
   menuItem('roll','RotateCw','Roll 30°');
 function immerse(value=!studio.immersed){
+  if(value===studio.immersed)return;
   document.body.classList.toggle('immersed',value);
+  active.immerse?.(value);
   displayTools();viewer.draw();
 }
 async function fullscreen() {
@@ -196,7 +211,7 @@ function library(){
   filter='All';query='';
   const items=active.items();
   const categories=[...new Set(items.map(x=>x.group))];
-  const heading=mode==='shapes'?'Molecule library':mode==='builder'?'Choose a bench':'Reaction library';
+  const heading=mode==='atoms'?'Atom examples':mode==='shapes'?'Molecule library':mode==='builder'?'Choose a bench':'Reaction library';
   showDialog(heading,`
     <div class="search">${icon('Search',19)}<input type="search" id="search" autocomplete="off" aria-label="Search activities" placeholder="Search by name or formula"></div>
     <div id="filters" class="chips">${['All',...categories].map((c,i)=>button('filter:'+i,esc(c)+(i===0?' ('+items.length+')':''),'chip',isChecked(i===0))).join('')}</div>
@@ -211,7 +226,12 @@ function libraryItems(){
     (item.thumbnail?'<canvas width="200" height="118" aria-hidden="true"></canvas>':'')+
     '<strong>'+esc(item.name)+'</strong><small>'+esc(item.formula)+'</small>'+(item.done?'<span class="done-mark">'+icon('CircleCheck',17)+'</span>':''),
     'library-tile',isChecked(active.id===item.id))).join('')||'<p>No matches. Try a different name or formula.</p>';
-  for(const [i,item] of list.entries())if(item.thumbnail)drawScene(q('library-items').children[i].querySelector('canvas'),item.thumbnail(),{},true);
+  for(const [i,item] of list.entries())if(item.thumbnail){
+    const canvas=q('library-items').children[i].querySelector('canvas');
+    const draw=scene=>{if(canvas.isConnected&&q('sheet').open)drawScene(canvas,scene,{},true);};
+    const preview=item.thumbnail();
+    if(preview?.then)preview.then(draw);else draw(preview);
+  }
 }
 function act(action,target=null) {
   if(!action)return;
@@ -234,7 +254,12 @@ function act(action,target=null) {
     }
     case 'menu':popover(target,menu());break;
     case 'display':popover(target,styleMenu());break;
-    case 'style':studio.display=value;render(false,true);break;
+    case 'depth':{
+      const deep=value?value==='on':document.body.dataset.depth!=='deep';
+      document.body.dataset.depth=deep?'deep':'flat';save('perspective',deep);
+      render(false,true);break;
+    }
+    case 'style':if(mode!=='atoms'){studio.display=value;render(false,true);}break;
     case 'view':viewer.fit(value);break;
     case 'roll':viewer.camera.basis=turn(viewer.camera.basis,0,0,Math.PI/6);viewer.draw();break;
     case 'pan':case 'rotate':case 'move':
@@ -245,7 +270,7 @@ function act(action,target=null) {
     case 'fit':viewer.fit();break;
     case 'zoom-in':viewer.zoom(1.2);break;
     case 'zoom-out':viewer.zoom(1/1.2);break;
-    case 'spin':viewer.spin(!viewer.animation);displayTools();break;
+    case 'spin':viewer.spin(!viewer.animation);displayTools();if(mode==='atoms'&&studio.immersed)render(false,true);break;
     case 'fullscreen':fullscreen();break;
     case 'immerse':immerse();break;
     case 'dismiss-atom':q('atom-card').hidden=true;break;
@@ -306,13 +331,13 @@ document.addEventListener('pointerup',stopCarrying);
 document.addEventListener('pointercancel',stopCarrying);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
-    if(q('sheet').open)return;
+    if(el('dialog[open]'))return;
     if(!q('popover').hidden){closePopoverAndFocus();return;}
     if(!q('atom-card').hidden){q('atom-card').hidden=true;return;}
     if(studio.immersed){immerse(false);return;}
     active.escape?.();clearCarry();carrying=null;return;
   }
-  if(e.target.matches('input,textarea,select,[contenteditable]')||q('sheet').open)return;
+  if(e.target.matches('input,textarea,select,[contenteditable]')||el('dialog[open]'))return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();active.handle(e.shiftKey?'redo':'undo');return;}
   if(e.altKey||e.metaKey||e.ctrlKey)return;
   if(e.key.toLowerCase()==='f')immerse();

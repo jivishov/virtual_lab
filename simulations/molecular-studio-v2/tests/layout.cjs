@@ -20,10 +20,15 @@ const {start,assert}=require('./support.cjs');
         const rect=el=>el.getBoundingClientRect();
         const root=document.querySelector('#sheet[open]')||document;
         const rows=root.querySelectorAll('.model-actions,.actions,.segment,.ion-switch,.kit,.sites,.builder-kit,'+
-          '.bond-orders,.element-tray,.dialog-foot,.compare-actions,.time-stops,.quick-edits,#modes,#filters,.top-tools');
+          '.bond-orders,.element-tray,.dialog-foot,.compare-actions,.time-stops,.quick-edits,#modes,#filters,.top-tools,.atom-segment,.particle-stepper,#shelf .particle-tray,.v-wing-body .particle-group,.v-dock,.v-options,.v-session,.v-camera-actions,.v-mode-group');
         if(count&&root.querySelectorAll('.model-actions button').length!==count)throw Error('Unexpected model actions');
         for(const projector of [false,true]){
           document.body.classList.toggle('projector',projector);
+          if(!document.body.classList.contains('immersed')&&innerWidth>800){
+            const nav=rect(document.getElementById('modes'));
+            const brand=rect(document.querySelector('.brand')),tools=rect(document.getElementById('tools'));
+            if(nav.left<brand.right-1||nav.right>tools.left+1)throw Error('Overlapping header at '+innerWidth);
+          }
           for(const row of rows){
             if(!rect(row).width)continue;
             const context=[innerWidth,phase,projector?'projector':'normal',row.className||row.id].join(' ');
@@ -54,6 +59,14 @@ const {start,assert}=require('./support.cjs');
       await page.evaluate(async()=>{
         const d=selectActions;
         const modelTools=()=>document.querySelector('.model-actions').closest('details').open=true;
+        await goTo('atoms/c');
+        checkRows('Atomic lab');
+        d('library');checkRows('Atomic examples');d('close','atom-model:cloud');
+        checkRows('Electron cloud');
+        d('immerse');checkRows('Atomic immersion');
+        document.getElementById('v-setup').click();checkRows('Camera setup');
+        document.getElementById('v-camera-dialog').close();
+        document.getElementById('v-exit').click();
         await goTo('builder/free');
         if(!document.querySelector('[data-do="clear"]').disabled)d('clear');
         d('periodic','element:S','add-palette');

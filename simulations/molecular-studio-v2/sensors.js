@@ -13,6 +13,14 @@ const directCommands={
   'turn left':'left','turn right':'right','turn up':'up','turn down':'down','rotate left':'left','rotate right':'right',
   'front view':'view:front','side view':'view:side','top view':'view:top','back view':'view:back','oblique view':'view:oblique',
   'ball and stick':'style:ball','space filling':'style:space','immersive view':'immerse','immerse':'immerse','exit immersive view':'exit-immerse',
+  'atoms':'mode:atoms','atomic lab':'mode:atoms','open atoms':'mode:atoms','atom builder':'mode:atoms',
+  'bohr':'atom-model:bohr','bohr model':'atom-model:bohr','show shells':'atom-model:bohr','show bohr model':'atom-model:bohr',
+  'electron cloud':'atom-model:cloud','show electron cloud':'atom-model:cloud','whole atom':'scope:whole',
+  'one orbital':'scope:selected','density dots':'cloud-style:dots','surface':'cloud-style:surface',
+  'cross section':'section-plane','show cross section':'section-plane:on','hide cross section':'section-plane:off',
+  'ground state':'ground','restore ground state':'ground','automatic filling':'shell:0','clear atom':'clear-atom',
+  'next atom':'next-item','previous atom':'previous','atom examples':'library','show examples':'library',
+  'flat view':'depth:off','perspective view':'depth:on','turn on depth':'depth:on','turn off depth':'depth:off',
   'shapes':'mode:shapes','builder':'mode:builder','reactions':'mode:reactions','next molecule':'next-item','previous molecule':'previous',
   'next reaction':'next-item','previous reaction':'previous','open library':'library','open molecule library':'library',
   'periodic table':'periodic','open periodic table':'periodic','open the periodic table':'periodic',
@@ -35,6 +43,12 @@ export function parseCommand(text){
   if(quantity)return {reading:Number(quantity[1])};
   const words=plain(text).replace(/^(?:please |studio )/,'');
   if(Object.hasOwn(directCommands,words))return {action:directCommands[words]};
+  const particle=words.match(/^(add|remove|take away|place) (?:one |a |an |1 )?(proton|neutron|electron)$/);
+  if(particle)return {action:'particle:'+particle[2]+'s:'+(['add','place'].includes(particle[1])?1:-1)};
+  const level=words.match(/^(?:choose |show |target |select )?(?:shell|level|energy level) (one|two|three|four|five|six|seven|[1-7])$/);
+  if(level)return {action:'shell:'+digit(level[1])};
+  const group=words.match(/^(?:show |select )?(one|two|three|four|five|six|seven|[1-7]) ?([spdfghi])(?: orbital)?$/);
+  if(group&&'spdfghi'.indexOf(group[2])<digit(group[1]))return {action:'config:'+digit(group[1])+group[2]};
   const domain=words.match(/^(?:choose )?(two|three|four|five|six|[2-6]) (?:electron )?domains?$/);
   if(domain)return {action:'domain:'+digit(domain[1])};
   const shape=shapeList.find(s=>plain(s)===words.replace(/^(?:shape |predict |choose )/,''));
@@ -63,12 +77,13 @@ export function parseCommand(text){
   return null;
 }
 const voiceHelp=[
+  ['Atoms','Show carbon 14, Add a neutron, Remove an electron, Shell three, Automatic filling, Electron cloud, Show 2p, Whole atom, Bohr model'],
   ['Control the view','Rotate, Pan, Move, Fit, Zoom in, Zoom out, Turn left, Front view, Spin, Stop rotating'],
   ['Explore','Show water, Show lone pairs, Hide labels, Start activity, Place a bond at A, Next molecule'],
   ['Predict & observe','Four domains, Bent, Toward oxygen, Cancels, Next step, Record 109.5 degrees, Turn view, Reflection one'],
   ['Build','Open periodic table, Close periodic table, Add carbon, Select atom two, Double bond, Add lone pair, Inspect, Undo'],
   ['Reactions','Play reaction, Pause, Next step, Show atom IDs, Previous reaction'],
-  ['Studio','Shapes, Builder, Reactions, Read aloud, Stop listening, Stop hands']
+  ['Studio','Atoms, Shapes, Builder, Reactions, Read aloud, Stop listening, Stop hands']
 ];
 const errors={
   'not-allowed':'Microphone access was denied. Allow microphone access in the browser to try again.',
@@ -89,7 +104,7 @@ export function createSensors(app) {
   let owner,grab,zoom,hover,smoothed=null;
   function update(){
     const voice=el('#tools [data-do=voice]'),camera=el('#tools [data-do=hands]');
-    voice?.setAttribute('aria-pressed',enabled);camera?.setAttribute('aria-pressed',hands);
+    voice?.setAttribute('aria-pressed',enabled);el('#visor [data-do=voice]')?.setAttribute('aria-pressed',enabled);camera?.setAttribute('aria-pressed',hands);
     q('sensors').hidden=!(enabled||hands||room||loading);
     const controls=(!enabled?'':btn('voice','AudioLines',esc(voiceState||'Listening'),'on-air','title="Voice controls"')+ib('stop-voice','X','Stop listening','', '',16))+
       (!hands&&!loading?'':btn('hands','Hand',esc(loading?loadingMessage:handMessage),'on-air')+ib('stop-hands','X','Stop hand gestures','', '',16))+
@@ -115,7 +130,7 @@ export function createSensors(app) {
       input.value=cmd.value;input.dispatchEvent(new Event('change',{bubbles:true}));return true;
     }
     if(cmd.atom!=null){
-      if(app.mode==='shapes')return false;
+      if(app.mode==='shapes'||app.mode==='atoms')return false;
       action=(app.mode==='builder'?'atom:':'rx-atom:')+cmd.atom;
     }
     if(cmd.reading!==undefined||action==='record'){
@@ -127,8 +142,23 @@ export function createSensors(app) {
       app.go('builder',action.split(':')[1]);return true;
     }
     if(cmd.pick){
-      const item=app.active.items().find(item=>[item.name,item.id,item.formula].some(x=>plain(x)===cmd.pick));
-      if(!item)return false;
+      const test=item=>[item.name,item.id,item.formula].some(x=>plain(x)===cmd.pick);
+      const item=app.active.items().find(test);
+      if(!item){
+        const aliases={'sodium ion':'na','chloride ion':'cl',deuterium:'d','hydrogen 2':'d','carbon twelve':'c',
+          'carbon fourteen':'c14','oxygen sixteen':'o','hydrogen one':'h'};
+        if(Object.hasOwn(aliases,cmd.pick)){app.go('atoms',aliases[cmd.pick]);return true;}
+        for(const mode of ['shapes','atoms','builder','reactions']){
+          if(mode===app.mode)continue;
+          const found=app.activities(mode).find(test);
+          if(found){app.go(mode,found.id);return true;}
+        }
+        if(app.mode==='atoms'){
+          const match=periodicTable.find(a=>plain(a.name)===cmd.pick||plain(a.symbol)===cmd.pick);
+          if(match){app.active.periodicAtom(match.symbol);return true;}
+        }
+        return false;
+      }
       action='choose:'+item.id;
     }
     if(cmd.element){
@@ -157,7 +187,18 @@ export function createSensors(app) {
     }
     if(!action)return false;
     if(action==='stop-voice'){stopVoice();return true;}
-    if(action==='stop-hands'){stopHands();return true;}
+    if(action==='stop-hands'){
+      if(app.mode==='atoms'&&app.immersed&&q('v-hands')?.getAttribute('aria-pressed')==='true')q('v-hands').click();
+      else stopHands();
+      return true;
+    }
+    if(action.startsWith('depth:')){app.act(action);return true;}
+    if(/^(particle:|shell:|config:|atom-model:|scope:|section-plane|cloud-style:|clear-atom$|ground$)/.test(action)){
+      if(app.mode!=='atoms')return false;
+      if(action.startsWith('particle:')&&!el('[data-do="'+action+'"]:not(:disabled)'))return false;
+      if(action.startsWith('section-plane'))app.act('atom-model:cloud');
+      app.act(action);return true;
+    }
     if(action==='close'){if(q('sheet').open)closeDialog();return true;}
     if(q('sheet').open&&q('comparison')){
       if(action==='fit'){app.act('compare-reset');return true;}
@@ -232,7 +273,7 @@ export function createSensors(app) {
     showDialog('Voice mode',
       '<p>Use short English commands with or without hand gestures.</p>'+
       (txt?tip(esc(txt),'Info'):'')+
-      '<div class="voice-examples">'+['Zoom in','Fit','Turn left','Read aloud'].map(x=>button('sample:'+x,'“'+x+'”','chip')).join('')+'</div>'+
+      '<div class="voice-examples">'+(app.mode==='atoms'?['Add proton','Show 2p','Zoom in','Fit']:['Zoom in','Fit','Turn left','Read aloud']).map(x=>button('sample:'+x,'“'+x+'”','chip')).join('')+'</div>'+
       '<div class="actions"><input id="voice-text" type="text" placeholder="Type a command" aria-label="Type a voice command" maxlength="100">'+ib('test-voice','ArrowRight','Run command','secondary')+'</div>'+
       '<p class="small-copy" id="voice-response" role="status">'+(lastCommand?'Last heard · '+esc(lastCommand):'')+'</p>'+
       '<details class="fold"><summary>Command list</summary>'+voiceHelp.map(([heading,text])=>'<p><b>'+heading+'</b><br>'+text+'</p>').join('')+'</details>'+
@@ -451,6 +492,7 @@ export function createSensors(app) {
   });
   return {
     get listening(){return enabled;},get tracking(){return hands;},get room(){return room;},
+    suspendCamera:stopCamera,
     stop(){stopCamera();stopVoice();},
     onClose(){handSelect=null;},
     input(i){if(i.id!=='sensitivity')return false;cfg.sensitivity=+i.value;save('hands',cfg);return true;},

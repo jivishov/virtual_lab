@@ -1,5 +1,6 @@
 import {add, sub, mul, unit, dot, cross, turn, identity, lookAt, transform, unproject, coords,
-  bounds, material, clamp, colorFor, darkInk, degrees, degreeText} from './optics.js';
+  bounds, material, clamp, colorFor, darkInk, degrees, degreeText, depthOn, perspective} from './optics.js';
+import {drawAtomic} from './atomic/draw.js';
 
 import {toSurface,paintSurface,hitDepth} from './surface.js';
 
@@ -30,10 +31,11 @@ function drawShadows(ctx, atoms, scale, thumb) {
   const floor=Math.max(...atoms.map(a=>a.y+a.r)) + (thumb?1:Math.min(34,scale*.17));
   const left=Math.min(...atoms.map(a=>a.x-a.r)), right=Math.max(...atoms.map(a=>a.x+a.r));
   const span=right-left;
-  shadow(ctx,(left+right)/2,floor,span*.60,Math.max(2,scale*.205),thumb?.18:.11);
+  const deep=depthOn();
+  shadow(ctx,(left+right)/2,floor,span*.60,Math.max(2,scale*(deep?.26:.205)),thumb?.18:deep?.17:.11);
   for(const a of atoms) {
     const distance=(floor-a.y-a.r)/scale;
-    shadow(ctx,a.x+a.r*.09,floor+a.z*.06,a.r*(1.48+distance),a.r*.35+distance*scale*.1,.19/(1+distance*4));
+    shadow(ctx,a.x+a.r*.09,floor+a.z*(deep?.14:.06),a.r*(1.48+distance),a.r*.35+distance*scale*.1,(deep?.28:.19)/(1+distance*4));
   }
 }
 function sphere(ctx,a,scene,thumb) {
@@ -43,6 +45,10 @@ function sphere(ctx,a,scene,thumb) {
     ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle=purple;ctx.lineWidth=3;ctx.stroke();
   }
   if(!scene.space||thumb)ctx.drawImage(material(el,2*r*(thumb?1:1.85)),x-r,y-r,2*r,2*r);
+  if(a.factor<.995&&(!scene.space||thumb)){
+    ctx.save();ctx.globalAlpha=(1-a.factor)*.68;ctx.fillStyle='#dce4ff';
+    circle(ctx,x,y,r);ctx.fill();ctx.restore();
+  }
   if(thumb) return;
   // Soft contact shadows are anchored to the actual bond directions. A
   // nearby colored atom returns a little light to the facing surface.
@@ -170,17 +176,21 @@ function arrow(ctx, start,end,main=false) {
   ctx.strokeStyle=main?'#5c35d4':'#047e90';ctx.lineWidth=main?4:2.7;ctx.stroke();
   ctx.restore();
 }
-export function measure(model, basis) {
+export function measure(model, basis, positions) {
   if(!model.angle)return null;
   const [a,c,b]=model.angle.map(id=>model.atoms.find(p=>p.id===id));
   if(!a||!b||!c)return null;
   const u=transform(basis,sub(a.p,c.p)),v=transform(basis,sub(b.p,c.p));
-  const x=u.slice(0,2), y=v.slice(0,2);
+  const screen=model.angle.map(id=>positions?.find(p=>p.id===id));
+  // The practice gauge measures the actual projection, including perspective.
+  const xy=(p,q)=>[p.x-q.x,p.y-q.y];
+  const x=screen.every(Boolean)?xy(screen[0],screen[1]):u.slice(0,2);
+  const y=screen.every(Boolean)?xy(screen[2],screen[1]):v.slice(0,2);
   return {trueAngle:degrees(u,v), projection:Math.min(Math.hypot(...x),Math.hypot(...y))<.001?null:degrees(x,y)};
 }
 // Project an arc lying in the actual bond plane. Its label always gives the
 // spatial angle. The separate gauge in practice reads the flat projection.
-function angleArc(ctx,scene,map,scale,basis) {
+function angleArc(ctx,scene,map,scale,place) {
   if(!scene.angle)return;
   const [a,c,b]=scene.angle.map(id=>map.get(id));
   if(!a||!c||!b)return;
@@ -190,7 +200,7 @@ function angleArc(ctx,scene,map,scale,basis) {
   const theta=degrees(u,v), t=theta*Math.PI/180;
   if(r<9||t<.03)return;
   const perp=theta>179.9 ? unit(cross(u,[0,0, u[0]>0?-1:1])) : unit(sub(v,mul(u,dot(u,v))));
-  const point=(k,dist=r)=>({x:c.x+dist*(Math.cos(k)*u[0]+Math.sin(k)*perp[0]), y:c.y-dist*(Math.cos(k)*u[1]+Math.sin(k)*perp[1])});
+  const point=(k,dist=r)=>place({p:c.p.map((v,j)=>v+(dist/scale)*(Math.cos(k)*u[j]+Math.sin(k)*perp[j]))});
   const mid=point(t/2), size=clamp(scale*.108,12,scene.big?23:18);
   let label=point(t/2,r+size*1.52);
   const obstacles=[...map.values()].filter(a=>!a.kind);
@@ -252,8 +262,10 @@ export function drawScene(canvas, scene, camera={}, thumb=false) {
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
   const standard=turn(identity(),...(scene.pose||[0,0,0]));
   const basis=camera.basis||standard;
+  if(scene.atomic)return drawAtomic(ctx,scene.atomic,camera,basis,w,h,dpr,thumb);
   const box=camera.box||initialFit(scene,standard);
   const center=transform(basis,box.center);
+  const lens=depthOn()?.42/Math.max(box.width,box.height,box.depth,1):0;
   const width=thumb?w*.9:w*(scene.fillX||.69);
   const height=thumb?h*.88:h*(scene.fillY||.63);
   const wide=w>580;
@@ -271,18 +283,18 @@ export function drawScene(canvas, scene, camera={}, thumb=false) {
     const limitX=camera.compact?w*.46:w*.5-(wide?65:w<450?55:59);
     const limitItems=(scene.lockFit||scene.stableFit)&&scene.fitItems?coords(scene.fitItems,basis):projected;
     for(const a of limitItems){
-      const radius=a.r??.35;
-      fit=Math.min(fit,limitY/(Math.abs(a.p[1]-center[1])+radius),
-        limitX/(Math.abs(a.p[0]-center[0])+radius));
+      const radius=a.r??.35, factor=perspective(a.p[2]-center[2],lens);
+      fit=Math.min(fit,limitY/((Math.abs(a.p[1]-center[1])+radius)*factor),
+        limitX/((Math.abs(a.p[0]-center[0])+radius)*factor));
     }
   }
   const scale=Math.max(.01,fit)*(camera.zoom||1);
   const ox=w*.5+(thumb?0:(camera.x||0)+(wide?12:small&&w<365?10:0)), oy=cy+(camera.y||0);
-  const place=a=>({
-    ...a,x:ox+(a.p[0]-center[0])*scale,y:oy-(a.p[1]-center[1])*scale,z:(a.p[2]-center[2])*scale,
-    r:(a.r??.35)*scale,
-    hover:a.id===camera.hover
-  });
+  const place=a=>{
+    const depth=a.p[2]-center[2],factor=perspective(depth,lens),local=scale*factor;
+    return {...a,x:ox+(a.p[0]-center[0])*local,y:oy-(a.p[1]-center[1])*local,z:depth*scale,
+      r:(a.r??.35)*local,factor,hover:a.id===camera.hover};
+  };
   const atoms=projected.map(place);
   const byId=new Map(atoms.map(a=>[a.id,a]));
   const bodies=atoms.filter(a=>!a.kind);
@@ -296,7 +308,7 @@ export function drawScene(canvas, scene, camera={}, thumb=false) {
     if(!b.ghost&&b.order!==0&&(b.opacity??1)>.8){
       (a1.contacts??=[]).push(a2);(a2.contacts??=[]).push(a1);
     }
-    if(!scene.space||b.ghost)parts.push({z:b.ghost?Math.min(a1.z,a2.z)-3:(a1.z+a2.z)/2-.02,draw:()=>rod(ctx,a1,a2,b,scale,thumb,scene)});
+    if(!scene.space||b.ghost)parts.push({z:b.ghost?Math.min(a1.z,a2.z)-3:(a1.z+a2.z)/2-.02,draw:()=>rod(ctx,a1,a2,b,scale*(a1.factor+a2.factor)*.5,thumb,scene)});
   }
   for(const a of atoms){
     if(a.kind==='socket')continue;
@@ -307,7 +319,7 @@ export function drawScene(canvas, scene, camera={}, thumb=false) {
   parts.sort((a,b)=>a.z-b.z);
   for(const item of parts)item.draw();
   if(thumb)return atoms;
-  if(scene.angle)angleArc(ctx,scene,byId,scale,basis);
+  if(scene.angle)angleArc(ctx,scene,byId,scale,place);
   for(const a of atoms.filter(a=>a.kind==='socket')) socket(ctx,a,scene);
   for(const mark of scene.arrows||[]) {
     const a=byId.get(mark.a),b=byId.get(mark.b);
@@ -375,6 +387,7 @@ export class Viewer {
     canvas.addEventListener('wheel',e=>{
       e.preventDefault();this.zoom(Math.exp(-.0014*clamp(e.deltaY,-270,270)));
     },{passive:false});
+    canvas.addEventListener('contextmenu',e=>{if(this.scene.atomic)e.preventDefault();});
     canvas.addEventListener('dblclick',e=>{if(!this.hit(e.clientX,e.clientY))this.fit();});
     canvas.addEventListener('keydown',e=>{
       const keys={ArrowLeft:[-32,0],ArrowRight:[32,0],ArrowUp:[0,-32],ArrowDown:[0,32]};
@@ -440,10 +453,11 @@ export class Viewer {
     const x=e.clientX,y=e.clientY,id=e.pointerId;
     const prev=this.pointers.get(id);
     if(e.type==='pointerdown') {
-      if(e.button!==0)return;
+      const rightPan=e.button===2&&!!this.scene.atomic;
+      if(e.button!==0&&!rightPan)return;
       this.canvas.setPointerCapture(id);
       const hit=this.hit(x,y);
-      this.pointers.set(id,{x,y,firstX:x,firstY:y,hit,drag:false});
+      this.pointers.set(id,{x,y,firstX:x,firstY:y,hit,drag:false,rightPan});
       if(this.pointers.size>1) {
         for(const p of this.pointers.values())p.multiple=true;
         this.callbacks.cancel?.();
@@ -471,7 +485,7 @@ export class Viewer {
         if(Math.hypot(x-prev.firstX,y-prev.firstY)>5)prev.drag=true;
         if(prev.drag){
           if(!e.shiftKey&&this.tool!=='pan'&&this.callbacks.move?.(prev.hit,x,y,dx,dy))prev.moving=true;
-          else this.drag(dx,dy,e.shiftKey?'pan':this.tool);
+          else this.drag(dx,dy,e.shiftKey||prev.rightPan?'pan':this.tool);
           this.canvas.style.cursor='grabbing';
         }
       }
@@ -480,7 +494,7 @@ export class Viewer {
     this.pointers.delete(id);
     if(e.type!=='pointerup'||prev.multiple){this.callbacks.cancel?.();return;}
     if(prev.moving)this.callbacks.drop?.(prev.hit,x,y);
-    else if(!prev.drag)this.callbacks.pick?.(prev.hit);
+    else if(!prev.drag&&!prev.rightPan)this.callbacks.pick?.(prev.hit);
     this.canvas.style.cursor=this.tool==='pan'?'move':'grab';
   }
 }
