@@ -3,7 +3,7 @@ import * as I from '../molecular-studio/b06-v2/ionic-model.js';
 import {CHALLENGES,assessChallenge} from '../molecular-studio/b06-v2/challenges.js';
 import {periodicTable,bySymbol} from '../molecular-studio/b06-v2/periodic-elements.js';
 import {q,el,all,esc,icon,button,btn,ib,isChecked,disabled,toggle,row,tip,section,panelTitle,withSpeech,panel,actionRow,
-  primary,nameplate,option,read,save,toast,showDialog,closeDialog,download,bondLabel,plural} from './ui.js';
+  primary,nameplate,option,read,save,toast,showDialog,closeDialog,download,bondLabel,plural,choiceStrip} from './ui.js';
 import {colorFor,add,sub,mul,unproject,degreeText,clamp,unit} from './optics.js';
 
 const choices=Object.keys(CHALLENGES);
@@ -32,7 +32,13 @@ function toScene(g,{selected,labels=true,pairs=true,angle,focus=null,move=false,
     const r=M.ELEMENTS[el].r*I.chargeRadiusScale(el,charge);
     const ball={id:a.id,el,p:a.position,r,label,selected:a.id===selected,fullLabel:ions?label:symbol(a),forceLabel:ions,
       title:bySymbol.get(el).name+' · '+(ions?label:symbol(a))};
-    atoms.push(ball);fitItems.push(ball);
+    atoms.push(ball);
+    // Reserve the larger of the neutral and ionic sizes throughout the
+    // exercise. Refitting the camera as ions grow would also resize spectators.
+    if(g.transfers){
+      const scale=I.chargeRadiusScale(el,I.ionFor(el).charge);
+      fitItems.push({...ball,r:M.ELEMENTS[el].r*Math.max(1,scale)});
+    }else fitItems.push(ball);
     if(!ions&&a.pairs) {
       const terminal=M.neighbors(g,a.id).length===1;
       if(terminal&&a.id!==focus)ball.pairs=a.pairs;
@@ -47,7 +53,7 @@ function toScene(g,{selected,labels=true,pairs=true,angle,focus=null,move=false,
   }
   for(const b of g.bonds)bonds.push({...b});
   for(const t of g.transfers||[])bonds.push({a:t.donor,b:t.acceptor,order:0});
-  return {atoms,bonds,labels,pairs,angle,fitItems,ids:showIds,pose:ions?[0,0,0]:[.27,-.31,.07],
+  return {atoms,bonds,labels,pairs,angle,fitItems,stableFit:!!g.transfers,ids:showIds,pose:ions?[0,0,0]:[.27,-.31,.07],
     fillX:.68,fillY:.61,maxScale:ions?137:153,footRoom:82,centerY:.535,guide:'',lockFit:move};
 }
 
@@ -65,7 +71,14 @@ export function orderButtons(active,ionic=false){
 export function createBuilder(app) {
   let id='acetonitrile',g=M.fresh(),c=CHALLENGES[id],selected=null,order=1,undo=[],redo=[],hintIndex=0;
   let checks=[],joining=false,dragging=false,angleIndex=-1,pairs=true,labels=true,showIds=false,added=[],anim=0;
-  let moving=false,ghosts=[],lastGeometry=false,selectedControls=false;
+  let moving=false,ghosts=[],lastGeometry=false,selectedControls=false,transition=null;
+  // Persist one complete edit for undo and reload, but keep the original
+  // charge ledger on screen until the travelling electrons arrive.
+  function shownGraph(){
+    if(!transition)return g;
+    const count=transition.index+(transition.flight===1?1:0);
+    return {...g,transfers:g.transfers.slice(0,count)};
+  }
   const completed=new Set(read('builder.done',[]));
   const ionic=()=>g.kind==='ionic',transfer=()=>!!g.transfers;
   const atom=()=>M.atom(g,selected);
@@ -85,9 +98,14 @@ export function createBuilder(app) {
   function saveUndo(){
     undo.push({g:M.clone(g),selected});if(undo.length>80)undo.shift();redo=[];
   }
-  function afterEdit(reset=false){
+  function afterEdit(reset=false,lastCount=null){
+    // Keep consecutive transfers in order, even when the next pair is
+    // selected quickly. Undo, graph replacement or deletion cancels the queue.
+    const nextCount=g.transfers?.length??0;
+    if(lastCount===null||nextCount<lastCount)stopTransfer();
     persist();checks=[];angleIndex=-1;joining=false;ghosts=[];moving=false;
     if(!atom())selected=null;
+    if(!transition&&lastCount!==null&&nextCount>lastCount)animateTransfer(lastCount);
     app.render(reset,true);
   }
   // Edits are transactional so a rejected valence or ion assignment cannot
@@ -98,9 +116,10 @@ export function createBuilder(app) {
       const next=operation(graph);
       if(arrange)placed(graph);
       if(graph.atoms.some(a=>!a.position?.every(Number.isFinite)))throw Error('Try placing this atom in a different direction.');
+      const lastCount=g.transfers?.length;
       saveUndo();g=graph;
       if(next!==undefined)selected=next;
-      afterEdit(reset);return true;
+      afterEdit(reset,lastCount);return true;
     }catch(error){toast(error.message);return false;}
   }
   function pairsOfNeighbors(){
@@ -108,7 +127,17 @@ export function createBuilder(app) {
   }
   function scene(){
     const angle=pairsOfNeighbors()[angleIndex];
-    const sc=toScene(g,{selected,labels,pairs,angle,showIds,focus:lastGeometry?selected:null,move:moving});
+    const graph=shownGraph();
+    const sc=toScene(graph,{selected,labels,pairs,angle,showIds,focus:lastGeometry?selected:null,move:moving});
+    if(transition){
+      const {index,flight,resize}=transition,t=g.transfers[index];
+      if(flight<1)sc.electron={a:t.donor,b:t.acceptor,t:flight,count:t.electrons};
+      else for(const id of [t.donor,t.acceptor]){
+        const ball=sc.atoms.find(a=>a.id===id);
+        const initial=M.ELEMENTS[ball.el].r*I.chargeRadiusScale(ball.el,priorCharge(graph,t,id));
+        ball.r=initial+(ball.r-initial)*resize;
+      }
+    }
     if(!g.atoms.length)sc.guide='Select an '+(ionic()&&!transfer()?'ion':'atom')+' below to begin';
     for(const ghost of ghosts){
       sc.atoms.push(ghost);sc.bonds.push({a:ghost.target,b:ghost.id,ghost:true});
@@ -123,7 +152,7 @@ export function createBuilder(app) {
   }
   function formulaText(){
     if(!g.atoms.length)return 'Empty bench';
-    const formula=M.formula(g);
+    const formula=M.formula(shownGraph());
     return formula+' · '+plural(g.atoms.length,ionic()&&!transfer()?'ion':'atom');
   }
   function chooser(){
@@ -145,10 +174,10 @@ export function createBuilder(app) {
   function selection(){
     const a=atom();
     if(!a)return '';
-    const label=ionic()?I.particleLabel(g,selected):symbol(a);
+    const label=ionic()?I.particleLabel(shownGraph(),selected):symbol(a);
     let text='';
     if(ionic()){
-      const current=I.atomCharge(g,a.id),goal=I.ionFor(a.element).charge,delta=goal-current;
+      const current=I.atomCharge(shownGraph(),a.id),goal=I.ionFor(a.element).charge,delta=goal-current;
       text='<div class="facts compact">'+row('Current charge',M.signed(current))+
         (transfer()?row('Can '+(delta>=0?'give':'accept'),Math.abs(delta)+' e⁻'):'')+'</div>';
     }else{
@@ -177,23 +206,23 @@ export function createBuilder(app) {
     const angle=angles[angleIndex];
     showDialog('Geometry at '+symbol(a),
       '<p>Count one direction for each neighbor and one for each lone pair.</p>'+
-      '<div class="chips">'+g.atoms.map(b=>button('inspect:'+b.id,symbol(b),'chip',isChecked(b.id===selected))).join('')+'</div>'+
+      choiceStrip(g.atoms.map(b=>button('inspect:'+b.id,symbol(b),'chip',isChecked(b.id===selected))).join(''))+
       '<div class="facts">'+row('Occupied domains',env.neighbors.length+env.pairs)+row('Lone pairs',env.pairs)+
       row('Electron geometry',env.balanced?env.electron:'Incomplete')+row('Local shape',env.balanced?env.shape:'Incomplete')+
       row('Hybridization',env.balanced?M.hybridization(env)||'—':'—')+row('Bonds',tally.sigma+' σ · '+tally.pi+' π')+
       row(env.balanced?'Formal charge':'Formal charge so far',fc===null?'—':M.signed(fc))+'</div>'+
       '<p class="small-copy">Formal charge = '+M.ELEMENTS[a.element].electrons+' valence electrons − '+(2*env.pairs)+' nonbonding electrons − '+env.used+' shared pairs.</p>'+
       (status?tip(esc(status),'CircleAlert'):'')+
-      (angles.length?section('Bond angle','<div class="chips">'+angles.map(([a,b,c],i)=>button('measure:'+i,
-        [a,b,c].map(v=>symbol(M.atom(g,v))).join('–'),'chip',isChecked(angleIndex===i))).join('')+'</div>'+
+      (angles.length?section('Bond angle',choiceStrip(angles.map(([a,b,c],i)=>button('measure:'+i,
+        [a,b,c].map(v=>symbol(M.atom(g,v))).join('–'),'chip',isChecked(angleIndex===i))).join(''))+
         (angle?row('Your model',degreeText(M.bondAngle(g,selected,angle[0],angle[2])),'Radius'):'')+
         (env.balanced?row('Ideal directions',env.angles)+row('Typical trend',guide||'—'):'')+
         '<p class="small-copy">Angles are classroom estimates. Hybridization labels describe the introductory model for two to four domains.</p>'):''),
       'inspect-sheet',btn('close','Eye','View on model','primary grow'));
   }
   function ionTask(){
-    const summary=I.ionicComposition(g);
-    const msg=summary.advice;
+    const graph=shownGraph(),summary=I.ionicComposition(graph);
+    const msg=transition?.flight<1?'Watch the transfer. Which atom will get smaller?':summary.advice;
     const complete=transfer()?summary.complete:summary.units>0;
     return '<div class="chips ion-switch">'+button('choose:ionic','Balance ions','chip grow',isChecked(!transfer()))+button('choose:transfer','Transfer electrons','chip grow',isChecked(transfer()))+'</div>'+
       '<h3 class="task-title">'+(transfer()?'Move valence electrons':'Balance the charges')+'</h3>'+
@@ -203,8 +232,8 @@ export function createBuilder(app) {
       row('Formula units',summary.units)+(summary.formula?row('Simplest formula',summary.formula):'')+'</div>'+
       tip(esc(msg),complete?'CircleCheck':'Lightbulb',complete?'success':'')+
       (complete?'<p>'+esc(summary.name)+'. Ionic solids form extended lattices. This model shows the smallest whole-number ratio.</p>':'')+
-      (transfer()&&g.transfers.length?'<details class="fold"><summary>Transfer history</summary>'+g.transfers.map(t=>row(symbol(M.atom(g,t.donor))+' → '+symbol(M.atom(g,t.acceptor)),t.electrons+' e⁻')).join('')+
-      '<p>Dashed lines track transfers. The sizes show qualitative changes as ions form.</p></details>':'');
+      (graph.transfers?.length?'<details class="fold"><summary>Transfer history</summary>'+graph.transfers.map(t=>row(symbol(M.atom(graph,t.donor))+' → '+symbol(M.atom(graph,t.acceptor)),t.electrons+' e⁻')).join('')+
+      '<p>Dashed lines track transfers. Losing electrons makes the metal ion smaller. Gaining electrons makes the nonmetal ion larger. Sizes illustrate the trend and are not to scale.</p></details>':'');
   }
   function freeTask(){
     return '<h3 class="task-title">Build your own molecule</h3><p>Add an atom, then choose another to bond it to the selection. Tap empty space to start a separate group.</p>'+
@@ -217,16 +246,23 @@ export function createBuilder(app) {
     return '<div class="feedback">'+tip(esc(bad?bad.detail:c.real),bad?'CircleAlert':'CircleCheck',bad?'':'success')+
       '<details class="fold"><summary>'+checks.filter(k=>k.pass).length+' checks passed</summary>'+checks.map(k=>'<p class="check '+(k.pass?'ok':'retry')+'">'+icon(k.pass?'CircleCheck':'CircleAlert',17)+esc(k.label)+'</p><small>'+esc(k.detail)+'</small>').join('')+'</details></div>';
   }
+  function modelTools(){
+    const action=(key,glyph,verb,noun,attrs='')=>btn(key,glyph,verb+'<span class="object"> '+noun+'</span>','small',
+      'aria-label="'+verb+' '+noun+'" title="'+verb+' '+noun+'" '+attrs);
+    return '<div class="chips model-actions">'+btn('arrange','WandSparkles','Arrange','small')+
+      action('save-graph','Download','Save','model',disabled(!g.atoms.length))+
+      action('open-graph','Upload','Open','model')+
+      (atom()?action('replace','Replace','Replace','atom'):'')+'</div>';
+  }
   function task(){
     const title=panelTitle('Blocks','Workbench',withSpeech(ib('library','LayoutGrid','Choose a bench')))+chooser();
     const copy=ionic()?ionTask():c?'<h3 class="task-title">'+c.name+'</h3><p>'+esc(c.brief)+'</p>'+inventory()+hint():freeTask();
-    const keyboard=g.atoms.length?'<details class="fold"><summary>Choose an atom by ID</summary><div class="chips">'+g.atoms.map(a=>button('atom:'+a.id,symbol(a),'chip',isChecked(a.id===selected))).join('')+'</div></details>':'';
+    const keyboard=g.atoms.length?'<details class="fold"><summary>Choose an atom by ID</summary>'+choiceStrip(g.atoms.map(a=>button('atom:'+a.id,symbol(a),'chip',isChecked(a.id===selected))).join(''))+'</details>':'';
     const body=copy+feedback()+selection()+keyboard+
       '<details class="fold"><summary>Model tools</summary>'+
       (!ionic()?toggle('labels','Tags','Atom labels',labels)+toggle('pairs','CircleDot','Lone pairs',pairs)+toggle('show-ids','List','Show atom IDs',showIds):'')+
       toggle('drag-atoms','Move','Move atoms by hand',dragging)+
-      '<div class="chips">'+btn('arrange','WandSparkles','Arrange','small')+btn('save-graph','Download','Save model','small',disabled(!g.atoms.length))+btn('open-graph','Upload','Open model','small')+
-      (atom()?btn('replace','Replace','Replace atom','small'):'')+'</div><p class="small-copy">Graph edits reapply the ideal layout. Move atoms afterward to compare your placement with the prediction.</p></details>';
+      modelTools()+'<p class="small-copy">Graph edits reapply the ideal layout. Move atoms afterward to compare your placement with the prediction.</p></details>';
     const ready=checks.length&&checks.every(k=>k.pass);
     let end=c?(ready?primary('next-bench','Next challenge'):primary('check','Check structure',!g.atoms.length,'Check')):ionic()?primary('periodic','Choose from table',false,'Grid3X3'):primary('save-graph','Save model',!g.atoms.length,'Download');
     return panel(title,body,end);
@@ -253,26 +289,63 @@ export function createBuilder(app) {
     if(target==null){toast('Select an atom to receive the lone pair.');return;}
     edit(graph=>{M.changePairs(graph,target,1);return target;});
   }
-  function animateTransfer(t){
+  function stopTransfer(){
     cancelAnimationFrame(anim);
-    const start=performance.now();
-    const loop=now=>{
-      const f=clamp((now-start)/1000,0,1);
-      const sc=scene();
-      if(f<1)sc.electron={a:t.donor,b:t.acceptor,t:f,count:t.electrons};
-      app.scene(sc);if(f<1)anim=requestAnimationFrame(loop);
-    };
-    if(!matchMedia('(prefers-reduced-motion:reduce)').matches)anim=requestAnimationFrame(loop);
+    anim=0;transition=null;
   }
-  function exchange(a,b){
-    let t;
-    const done=edit(graph=>{t=I.addTransfer(graph,a,b);return null;},false);
-    if(done){
-      animateTransfer(t);
-      const summary=I.transferSummary(g);
-      toast(plural(t.electrons,'electron')+' transferred. '+summary.advice);
-      if(summary.complete)app.tools.addEntry('Electron transfer',summary.advice+' '+plural(summary.electronsTransferred,'electron')+' transferred with no net charge change.');
+  function priorCharge(graph,t,id){
+    return I.atomCharge(graph,id)+(id===t.donor?-t.electrons:t.electrons);
+  }
+  function transferHint(){
+    if(transition?.flight<1){
+      const t=g.transfers[transition.index],graph=shownGraph();
+      return I.particleLabel(graph,t.donor)+' gives '+plural(t.electrons,'electron')+' to '+I.particleLabel(graph,t.acceptor);
     }
+    const graph=shownGraph(),t=graph.transfers.at(-1);
+    if(!t||selected)return 'Drag a metal onto a nonmetal';
+    const from=id=>I.ionLabel(M.atom(graph,id).element,priorCharge(graph,t,id));
+    return from(t.donor)+' loses '+t.electrons+' e⁻ and shrinks · '+from(t.acceptor)+' gains '+t.electrons+' e⁻ and grows';
+  }
+  function recordTransfer(){
+    const graph=shownGraph(),summary=I.transferSummary(graph);
+    if(summary.complete)app.tools.addEntry('Electron transfer',summary.advice+' '+plural(summary.electronsTransferred,'electron')+' transferred. Net charge stays zero.');
+  }
+  function animateTransfer(index){
+    toast('');
+    if(matchMedia('(prefers-reduced-motion:reduce)').matches){recordTransfer();return;}
+    transition={index,flight:0,resize:0};
+    const start=performance.now();
+    let arrived;
+    const loop=now=>{
+      transition.flight=clamp((now-start)/1000,0,1);
+      if(transition.flight===1&&arrived===undefined){
+        arrived=now;
+        app.render(false,true);
+        recordTransfer();
+      }else{
+        if(arrived!==undefined){
+          const f=clamp((now-arrived)/680,0,1);
+          transition.resize=f*f*(3-2*f);
+          if(f===1){
+            transition=null;anim=0;
+            if(index+1<g.transfers.length){
+              animateTransfer(index+1);
+              app.render(false,true);
+              return;
+            }
+          }
+        }
+        app.scene(scene());
+      }
+      if(transition)anim=requestAnimationFrame(loop);
+    };
+    anim=requestAnimationFrame(loop);
+  }
+  function exchange(a,b,newElement){
+    edit(graph=>{
+      I.addTransfer(graph,newElement?M.addAtom(graph,newElement):a,b);
+      return null;
+    },!!newElement);
   }
   function pick(a){
     const target=a?.kind==='pair'?a.center:a?.id;
@@ -324,11 +397,11 @@ export function createBuilder(app) {
       if(on!==dragging){dragging=on;app.render(false,true);}
       if(on)toast('Drag an atom to reposition it. Drag elsewhere to rotate.');
     },
-    leave(){cancelAnimationFrame(anim);persist();},
+    leave(){stopTransfer();persist();},
     render(){
 
       const current=atom();
-      const help=joining?'Choose a second atom to connect.':dragging?'Drag atoms to move them · Drag empty space to rotate':transfer()?'Drag a metal onto a nonmetal':ionic()?'Add ions to balance the charges':current?'New bonds start at '+symbol(current)+' · Tap empty space to deselect':'Select any atom below or drag it onto another atom';
+      const help=joining?'Choose a second atom to connect.':dragging?'Drag atoms to move them · Drag empty space to rotate':transfer()?transferHint():ionic()?'Add ions to balance the charges':current?'New bonds start at '+symbol(current)+' · Tap empty space to deselect':'Select any atom below or drag it onto another atom';
       return {type:'build',title:nameplate(nameOf(id),c?.formula||'','<div class="subtitle">'+esc(formulaText())+'</div>'),
         panel:task(),shelf:palette(),scene:scene(),hint:esc(help),
         extra:'<div class="quick-edits">'+ib('undo','Undo2','Undo','',disabled(!undo.length))+ib('redo','Redo2','Redo','',disabled(!redo.length))+
@@ -374,8 +447,7 @@ export function createBuilder(app) {
         else addPair(target??selected);
       }
       else if(transfer()&&target!=null){
-        let t;
-        if(edit(graph=>{const next=M.addAtom(graph,sym);t=I.addTransfer(graph,next,target);return null;}))animateTransfer(t);
+        exchange(null,target,sym);
       }else if(kind==='add')addAtom(sym,target??null,hit?.kind==='socket'?hit.pOriginal||hit.position:null);
       app.scene(scene());
     },
@@ -423,7 +495,7 @@ export function createBuilder(app) {
         case 'labels':labels=!labels;app.render(false,true);break;
         case 'show-ids':showIds=!showIds;app.render(false,true);break;
         case 'drag-atoms':app.viewer.tool='rotate';this.setMoving(!dragging);break;
-        case 'replace':showDialog('Replace '+symbol(atom()),'<p>Choose the new element. Existing connections must fit its valence.</p><div class="chips">'+periodicTable.filter(a=>this.supports(a.symbol)).map(a=>button('replace-with:'+a.symbol,a.symbol,'chip')).join('')+'</div>');break;
+        case 'replace':showDialog('Replace '+symbol(atom()),'<p>Choose the new element. Existing connections must fit its valence.</p>'+choiceStrip(periodicTable.filter(a=>this.supports(a.symbol)).map(a=>button('replace-with:'+a.symbol,a.symbol,'chip')).join('')));break;
         case 'replace-with':closeDialog();edit(graph=>{M.replaceAtom(graph,selected,value);M.atom(graph,selected).pairs=0;});break;
         case 'undo':case 'redo': {
           const arr=key==='undo'?undo:redo;

@@ -6,7 +6,7 @@ import {bySymbol} from '../molecular-studio/b06-v2/periodic-elements.js';
 import {ELEMENTS} from '../molecular-studio/b06-v2/molecule-model.js';
 import {makeShape,shortName,formulaName,explanation,anglesMeasured,shapeList,angleSummary,anglePairs,defaultPair,pairName,catalog,idealDirections} from './shape-models.js';
 import {q,el,all,esc,icon,button,btn,ib,isChecked,disabled,toggle,row,tip,section,panelTitle,withSpeech,panel,
-  actionRow,primary,nameplate,steps,option,showDialog,read,save,toast,plural} from './ui.js';
+  actionRow,primary,nameplate,steps,option,showDialog,read,save,toast,plural,choiceStrip} from './ui.js';
 import {drawScene,measure} from './render.js';
 import {colorFor,degreeText,degrees,add,sub,turn,identity} from './optics.js';
 
@@ -253,7 +253,7 @@ export function createShapes(app) {
     const current=practice?build.twist??60:torsion;
     showDialog('Bond workshop',
       '<p>Explore a bond in '+esc(m.formula)+'. Each bond direction counts as one electron domain.</p>'+
-      '<div class="chips">'+fitted.map(i=>button('bond-index:'+i,LETTERS[i]+' · '+compactPart(m,sites[i]),'chip',isChecked(i===bondIndex))).join('')+'</div>'+
+      choiceStrip(fitted.map(i=>button('bond-index:'+i,LETTERS[i]+' · '+compactPart(m,sites[i]),'chip',isChecked(i===bondIndex))).join(''))+
       '<canvas id="bond-demo" width="840" height="370" aria-label="Current bond view"></canvas>'+
       '<div class="actions">'+btn('bond-look','ScanEye','Along this bond','small')+btn('bond-regular','Rotate3d','Oblique view','small')+'</div>'+
       (rule.enabled?'<label class="field">Turn the CH₃ group <output id="twist-output">'+current+'°</output><input id="twist" type="range" min="0" max="360" value="'+current+'"></label>':'')+

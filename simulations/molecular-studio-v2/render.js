@@ -269,7 +269,7 @@ export function drawScene(canvas, scene, camera={}, thumb=false) {
     const dy=scene.centerY||.52;
     const limitY=small?(h-bottom-top)*.479:Math.min(.895-dy,dy-(h<440?.20:.14))*h;
     const limitX=camera.compact?w*.46:w*.5-(wide?65:w<450?55:59);
-    const limitItems=scene.lockFit&&scene.fitItems?coords(scene.fitItems,basis):projected;
+    const limitItems=(scene.lockFit||scene.stableFit)&&scene.fitItems?coords(scene.fitItems,basis):projected;
     for(const a of limitItems){
       const radius=a.r??.35;
       fit=Math.min(fit,limitY/(Math.abs(a.p[1]-center[1])+radius),

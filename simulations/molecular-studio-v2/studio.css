@@ -112,6 +112,7 @@ summary::marker{color:#8773d8}
   display:flex;align-items:center;justify-content:center;gap:8px;pointer-events:none;
   font-size:.886rem;letter-spacing:-.006em;font-weight:530;max-width:80%;width:max-content}
 #stage-tip span{align-items:center;gap:8px}
+#stage-tip[aria-live=polite]{color:#544c86;font-weight:625}
 .desktop-tip{display:inline-flex}
 .touch-tip{display:none}
 #orient{position:absolute;bottom:1.5%;right:1.1%;pointer-events:none}
@@ -742,6 +743,91 @@ body:has(#sensors:not([hidden])) #toast{bottom:70px}
   .panel-title h2{font-size:1.21rem;gap:7px}
   .heading-tools{gap:3px}
   .panel-title .heading-tools .ib{height:31px;width:31px}
+}
+choice-strip{display:block}
+choice-strip>.ib{display:none}
+.dialog-body>p+choice-strip{margin-top:14px}
+/* Tablet and desktop toolbars. Size controls to the space left by the
+   workbench and projector mode, which can differ at the same window width. */
+@media screen and (min-width:600px){
+  .chips,.dialog-body .actions,.dialog-foot,.kit,.builder-kit,.element-tray,.edit-atom,
+  .bond-orders,.coefficients,.voice-examples,.compare-actions,
+  #panel .actions:has(>.text-button){flex-wrap:nowrap}
+  :is(.chips,.actions,.dialog-foot,.kit,.compare-actions,.time-stops,.bond-orders,.voice-examples)>button,
+  .builder-kit .order{white-space:nowrap}
+
+  .model-actions{container:model-actions / inline-size;gap:5px;font-size:.88rem}
+  .projector .model-actions{font-size:1.08rem}
+  .model-actions .small{flex:1 0 auto;gap:4px;min-height:39px;padding-inline:3px}
+  .model-actions .small svg{width:1.16em;height:1.16em}
+  @container model-actions (max-width:31em){
+    .model-actions:has([data-do=replace]) .object{display:none}
+  }
+  @container model-actions (max-width:22em){
+    .model-actions .object,.model-actions:has([data-do=replace]) svg{display:none}
+  }
+
+  #shelf{container:shelf / inline-size}
+  .element-tray{min-width:0}
+  .element-btn{min-width:0}
+  .builder-kit .bond-orders,.builder-kit .order{flex:none}
+  #panel .bond-orders .order{flex:1;min-width:max-content}
+  @container shelf (max-width:790px){
+    .builder-kit{gap:6px;padding:7px}
+    .builder-kit .element-tray{width:auto}
+    .element-tray,.builder-kit .bond-orders{gap:2px}
+    .builder-kit :is(.order,.element-btn){width:clamp(40px,7cqi,54px);min-height:56px;gap:5px;padding:5px 2px}
+    .builder-kit .order{min-width:max-content}
+    .builder-kit .order[data-do=add-pair]{min-width:56px}
+    .element-tray .mini-ball{width:clamp(22px,4.4cqi,28px);height:auto;aspect-ratio:1}
+    .kit{gap:6px}
+    .kit-piece{display:grid;grid-template-columns:auto auto;gap:3px 6px;justify-items:center;
+      height:67px;padding:6px 12px;align-content:center;font-size:.92rem}
+    .kit-piece b{grid-row:2;grid-column:1/-1}
+    .kit-piece small{font-size:.85rem}
+    .kit-art .mini-ball{width:22px;height:22px}
+    .kit-art .mini-ball:not(:only-child){width:12px;height:12px}
+  }
+  @container shelf (max-width:625px){
+    .builder-kit,.kit{gap:4px}
+    .builder-kit{padding:5px}
+    .builder-kit .divider,.kit .divider{display:none}
+    .builder-kit .order{width:auto;min-width:35px}
+    .builder-kit .order[data-do=add-pair]{min-width:50px}
+    .builder-kit .order small{font-size:.76rem;letter-spacing:-.03em}
+    .element-tray .periodic-open{width:34px}
+    .kit-piece{padding-inline:6px;font-size:.86rem}
+    .kit .ib.float{width:36px;height:38px}
+  }
+  @container shelf (max-width:450px){
+    .builder-kit{gap:3px;padding-inline:4px}
+    .element-tray{gap:1px}
+    .element-tray .mini-ball{width:20px}
+    .element-tray .periodic-open{width:31px}
+    .kit-piece{padding-inline:4px;font-size:.83rem}
+    .kit .ib.float{width:34px}
+  }
+
+  /* Variable-length pickers can contain up to 80 atom IDs. Keep their
+     keyboard and touch targets intact, with room for focus outlines. */
+  choice-strip{display:flex;align-items:center;margin-inline:-6px}
+  choice-strip[overflow]>.ib{display:flex;width:28px;height:36px;background:#f3f2ff;color:var(--deep)}
+  choice-strip .chips{flex:1;overflow-x:auto;scrollbar-width:none;gap:5px;padding:6px;scroll-padding-inline:6px}
+  choice-strip .chip{flex:none;padding-inline:8px}
+  choice-strip[overflow] .chips{scroll-snap-type:x mandatory;padding-inline:4px;scroll-padding-inline:4px}
+  choice-strip[overflow] .chip:focus-visible{outline-offset:1px}
+  choice-strip[overflow] .chip{flex-basis:calc((100% + 5px) / var(--columns) - 5px);scroll-snap-align:start}
+  @media(max-width:800px){
+    #filters{gap:4px}
+    #filters .chip{font-size:.82rem;padding-inline:6px}
+    .compare-actions>span{width:auto;text-align:left}
+  }
+  @media(max-width:680px){
+    #sheet.library-dialog{width:96vw}
+    .library-dialog .dialog-body{padding-inline:12px}
+    #filters{gap:3px}
+    #filters .chip{font-size:.8rem;padding-inline:3px}
+  }
 }
 @page{margin:14mm}
 @media print{

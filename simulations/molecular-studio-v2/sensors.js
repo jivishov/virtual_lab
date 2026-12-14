@@ -2,7 +2,7 @@
 import {HandGestures,handSettings,steadyHandMotion} from '../molecular-studio/b06-v2/hand-gestures.js';
 import {openHandDetector} from '../molecular-studio/b06-v2/hand-detector.js';
 import {periodicTable} from '../molecular-studio/b06-v2/periodic-elements.js';
-import {q,el,all,esc,icon,button,btn,ib,isChecked,disabled,tip,toggle,showDialog,closeDialog,toast,read,save,nameText} from './ui.js';
+import {q,el,all,esc,icon,button,btn,ib,isChecked,disabled,tip,toggle,showDialog,closeDialog,toast,read,save,nameText,choiceStrip} from './ui.js';
 import {clamp} from './optics.js';
 import {shapeList} from './shape-models.js';
 
@@ -361,7 +361,7 @@ export function createSensors(app) {
   function showSelect(select){
     if(q('sheet').open){select.focus();return;}
     handSelect=select;
-    showDialog('Choose an answer','<div class="chips">'+[...select.options].filter(o=>o.value).map(o=>button('hand-option:'+o.index,esc(o.textContent),'chip',isChecked(o.selected))).join('')+'</div>','hands-select');
+    showDialog('Choose an answer',choiceStrip([...select.options].filter(o=>o.value).map(o=>button('hand-option:'+o.index,esc(o.textContent),'chip',isChecked(o.selected))).join('')),'hands-select');
   }
   function cameraError(err) {
     if(!navigator.mediaDevices?.getUserMedia)return 'Camera controls need a secure browser context. Open this page over HTTPS or localhost.';

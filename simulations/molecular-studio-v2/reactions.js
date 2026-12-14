@@ -2,7 +2,7 @@ import * as R from '../molecular-studio/b06-v2/reaction-model.js';
 import {bySymbol} from '../molecular-studio/b06-v2/periodic-elements.js';
 import {elementButton,orderButtons} from './builder.js';
 import {q,el,all,esc,icon,button,btn,ib,isChecked,disabled,toggle,row,tip,section,panelTitle,withSpeech,panel,actionRow,
-  primary,nameplate,option,read,save,toast,showDialog,closeDialog,plural,bondLabel} from './ui.js';
+  primary,nameplate,option,read,save,toast,showDialog,closeDialog,plural,bondLabel,choiceStrip} from './ui.js';
 import {colorFor,clamp,sub,add,unproject,bounds} from './optics.js';
 
 const stops=[0,.15,.5,.86,1];
@@ -183,8 +183,8 @@ export function createReactions(app) {
   }
   function trackPicker(){
     return (track?tip(esc(trackingText()),'Crosshair'):'')+
-      '<details class="fold"><summary>'+(manual?'Select by atom ID':'Track an atom by ID')+'</summary><div class="chips">'+
-      state.atoms.map(a=>button('rx-atom:'+a.id,a.el+a.id,'chip',isChecked(manual?selected.includes(a.id):track===a.id))).join('')+'</div></details>';
+      '<details class="fold"><summary>'+(manual?'Select by atom ID':'Track an atom by ID')+'</summary>'+choiceStrip(
+      state.atoms.map(a=>button('rx-atom:'+a.id,a.el+a.id,'chip',isChecked(manual?selected.includes(a.id):track===a.id))).join(''))+'</details>';
   }
   function guide(){
     let result='';

@@ -22,6 +22,8 @@ export const withSpeech=extra=>'<div class="heading-tools">'+ib('read','Volume2'
 export const panelTitle=(glyph,label,extra='')=>`<div class="panel-title"><h2>${icon(glyph,22)}${label}</h2>${extra}</div>`;
 export const primary=(action,label,blocked=false,glyph='ArrowRight')=>button(action,'<span>'+label+'</span>'+icon(glyph,19),'primary grow',disabled(blocked));
 export const actionRow=items=>'<div class="actions">'+items+'</div>';
+export const choiceStrip=items=>'<choice-strip>'+ib('scroll-choices:-1','ChevronLeft','Previous choices','','',17)+
+  '<div class="chips">'+items+'</div>'+ib('scroll-choices:1','ChevronRight','More choices','','',17)+'</choice-strip>';
 export const panel=(top,content,actions='')=>`<div class="panel-head">${top}</div><div class="panel-body">${content}</div>${actions?'<div class="panel-actions">'+actions+'</div>':''}`;
 export const nameplate=(label,formula='',extra='')=>`<button type="button" class="nameplate" data-do="library" aria-haspopup="dialog"><h1>${esc(label)}</h1>${formula?'<span class="formula">'+esc(formula)+'</span>':''}${icon('ChevronDown',20)}</button>${extra}`;
 export const menuItem=(action,glyph,label,more='')=>button(action,icon(glyph,18)+'<span>'+label+'</span>'+more,'menu-item');

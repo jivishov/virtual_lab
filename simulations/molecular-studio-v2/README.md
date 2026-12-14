@@ -36,6 +36,8 @@ The **More** menu contains the periodic table, teacher view, camera backdrop, fu
 
 ## Controls and privacy
 
+On tablets and computers, Model tools keeps the actions on one row. In narrow panels, Save and Open refer to the model file, and Replace applies to the selected atom. Swipe through long atom lists or use the arrow buttons at either end.
+
 Drag to rotate. Shift-drag to pan. Scroll or pinch to zoom. Arrow keys turn a focused model. Plus and minus zoom, R resets the view, F toggles immersion, and Escape closes the active tool. Use letter buttons, atom ID lists, and the bond controls for non-drag placement. Ctrl or Command plus Z undoes a build edit.
 
 **Voice** accepts short English commands. Try “Show water”, “Show lone pairs”, “Zoom in”, “Fit”, “Start activity”, “Place a bond at A”, “Four domains”, “Bent”, “Toward oxygen”, “Record 109.5 degrees”, “Turn view”, “Open periodic table”, “Add carbon”, “Play reaction”, or “Stop listening”. Commands can also be typed. The speaker button reads the current prompt using the browser's voices.
@@ -45,6 +47,8 @@ Drag to rotate. Shift-drag to pan. Scroll or pinch to zoom. Arrow keys turn a fo
 Video frames are processed on-device using the bundled MediaPipe hand detector. The studio does not upload video, record audio, or send notes to a server. Browser speech recognition may use an online service. Recognition, read-aloud voices and device permissions depend on the browser. Camera and microphone controls stop when the page is hidden. On a shared computer, use separate browser profiles for separate student notebooks. Download work before clearing browser storage.
 
 ## How to interpret the models
+
+In **Builder → Ionic → Transfer electrons**, add Na and Cl. Select both and watch the electron travel. At arrival, Na becomes Na⁺ and shrinks, while Cl becomes Cl⁻ and grows. Compare that with Mg and two Cl atoms. Each transfer makes the magnesium particle smaller. The intermediate Mg⁺ represents one step in the electron count. The size changes illustrate the trend and are not measured radii. Reduced motion shows the result immediately.
 
 The guide shows selected representative measured angles, including 104.5° for water and about 107° for ammonia. Practice uses ideal VSEPR directions. In an ideal four-domain kit the angle is 109.5°. In the observation step, the 3D angle is invariant under camera rotation. The projected angle can change or become undefined when viewed end-on.
 
