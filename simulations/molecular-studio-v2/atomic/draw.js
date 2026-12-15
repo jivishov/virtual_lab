@@ -158,10 +158,13 @@ export function drawAtomic(ctx,scene,camera,basis,w,h,dpr,thumb){
   const compact=w<550&&!thumb,heading=camera.heading||62;
   const panelSpace=visor&&!scene.focusView&&w>950?Math.min(.273*w,322):0;
   const side=visor?Math.max(w*.39,w-2*panelSpace):w-(compact?78:90);
-  const available=thumb?Math.min(w*.39,h*.437):Math.min(side*.445,(h-(visor?122:Math.min(heading,85)))*(cloud?.402:.445));
+  const stacked=!visor&&!thumb&&camera.stacked;
+  const top=stacked?Math.min(h*.36,heading+8):0;
+  const height=stacked?h-top-42:h-(visor?122:Math.min(heading,85));
+  const available=thumb?Math.min(w*.39,h*.437):Math.min(side*.445,height*(cloud?.402:.445));
   const scale=Math.max(20,available)*(camera.zoom||1)*(deep&&!cloud?.952:1);
   const origin={x:w*.5+(visor||thumb?0:compact?20:10)+(camera.x||0),
-    y:h*(thumb?.48:visor?.51:.523)+(compact?9:0)+(camera.y||0)};
+    y:(stacked?top+height*.5:h*(thumb?.48:visor?.51:.523)+(compact?9:0))+(camera.y||0)};
   const project=(x,y,z)=>{
     const [u,v,t]=transform(basis,[x,y,z]),factor=perspective(t,lens);
     return {x:origin.x+u*scale*factor,y:origin.y-v*scale*factor,z:t*scale,factor};

@@ -1,6 +1,7 @@
 import {q,el,all,esc,icon,button,btn,ib,isChecked,menuItem,read,save,toast,showDialog,closeDialog,
   popover,hidePopover,closePopoverAndFocus,nameText,tip} from './ui.js';
 import {Viewer,drawScene} from './render.js';
+import {displayBar} from './display.js';
 import {clamp,turn} from './optics.js';
 import {MOLECULES} from '../molecular-studio/b06-v2/chemistry.js';
 import {createAtoms} from './atoms.js';
@@ -46,8 +47,10 @@ customElements.define('choice-strip',class extends HTMLElement{
   disconnectedCallback(){this.observer.disconnect();}
 });
 let mode='atoms', active, sensors, tools;
+const display=displayBar(q('display-tools'));
 const viewer=new Viewer(q('model'),{
   frame(camera){
+    display.frame(camera);
     active?.frame?.(camera);
     if(q('orbit-compass')) {
       const {basis}=camera,axes=['x','y','z'];
@@ -98,12 +101,11 @@ function renderNav(){
     '<i class="rule"></i>'+ib('notes','NotebookPen','Field notes')+ib('menu','Ellipsis','More tools','', 'aria-haspopup="true"',23);
 }
 function displayTools() {
-  const label=mode==='atoms'?'Display':studio.display==='space'?'Space-filling':'Ball & stick';
-  q('display-tools').innerHTML=button('display',icon(mode==='atoms'?'Settings2':'Box',18)+'<span>'+label+'</span>'+icon('ChevronDown',15),'display-type float','aria-label="'+esc(label)+' · Display style and views" aria-haspopup="true"')+
-    ib('immerse',studio.immersed?'Minimize':'Maximize',studio.immersed?'Exit immersive view':'Immerse','float');
+  display.render(studio);
+  el('#model-keys span').textContent=viewer.tool==='pan'?'Pan':'Rotate';
   q('view-tools').innerHTML=ib('rotate','Rotate3d','Rotate model','',isChecked(viewer.tool==='rotate'),22)+
     ib('pan','Move','Pan view','',isChecked(viewer.tool==='pan'))+'<i class="rule"></i>'+
-    ib('zoom-in','Plus','Zoom in')+ib('zoom-out','Minus','Zoom out')+ib('fit','Scan','Fit view')+
+    ib('zoom-in','Plus','Zoom in')+ib('zoom-out','Minus','Zoom out')+ib('fit','Scan','Fit view · Reset to home')+
     '<i class="rule"></i>'+button('projection','3D','ib depth-tool',isChecked(document.body.dataset.depth==='deep')+
        ' aria-label="3D perspective depth" title="3D perspective · Toggle near and far size cues"')+
     ib('spin',viewer.animation?'Pause':'Orbit',viewer.animation?'Pause rotation':'Auto-rotate','',isChecked(!!viewer.animation),21);
@@ -128,6 +130,7 @@ function compass(){
 function setContent(target,html) {if(q(target).innerHTML!==html)q(target).innerHTML=html;}
 function render(reset=false,keep=false){
   const focus=document.activeElement?.dataset?.do;
+  const inPanel=document.activeElement?.closest('#panel');
   const stepper=!!document.activeElement?.closest('.particle-stepper');
   const scroll=keep?el('.panel-body')?.scrollTop||0:0;
   const expanded=keep?all('#panel details[open] > summary').map(s=>s.textContent):[];
@@ -152,8 +155,10 @@ function render(reset=false,keep=false){
   active.afterRender?.();
   tools.speakerUI();
   if(el('.panel-body'))el('.panel-body').scrollTop=scroll;
-  if(keep&&focus&&!q('sheet').open){
-    const candidates=all((stepper?'.particle-stepper ':'')+'[data-do="'+CSS.escape(focus)+'"]');
+  // The atomic model switch appears in both the panel and the display bar.
+  // Preserve the invoking control when switching models resets the camera.
+  if(focus&&(keep||focus.startsWith('atom-model:'))&&!q('sheet').open){
+    const candidates=all((stepper?'.particle-stepper ':'')+'[data-do="'+CSS.escape(focus)+'"]',inPanel||document);
     candidates.find(b=>!b.disabled&&b.getClientRects().length&&(!el('dialog[open]')||b.closest('dialog[open]')))?.focus({preventScroll:true});
   }
   document.title=active.label()+' · Molecular Studio';
@@ -166,7 +171,7 @@ function render(reset=false,keep=false){
 function switchMode(next,id,step) {
   if(!Object.hasOwn(modules,next))next='shapes';
   if(q('sheet').open)closeDialog();
-  hidePopover();toast('');q('atom-card').hidden=true;
+  hidePopover();display.clear();toast('');q('atom-card').hidden=true;
   const sameImmersive=studio.immersed&&mode==='atoms'&&next===mode;
   if(studio.immersed&&next!==mode)immerse(false);
   if(!sameImmersive)active?.leave?.();
@@ -193,10 +198,6 @@ function fromHash(){
   switchMode(next==='atomic'?'atoms':next||'atoms',id,step);
   if(next==='atomic'&&!studio.immersed)immerse(true);
 }
-const styleMenu=()=>(mode==='atoms'?active.displayMenu():['ball','space'].map((id,i)=>menuItem('style:'+id,i?'Circle':'Box',i?'Space-filling':'Ball & stick',studio.display===id?icon('Check',17):'')).join(''))+
-  menuItem('depth','Layers3','Perspective depth',document.body.dataset.depth==='deep'?icon('Check',17):'')+
-  '<hr><div class="menu-label">Camera angle</div><div class="view-grid">'+['Front','Back','Top','Side','Oblique','Home'].map(v=>button('view:'+v.toLowerCase(),v,'small')).join('')+'</div>'+
-  menuItem('roll','RotateCw','Roll 30°');
 function immerse(value=!studio.immersed){
   if(value===studio.immersed)return;
   document.body.classList.toggle('immersed',value);
@@ -250,7 +251,7 @@ function act(action,target=null) {
   if(!action)return;
   viewer.endReveal(true);
   const [key,value,other]=action.split(':');
-  if(!['display','menu'].includes(key))hidePopover();
+  if(key!=='menu')hidePopover();
   if(key!=='dismiss-atom')q('atom-card').hidden=true;
   switch(key){
     case 'mode':go(value);break;
@@ -267,7 +268,6 @@ function act(action,target=null) {
       break;
     }
     case 'menu':popover(target,menu());break;
-    case 'display':popover(target,styleMenu());break;
     case 'projection':
     case 'depth':{
       const deep=value?value==='on':document.body.dataset.depth!=='deep';
@@ -278,7 +278,9 @@ function act(action,target=null) {
       break;
     }
     case 'style':if(mode!=='atoms'){studio.display=value;render(false,true);}break;
-    case 'view':viewer.fit(value);break;
+    case 'view':
+      if(viewer.animation){viewer.spin(false);displayTools();}
+      viewer.fit(value);break;
     case 'roll':viewer.camera.home=false;viewer.camera.basis=turn(viewer.camera.basis,0,0,Math.PI/6);viewer.draw();break;
     case 'pan':case 'rotate':case 'move':
       viewer.tool=key==='pan'?'pan':'rotate';

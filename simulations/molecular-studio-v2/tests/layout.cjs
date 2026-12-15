@@ -19,7 +19,7 @@ const {start,assert}=require('./support.cjs');
       window.checkRows=(phase,count)=>{
         const rect=el=>el.getBoundingClientRect();
         const root=document.querySelector('#sheet[open]')||document;
-        const rows=root.querySelectorAll('.model-actions,.actions,.segment,.ion-switch,.kit,.sites,.builder-kit,'+
+        const rows=root.querySelectorAll('#display-tools,.model-actions,.actions,.segment,.ion-switch,.kit,.sites,.builder-kit,'+
           '.bond-orders,.element-tray,.dialog-foot,.compare-actions,.time-stops,.quick-edits,#modes,#filters,.top-tools,.atom-segment,.particle-stepper,#shelf .particle-tray,.v-wing-body .particle-group,.v-dock,.v-options,.v-session,.v-camera-actions,.v-mode-group');
         if(count&&root.querySelectorAll('.model-actions button').length!==count)throw Error('Unexpected model actions');
         for(const projector of [false,true]){
@@ -28,6 +28,18 @@ const {start,assert}=require('./support.cjs');
             const nav=rect(document.getElementById('modes'));
             const brand=rect(document.querySelector('.brand')),tools=rect(document.getElementById('tools'));
             if(nav.left<brand.right-1||nav.right>tools.left+1)throw Error('Overlapping header at '+innerWidth);
+          }
+          const toolbar=rect(document.getElementById('display-tools'));
+          if(root===document&&toolbar.width){
+            const stage=rect(document.getElementById('stage'));
+            if(toolbar.x<stage.x||toolbar.right>stage.right+1||toolbar.height>44)
+              throw Error('Display controls out of bounds at '+innerWidth+' '+phase);
+            for(const node of root.querySelectorAll('#model-title .nameplate,.legend,.rx-equation,.quick-edits,#view-tools')){
+              const box=rect(node);
+              if(box.width&&Math.min(box.right,toolbar.right)>Math.max(box.left,toolbar.left)+1&&
+                Math.min(box.bottom,toolbar.bottom)>Math.max(box.top,toolbar.top)+1)
+                throw Error('Display row covers '+(node.id||node.className)+' at '+innerWidth+' '+phase);
+            }
           }
           for(const row of rows){
             if(!rect(row).width)continue;
@@ -40,7 +52,12 @@ const {start,assert}=require('./support.cjs');
               if(box.left<last-1)throw Error(context+' wrapped or overlapped at '+item.dataset.do);
               last=box.right;
               if(!item.matches('button'))continue;
-              if(item.scrollWidth>item.clientWidth+1)throw Error(context+' clipped '+item.dataset.do);
+              if(row.id==='display-tools'){
+                // A hover hint can be wider than its button. Measure the icon itself.
+                const r=rect(item.querySelector('svg'));
+                if(!r.width||r.left<box.left-1||r.right>box.right+1||r.top<box.top-1||r.bottom>box.bottom+1)
+                  throw Error(context+' clipped icon '+item.dataset.do);
+              }else if(item.scrollWidth>item.clientWidth+1)throw Error(context+' clipped '+item.dataset.do);
               const walker=document.createTreeWalker(item,NodeFilter.SHOW_TEXT);
               for(let t=walker.nextNode();t;t=walker.nextNode()){
                 const range=document.createRange();range.selectNodeContents(t);

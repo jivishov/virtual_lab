@@ -40,7 +40,11 @@ The **More** menu contains the periodic table, teacher view, camera backdrop, fu
 
 On tablets and computers, Model tools keeps the actions on one row. In narrow panels, Save and Open refer to the model file, and Replace applies to the selected atom. Swipe through long atom lists or use the arrow buttons at either end.
 
-**Perspective depth** is on by default in all four tabs. Drag to turn the model. Nearer atoms appear larger and their shadows move toward you. Use **3D** on the left or the display menu to switch to an orthographic view at the same orientation, where equal radii look equal. The studio saves your preference in this browser. A brief camera turn introduces new models unless you prefer reduced motion. Measurements and particle coordinates stay the same in both projections.
+**Perspective depth** is on by default in all four tabs. Drag to turn the model. Nearer atoms appear larger and their shadows move toward you. Use **3D** on the left to switch to an orthographic view at the same orientation, where equal radii look equal. The studio saves your preference in this browser. A brief camera turn introduces new models unless you prefer reduced motion. Measurements and particle coordinates stay the same in both projections.
+
+The **Display** toolbar at the top right switches between Bohr and electron cloud models or between ball-and-stick and space-filling models. In Atoms, the axes icon toggles axes and shell labels. Pick a cube for the front, back, top, side or oblique view. The highlighted face shows which way you are looking. The circular arrow rolls the model 30°. Use **Fit view** on the left to return home. In immersive molecular views, the home and 3D controls move into the toolbar.
+
+Hover over a tool or tap it to see its name. Use Tab to reach the toolbar, left and right arrows to move through it, and Enter or Space to activate a tool.
 
 Drag to rotate. Shift-drag to pan. Scroll or pinch to zoom. Arrow keys turn a focused model. Plus and minus zoom, R resets the view, F toggles immersion, and Escape closes the active tool. Use letter buttons, atom ID lists, and the bond controls for non-drag placement. Ctrl or Command plus Z undoes a build edit.
 

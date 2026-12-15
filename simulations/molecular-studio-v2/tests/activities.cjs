@@ -25,7 +25,7 @@ const root=require('node:url').pathToFileURL(require('node:path').resolve(__dirn
         await go('shapes/'+id);
         check(m.shape);
         d('compare-shapes');d('compare-pairs');d('compare-pulls');d('compare-reset');d('close');
-        d('display');d('style:space');d('display');d('style:ball');
+        d('style:space');d('style:ball');
         d('layer:pairs');d('layer:arrows');d('layer:angle');d('bond-workshop');d('bond-look');d('close');
         d('practice');
         for(const [i,k] of m.reference.entries()){d('piece:'+k);d('site:'+i);}

@@ -57,9 +57,9 @@ const {start,assert}=require('./support.cjs');
     await snap('atom-01');
     const radii=()=>page.evaluate(()=>window.spheres.map(p=>p.r));
     const first=await radii();assert.equal(first.length,18);
-    await d('display');await d('depth');
+    await d('projection');
     const flat=await radii();assert.equal(new Set(flat).size,2);assert.ok(new Set(first).size>9);
-    await d('display');await d('depth');
+    await d('projection');
     await drag('neutrons');await d('particle:neutrons:1');
     assert.deepEqual(await counts(),[6,8,6]);
     assert.match(await page.title(),/Carbon-14/);
@@ -119,7 +119,7 @@ const {start,assert}=require('./support.cjs');
     await page.keyboard.press('Escape');await snap('atom-08');
     await page.keyboard.press('Escape');assert.ok(await page.locator('#visor').isHidden());
     await d('mode:shapes');assert.equal(await page.locator('body').getAttribute('data-depth'),'flat');
-    await d('display');await d('depth');
+    await d('projection');
     for(const key of ['builder','reactions','atoms']){
       await d('mode:'+key);assert.equal(await page.locator('body').getAttribute('data-depth'),'deep');
     }

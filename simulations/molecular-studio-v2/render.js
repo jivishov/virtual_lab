@@ -229,7 +229,7 @@ export function drawScene(canvas, scene, camera={}, thumb=false) {
   let fit=Math.min(width/(thumb?perspectiveBox.width:box.width),height/(thumb?perspectiveBox.height:box.height),thumb?Infinity:(scene.maxScale||330));
   // A long molecule can turn from landscape to portrait. Limit its default
   // scale only when an atom approaches the edge. Explicit zoom still wins.
-  const small=!thumb&&w<605&&canvas.id==='model';
+  const small=!thumb&&canvas.id==='model'&&(w<605||camera.stacked);
   const top=small?Math.min(h*.36,(camera.heading||69)+7):0;
   const bottom=small?Math.min(h*.235,scene.footRoom||42):0;
   const cy=small?(top+h-bottom)/2:h*(thumb?.47:scene.centerY||.52);
@@ -333,13 +333,15 @@ export class Viewer {
     this.revealFrame=0;
     this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
     this.reducedMotion.addEventListener('change',()=>this.endReveal(true));
+    const title=document.getElementById('model-title'),tools=document.getElementById('display-tools');
     const observer=new ResizeObserver(()=>{
-      const title=document.getElementById('model-title');
-      this.heading=title?.offsetHeight+title?.offsetTop||0;
+      // On a narrow portrait stage the single row sits below the title.
+      const titleBottom=title.offsetTop+title.offsetHeight;
+      this.stacked=tools.offsetTop>=titleBottom&&tools.offsetHeight>0;
+      this.heading=Math.max(titleBottom,tools.offsetTop+tools.offsetHeight);
       this.draw();
     });
-    observer.observe(canvas);
-    if(document.getElementById('model-title'))observer.observe(document.getElementById('model-title'));
+    for(const node of [canvas,title,tools])observer.observe(node);
     for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']){
       canvas.addEventListener(type,e=>this.pointer(e));
     }
@@ -348,7 +350,11 @@ export class Viewer {
     },{passive:false});
     canvas.addEventListener('contextmenu',e=>{if(this.scene.atomic)e.preventDefault();});
     canvas.addEventListener('dblclick',e=>{if(!this.hit(e.clientX,e.clientY))this.fit();});
+    // A programmatic canvas focus after a pointer press can match
+    // :focus-visible too. Keep keyboard controls without framing the scene.
+    canvas.addEventListener('blur',()=>canvas.removeAttribute('data-pointer'));
     canvas.addEventListener('keydown',e=>{
+      canvas.removeAttribute('data-pointer');
       const keys={ArrowLeft:[-32,0],ArrowRight:[32,0],ArrowUp:[0,-32],ArrowDown:[0,32]};
       if(keys[e.key])this.drag(...keys[e.key],e.shiftKey?'pan':this.tool);
       else if(e.key==='+'||e.key==='=')this.zoom(1.18);
@@ -406,11 +412,13 @@ export class Viewer {
     const basis=turn(identity(),...(this.scene.pose||[0,0,0]));
     const options={home:basis,front:identity(),back:turn(identity(),0,Math.PI),side:turn(identity(),0,Math.PI/2),top:turn(identity(),Math.PI/2,0),oblique:turn(identity(),.39,.59,-.06)};
     const pose=direction ? lookAt(direction) : options[view]||basis;
-    this.camera={basis:pose,box:initialFit(this.scene,pose),home:view==='home'&&!direction,zoom:1,x:0,y:0};
+    this.camera={basis:pose,box:initialFit(this.scene,pose),home:view==='home'&&!direction,
+      preset:direction?null:{view,basis:pose},zoom:1,x:0,y:0};
     this.draw();
   }
   draw() {
     this.camera.heading=this.heading;
+    this.camera.stacked=this.stacked;
     this.camera.moving=!!(this.revealFrame||this.animation||this.pointers.size);
     this.positions=drawScene(this.canvas,this.scene,this.camera);
     this.callbacks.frame?.(this.camera);
@@ -464,6 +472,7 @@ export class Viewer {
         for(const p of this.pointers.values())p.multiple=true;
         this.callbacks.cancel?.();
       }
+      this.canvas.setAttribute('data-pointer','');
       this.canvas.focus({preventScroll:true});
       return;
     }

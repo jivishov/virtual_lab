@@ -104,7 +104,7 @@ const {start,assert}=require('./support.cjs');
     const tray=await frame(500);
     assert.equal(tray.electrons,1);assert.deepEqual(labels(tray),['Na','Cl']);
     await act('undo');assert.deepEqual(labels(await frame(2200)),['Na']);
-    await act('add:Cl','display','style:space','atom:1','atom:2');
+    await act('add:Cl','style:space','atom:1','atom:2');
     const space=await frame(500);await frame(530);
     const filled=await frame(710);
     assert.ok(sizes(space)[0]>sizes(filled)[0]&&sizes(space)[1]<sizes(filled)[1]);

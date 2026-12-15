@@ -1,4 +1,4 @@
-import {q,el,read,save,toast,menuItem,icon,plural} from './ui.js';
+import {q,el,read,save,toast,plural} from './ui.js';
 import {bySymbol} from '../molecular-studio/b06-v2/periodic-elements.js';
 import {atomLink,fromAtomLink,restore} from './atomic/snapshot.js';
 import {levels,families,limits,byId,byGroup,blankAtom,cloneAtom,makeExample,validAtom,identity,signed,
@@ -245,12 +245,8 @@ export function createAtoms(app){
       q('orient').hidden=!s.axes;
       return {...html,scene:scene()};
     },
-    displayMenu(){
-      const check=flag=>flag?icon('Check',17):'';
-      return menuItem('atom-model:bohr','Orbit','Bohr model',check(s.model==='bohr'))+
-        menuItem('atom-model:cloud','Layers','Electron cloud',check(s.model==='cloud'))+
-        menuItem('atom-axes','Move3d','Axes & labels',check(s.axes));
-    },
+    get model(){return s.model;},
+    get axes(){return s.axes;},
     dragTool(action,x,y){
       const kind=action.split(':')[1];if(!Object.hasOwn(limits,kind))return;
       visor?.prepareDrop();highlight('particle',kind);
