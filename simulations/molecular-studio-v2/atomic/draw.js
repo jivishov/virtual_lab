@@ -1,6 +1,7 @@
 import {clamp,depthOn,material,perspective,transform} from '../optics.js';
 import {electronCount,shellCounts} from './atom-model.js';
 import {drawCloud} from './cloud.js';
+import {shadows} from '../stage.js';
 
 const TAU=Math.PI*2;
 const seeds=[];
@@ -44,7 +45,7 @@ function particle(ctx,p,thumb){
   ctx.drawImage(material(kind,r*(thumb?2:4)),x-r,y-r,r*2,r*2);
   if(p.factor<1||(!electron&&p.z<0)){
     ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,TAU);
-    ctx.globalAlpha=electron?(1-p.factor)*1.4:clamp(-p.z/r*.06,0,.28);
+    ctx.globalAlpha=electron?(1-p.factor)*1.18:clamp(-p.z/r*.06,0,.28);
     ctx.fillStyle=electron?'#d8dcff':'#0b1544';ctx.fill();ctx.restore();
   }
   if(r>6&&(kind==='protons'||electron)&&!thumb){
@@ -59,7 +60,23 @@ function particle(ctx,p,thumb){
 function ring(ctx,r,front,active,thumb,photo){
   const {points,count}=r;
   ctx.save();ctx.lineCap='round';
-  const width=thumb?1:active?3:front?2.05:1.55;
+  const near=depthOn()&&!thumb;
+  const width=thumb?1:active?3.75:front?(near?3.15:2.15):1.5;
+  let stroke=front?'#8977e9':'#ada6e3';
+  if(near){
+    // Depth varies continuously around a tilted shell. Fade the far arc
+    // towards the light and give the foreground arc a stronger edge.
+    let close=points[0],far=points[0];
+    for(const p of points){
+      if(p.z>close.z)close=p;
+      if(p.z<far.z)far=p;
+    }
+    if(Math.hypot(close.x-far.x,close.y-far.y)>2&&close.factor-far.factor>.065){
+      stroke=ctx.createLinearGradient(far.x,far.y,close.x,close.y);
+      stroke.addColorStop(0,'#aaa7df');stroke.addColorStop(.43,'#9689df');
+      stroke.addColorStop(1,'#6349dc');
+    }
+  }
   if(!count)ctx.setLineDash([4,6]);
   ctx.beginPath();let drawing=false;
   for(let i=1;i<points.length;i++){
@@ -71,9 +88,14 @@ function ring(ctx,r,front,active,thumb,photo){
   ctx.lineWidth=width+(thumb?0:2.1);
   ctx.strokeStyle=photo?'#1f185f94':front?'#ffffffb0':'#ffffff82';ctx.stroke();
   ctx.lineWidth=width;
-  ctx.strokeStyle=active?(photo?'#ffbe72':'#6140e7'):photo?(front?'#eeeaff':'#c6ccffe0'):(front?'#8977e9':'#ada6e3');
+  ctx.strokeStyle=active?(photo?'#ffbe72':'#4d23dc'):photo?(front?'#eeeaff':'#c6ccffe0'):stroke;
   if(!thumb&&front){ctx.shadowColor='#5641cb45';ctx.shadowBlur=4;ctx.shadowOffsetY=1.4;}
-  ctx.stroke();ctx.restore();
+  ctx.stroke();
+  if(near&&front&&count){
+    ctx.shadowColor='transparent';ctx.translate(0,-.73);ctx.lineWidth=.85;
+    ctx.strokeStyle='#ffffff8f';ctx.stroke();
+  }
+  ctx.restore();
 }
 function shellLabels(ctx,rings,particles,chosen,w,h,origin){
   // Put the principal number on the longest free arc. Avoid hiding an
@@ -110,15 +132,34 @@ function scaleMarker(ctx,atom,scale,radius,x,y,photo){
   ctx.fillText(+step.toPrecision(2)+' a₀'+(single?'':' · H reference'),x,y-10);ctx.restore();
 }
 
+// Sample the lower silhouette of the rotating isosurface. The cast
+// shadow follows both lobes and the clipped surface in section view.
+function cloudShadow(ctx,geometry,project,origin,scale,section,w,h){
+  const {xyz,radius}=geometry,columns=Array(14).fill(null);
+  const jump=Math.max(1,Math.floor(xyz.length/6000))*3;
+  for(let j=0;j<xyz.length;j+=jump){
+    if(section&&xyz[j+1]<0)continue;
+    const p=project(xyz[j]/radius,xyz[j+1]/radius,xyz[j+2]/radius);
+    const i=clamp(Math.floor((p.x-origin.x)*6/scale)+7,0,13);
+    if(!columns[i]||columns[i].y<p.y)columns[i]=p;
+  }
+  const proxies=[];
+  for(const [i,p] of columns.entries())if(p){
+    const r=scale*.137*p.factor;
+    proxies.push({x:origin.x+(i-6.5)*scale/6,y:p.y-r,r,factor:p.factor});
+  }
+  if(proxies.length)shadows(ctx,proxies,w,h);
+}
+
 export function drawAtomic(ctx,scene,camera,basis,w,h,dpr,thumb){
   const {atom,model,geometry,axes,section,target,shownLevel}=scene;
   const cloud=model==='cloud',deep=depthOn(),visor=scene.immersed&&!thumb;
-  const lens=deep?.265:0,photo=visor&&document.body.classList.contains('has-backdrop');
+  const lens=deep?(cloud?.377:.425):0,photo=visor&&document.body.classList.contains('has-backdrop');
   const compact=w<550&&!thumb,heading=camera.heading||62;
   const panelSpace=visor&&!scene.focusView&&w>950?Math.min(.273*w,322):0;
   const side=visor?Math.max(w*.39,w-2*panelSpace):w-(compact?78:90);
   const available=thumb?Math.min(w*.39,h*.437):Math.min(side*.445,(h-(visor?122:Math.min(heading,85)))*(cloud?.402:.445));
-  const scale=Math.max(20,available)*(camera.zoom||1);
+  const scale=Math.max(20,available)*(camera.zoom||1)*(deep&&!cloud?.952:1);
   const origin={x:w*.5+(visor||thumb?0:compact?20:10)+(camera.x||0),
     y:h*(thumb?.48:visor?.51:.523)+(compact?9:0)+(camera.y||0)};
   const project=(x,y,z)=>{
@@ -135,7 +176,8 @@ export function drawAtomic(ctx,scene,camera,basis,w,h,dpr,thumb){
   ctx.save();
   if(cloud){
     if(geometry){
-      halo(ctx,origin.x,origin.y+scale*.92,scale*.86,scale*.109,'#453aa22c');
+      if(deep&&geometry.kind==='surface'&&!thumb)cloudShadow(ctx,geometry,project,origin,scale,section,w,h);
+      else halo(ctx,origin.x,origin.y+scale*.92,scale*.86,scale*.109,'#453aa22c');
       drawCloud(ctx,geometry,origin,basis,scale,dpr,lens,section);
       if(geometry.kind==='points'&&atom.protons){
         ctx.beginPath();ctx.arc(origin.x,origin.y,3.2,0,TAU);
@@ -153,7 +195,7 @@ export function drawAtomic(ctx,scene,camera,basis,w,h,dpr,thumb){
         const total=thumb?64:176;
         for(let j=0;j<=total;j++)points.push(onShell(TAU*j/total));
         rings.push({n,points,count});
-        const eSize=clamp(.083-(max-1)*.007-Math.max(0,count-8)*.00091,.016,.079);
+        const eSize=clamp(.087-(max-1)*.0074-Math.max(0,count-8)*.00095,.016,.084);
         for(let j=0;j<count;j++){
           const p=onShell(TAU*j/count+(n-1)*.83+.28);
           particles.push({...p,id:'electron-'+n+'-'+j,n,kind:'electrons',title:'Electron · n = '+n,
@@ -166,10 +208,20 @@ export function drawAtomic(ctx,scene,camera,basis,w,h,dpr,thumb){
       particles.push({...p,id:'core-'+i,kind:s.kind,title:s.kind==='protons'?'Proton · +1':'Neutron · 0',r:s.r*p.factor*scale});
     }
     if(particles.length){
-      const ground=Math.max(...particles.map(p=>p.y+p.r),...rings.map(r=>Math.max(...r.points.map(p=>p.y))));
-      const floor=ground+scale*.1;
-      halo(ctx,origin.x,floor,scale*.92,scale*.117,photo?'#0c123c80':'#49349137');
-      halo(ctx,origin.x,floor+1,scale*.48,scale*.046,photo?'#0c123c80':'#48377724');
+      if(deep&&!thumb){
+        // The core casts one soft shadow. The nearest few electrons leave
+        // individual footprints at the projected level of the outer shell.
+        const electrons=particles.filter(p=>p.kind==='electrons');
+        const rim=rings.at(-1)?.points;
+        const ground=rim?.reduce((a,p)=>p.y>a.y?p:a);
+        const footprint=[{...origin,r:nucleusR*scale,factor:1}];
+        if(ground)footprint.push({...ground,r:.025*scale,guide:true});
+        footprint.push(...electrons.sort((a,b)=>b.y-a.y).slice(0,7));
+        shadows(ctx,footprint,w,h);
+      }else{
+        const floor=Math.max(...particles.map(p=>p.y+p.r),...rings.map(r=>Math.max(...r.points.map(p=>p.y))))+scale*.1;
+        halo(ctx,origin.x,floor,scale*.92,scale*.117,photo?'#0c123c80':'#49349137');
+      }
       halo(ctx,origin.x,origin.y,scale*nucleusR*1.35,scale*nucleusR*1.35,'#6e66c92a');
     }
     particles.sort((a,b)=>a.z-b.z);

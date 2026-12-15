@@ -107,11 +107,17 @@ summary::marker{color:#8773d8}
 #view-tools{position:absolute;left:5px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;
   background:#ffffffed;padding:6px;gap:4px;box-shadow:var(--lifted);border-radius:16px}
 #view-tools .ib{border-radius:10px}
+#view-tools .depth-tool{font-size:14px;letter-spacing:-.03em;font-weight:800;line-height:1}
+#view-tools .depth-tool[aria-pressed=true]{background:linear-gradient(155deg,#8467ff,#5738da);color:#fff;
+  box-shadow:0 2px 5px #40269a36,inset 0 1px 1px #ffffff45}
 #view-tools .rule{height:1px;width:auto;margin:2px 5px}
 #stage-tip{position:absolute;bottom:3.1%;left:50%;transform:translateX(-50%);text-align:center;color:#737e9b;
   display:flex;align-items:center;justify-content:center;gap:8px;pointer-events:none;
   font-size:.886rem;letter-spacing:-.006em;font-weight:530;max-width:80%;width:max-content}
 #stage-tip span{align-items:center;gap:8px}
+#stage #stage-tip:has(.projection-hint){background:#322759f5;color:white;box-shadow:var(--lifted);
+  padding:6px 14px;border-radius:12px;bottom:1.6%}
+.projection-hint{font-weight:610}
 #stage-tip[aria-live=polite]{color:#544c86;font-weight:625}
 .desktop-tip{display:inline-flex}
 .touch-tip{display:none}
@@ -490,9 +496,15 @@ body[data-mode=builder] .nameplate .formula{font-size:1rem}
   .element-btn{min-width:32px;width:42px}
   .order{width:56px}
   .order small{font-size:.78rem}
-  .quick-edits{top:auto;bottom:38px;right:0}
+  .quick-edits{top:auto;bottom:52px;right:0}
   .quick-edits .ib{width:31px;height:31px}
   body[data-mode=builder] #stage-tip{font-size:.71rem;bottom:2%}
+}
+@media(min-width:801px) and (max-width:1020px) and (min-height:850px){
+  .quick-edits{top:65px;bottom:auto}
+}
+@media(min-width:901px) and (max-width:1020px) and (max-height:849px){
+  [data-mode=builder] #orient{display:none}
 }
 @media(max-height:758px) and (min-width:801px){
   :root{--pad:18px;--space:17px}
@@ -858,17 +870,18 @@ body[data-depth=deep]{
   --lifted:0 9px 19px -9px #34317129,0 3px 6px #4948860c,0 1px 1px #34368113,0 0 0 1px #777bb01c;
   --shade:0 20px 42px -20px #3e3c8736,0 6px 17px -7px #3834741f,0 1px 2px #4e569615}
 [data-depth=deep] #top{box-shadow:0 4px 19px -11px #37367438}
-[data-depth=deep] #studio:before{opacity:.29;mask-image:linear-gradient(to bottom,#000 0%,#0007 38%,transparent 75%)}
-.stage-floor{position:absolute;inset:0 calc(-1 * var(--space)) -16px;overflow:hidden;pointer-events:none;display:none}
-[data-depth=deep]:not(.in-room):not(.has-backdrop) .stage-floor{display:block}
+[data-depth=deep] #studio:before{opacity:.1;mask-image:linear-gradient(to bottom,#000 0%,transparent 49%)}
+.stage-floor{position:absolute;inset:calc(-1 * var(--space)) calc(-1 * var(--space)) -18px;overflow:hidden;pointer-events:none;display:none}
+[data-depth=deep]:not(.in-room):not(.has-backdrop) .stage-floor{display:block;
+  mask-image:linear-gradient(90deg,black 88%,transparent),linear-gradient(0deg,transparent 0%,black 14%);
+  mask-composite:intersect;
+  background:radial-gradient(ellipse at 48% 51%,#fff 0%,#fafbffaf 37%,transparent 75%),
+    linear-gradient(180deg,#e3eaff 0%,#edf1ff 30%,#dce4fd 52%,#d3dcf6 57%,#e4e9fa 66%,#e0e3fa 90%,#eae9ff 100%)}
 .stage-floor:before{content:"";position:absolute;inset:0;
-  background:radial-gradient(ellipse at 51% 47%,#fff 0%,#ffffff82 32%,transparent 69%),
-  radial-gradient(ellipse at 50% 100%,#8984e827,transparent 46%);
-  mask-image:linear-gradient(90deg,transparent,#000 17% 83%,transparent)}
-.stage-floor:after{content:"";position:absolute;left:-59%;width:218%;height:99%;bottom:-32%;
-  transform:perspective(490px) rotateX(65deg);
-  background:radial-gradient(circle,#8080c44a 1.4px,transparent 1.7px) center/34px 34px;
-  mask-image:radial-gradient(ellipse at center,#000 12%,transparent 68%)}
+  background:radial-gradient(ellipse at 52% 71%,#fbfdffad 3%,transparent 61%),
+    radial-gradient(ellipse at 95% 18%,#ddd7ff5c,transparent 53%)}
+[data-depth=deep] #stage-tip{color:#47577d;background:#fbfcffaf;padding:5px 12px;border-radius:12px;bottom:1.6%}
+[data-depth=deep] .compare-panes>div{background:linear-gradient(#f1f5ff 0%,#fafbff 50%,#e4e8fc 73%,#eeefff)}
 [data-depth=deep] #view-tools,[data-depth=deep] .float{background:linear-gradient(160deg,#fff,#fafaffed);backdrop-filter:blur(10px)}
 [data-depth=deep] .mode[aria-current]{background:linear-gradient(145deg,#f1efff,#ebe8ff);box-shadow:inset 0 0 0 1px #7a57f216,0 2px 4px #46308d09}
 [data-depth=deep] .molecule-tile:not([aria-pressed=true]){box-shadow:0 7px 12px -6px #56519220,0 2px 2px #5651920a}

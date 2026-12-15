@@ -3,7 +3,8 @@ import {bySymbol} from '../molecular-studio/b06-v2/periodic-elements.js';
 import {elementButton,orderButtons} from './builder.js';
 import {q,el,all,esc,icon,button,btn,ib,isChecked,disabled,toggle,row,tip,section,panelTitle,withSpeech,panel,actionRow,
   primary,nameplate,option,read,save,toast,showDialog,closeDialog,plural,bondLabel,choiceStrip} from './ui.js';
-import {colorFor,clamp,sub,add,unproject,bounds} from './optics.js';
+import {colorFor,clamp,add,unproject} from './optics.js';
+import {reactionPose} from './framing.js';
 
 const stops=[0,.15,.5,.86,1];
 const phases=['Reactants','Break','Rearrange','Form','Products'];
@@ -19,10 +20,14 @@ const familyOf=r=>R.TYPES.find(([key])=>key===r.type);
 const eq=(rx,show=true)=>R.sideText(rx.reactants)+(rx.reversible?' ⇌ ':' → ')+(show?R.sideText(rx.products):'?');
 const readable=(n,unit)=>n===1?unit:n+' '+unit;
 const nameFor=(s,id)=>s.atoms.find(a=>a.id===id)?.el+id;
-const columns=(n,wide)=>Math.min(n,n<=3?(wide?3:2):Math.ceil(Math.sqrt(n*(wide?1.65:1.15))));
-function layout(state,wide=true) {
+function columns(n,aspect){
+  if(aspect<.8)return n<=3?1:2;
+  if(n<=3)return Math.min(n,aspect>=1.15?3:2);
+  return Math.min(n,Math.max(2,Math.round(Math.sqrt(n*clamp(aspect,.86,2.3)))));
+}
+function layout(state,aspect=1.5) {
   const groups=R.components(state);
-  if(groups.length)R.arrange(state,columns(groups.length,wide),1.52);
+  if(groups.length)R.arrange(state,columns(groups.length,aspect),1.52);
   return state;
 }
 function displayFrame(state,track,ids,selected=[],manual=false,fitItems=null) {
@@ -35,8 +40,8 @@ function displayFrame(state,track,ids,selected=[],manual=false,fitItems=null) {
       badge:charge&&p.ids.length>1?R.sub(p.formula)+R.chargeText(p.charge):a.id===track&&!ids?a.el+a.id:null,
       r:R.atomRadius(a.el)};
   });
-  return {atoms,bonds:state.bonds,labels:true,ids:ids||manual,fitItems:fitItems||atoms,pose:[0,0,0],maxScale:manual?114:180,
-    fillX:.75,fillY:.595,centerY:.535,guide:manual?'Add atoms below to build the reactants':''};
+  return {atoms,bonds:state.bonds,labels:true,ids:ids||manual,fitItems:fitItems||atoms,pose:[-.26,-.41,-.028],pathBounds:!!fitItems,maxScale:manual?114:180,
+    fillX:.79,fillY:.653,centerY:.526,guide:manual?'Add atoms below to build the reactants':''};
 }
 function summedTerms(terms,factors) {
   const result={};
@@ -48,14 +53,16 @@ function summedTerms(terms,factors) {
 
 export function createReactions(app) {
   let rx=R.REACTIONS[0],plan,state=R.empty(),fitItems=null,progress=0,playing=false,manual=false;
+  let pose;
   let ids=false,reveal=true,stepped=false,speed=1,track=null,selected=[],order=1,added=[],undo=[],redo=[];
   let animation=0,lastTime=0,nextStop=1,phase=0,coeffs=[],finished=false,dragging=false;
   const seen=new Set(read('reactions.done',[]));
-  const wide=()=>q('stage').clientWidth>510;
+  const aspect=()=>q('stage').clientWidth/Math.max(q('stage').clientHeight,1);
   const frame=()=>plan?R.frame(plan,progress):state;
   function scene(){
     const sc=displayFrame(frame(),track,ids,selected,manual,fitItems);
     sc.lockFit=!!plan||dragging;
+    if(plan)sc.pose=pose;
     return sc;
   }
   function stop(){
@@ -63,12 +70,18 @@ export function createReactions(app) {
   }
   function ready(raw) {
     stop();dragging=false;
-    state=raw||layout(R.batch(rx.reactants),wide());
+    state=raw||layout(R.batch(rx.reactants),aspect());
     const n=R.components(R.batch(rx.products)).length;
-    plan=R.planReaction(state,rx,{columns:columns(n,wide())});
+    plan=R.planReaction(state,rx,{columns:columns(n,aspect())});
     // The camera must not breathe in and out as atoms cross the workspace.
-    const box=bounds(plan.bounds.map(a=>({...a,r:R.atomRadius(a.el)})));
-    fitItems=[-1,1].map(s=>({p:add(box.center,[box.width*s/2,box.height*s/2,box.depth*s/2]),r:0}));
+    // Sample the full path, preserving real radii and the same atom order
+    // at both endpoints. Empty corners in a tilted box used to waste space.
+    fitItems=plan.samples.filter((_,i)=>i%8===0||i===plan.samples.length-1)
+      .flatMap(sample=>sample.map((p,i)=>{
+        const el=plan.start.atoms[i].el;
+        return {p,el,r:R.atomRadius(el)};
+      }));
+    pose=reactionPose(fitItems,plan.start.atoms.length);
     selected=[];track=null;manual=false;progress=0;phase=0;finished=false;
   }
   function open(id){
@@ -80,7 +93,7 @@ export function createReactions(app) {
     stop();
     manual=true;fitItems=null;plan=null;progress=0;phase=0;track=null;selected=[];undo=[];redo=[];
     if(blank)state=R.empty();
-    else state=read('reaction.'+rx.id,null)||layout(R.batch(rx.reactants),wide());
+    else state=read('reaction.'+rx.id,null)||layout(R.batch(rx.reactants),aspect());
     state.particles=[];
     persist();app.render(true);
   }
@@ -247,7 +260,7 @@ export function createReactions(app) {
       fn(copy);
       if(copy.atoms.length>64)throw Error('The reaction bench holds up to 64 atoms.');
       copy.particles=[];
-      if(arrange)layout(copy,wide());
+      if(arrange)layout(copy,aspect());
       undo.push(R.clone(state));if(undo.length>80)undo.shift();
       redo=[];state=copy;selected=[];persist();app.render(false,true);
     }catch(e){toast(e.message);}

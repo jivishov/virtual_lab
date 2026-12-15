@@ -4,7 +4,7 @@ import {V} from '../molecular-studio/b06-v2/molecule-model.js';
 export const {add, sub, dot, unit, cross, mul} = V;
 export const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 export const depthOn = () => globalThis.document?.body?.dataset.depth!=='flat';
-export const perspective = (z,lens) => 1/(1-clamp(z*lens,-.28,.28));
+export const perspective = (z,lens) => 1/(1-clamp(z*lens,-.5,.48));
 export const rad = n => n * Math.PI / 180;
 export const degrees = (u, v) => Math.acos(clamp(dot(unit(u), unit(v)), -1, 1)) * 180 / Math.PI;
 export const degreeText = n => n == null ? 'End-on' : (+n.toFixed(1)) + '°';
@@ -56,66 +56,66 @@ export const darkInk = el => ['H','S','F','B','Be','Si','Xe','Ag','Ca','Mg'].inc
 // These studio lights stay fixed in camera space as the model turns.
 const materials = new Map();
 const saturate = x => Math.min(1,Math.max(0,x));
-const lightBox = (a,b,k) => {
-  const u=a*a, v=b*b;
-  const t=u*u+v*v;
-  return saturate((1.2-t)*k);
-};
-function makeMaterial(hex, size) {
+const square = x=>x*x;
+const strip = k=>1/(1+square(square(k)));
+// A lacquered teaching model lit by a broad overhead key, two studio cards
+// and the cool light returned by the tabletop. The normal and reflected
+// direction are evaluated at each point, with the same light for every ball.
+function makeMaterial(hex,size){
   const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
-  const pearl = hex===colors.H;
-  const dark = hex===colors.C;
+  const pearl=hex===colors.H,carbon=hex===colors.C;
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
-  const ctx=canvas.getContext('2d');
-  const img=ctx.createImageData(size,size), out=img.data;
-  const p = 2/size;
-  for (let j=0;j<size;j++) {
-    const y=1-(j+.5)*p;
-    for (let i=0;i<size;i++) {
-      const x=(i+.5)*p-1, d=1-x*x-y*y;
-      if (d<=0) continue;
+  const ctx=canvas.getContext('2d'),img=ctx.createImageData(size,size),out=img.data;
+  const specularColor=[247,250,255],sky=[195,216,255];
+  const step=2/size;
+  for(let j=0;j<size;j++){
+    const y=1-(j+.5)*step;
+    for(let i=0;i<size;i++){
+      const x=(i+.5)*step-1,d=1-x*x-y*y;
+      if(d<=0)continue;
       const z=Math.sqrt(d);
-      // Smooth clay diffuse term under a broad softbox and cool skylight.
-      const key = -.44*x+.72*y+.53*z;
-      const fill = saturate(.42+.58*key);
-      const edge = (1-z)**3;
-      const ambient = (.55+.45*y);
-      // The ceiling, facing softbox, two edge strips and floor are sampled
-      // using the reflection direction, not screen-space highlight artwork.
-      const rx=2*x*z, ry=2*y*z, rz=2*z*z-1;
-      const ux=rx+.54,uy=ry-.68;
-      const u=ux*.76-uy*.65, v=uy*.76+ux*.65;
-      const softbox=Math.exp(-Math.pow(u/.31,4)-Math.pow(v/.134,4))*saturate((rz-.09)*5);
-      const panel=lightBox((x+.38-(y-.53)*.46)/.19,(y-.53+(x+.38)*.48)/.062,1.4);
-      const ceiling=Math.exp(-((y-.832)**2*90+(x+.12)**2*3))*saturate(z*2.4);
-      const bloom=Math.exp(-((x+.32)**2*14+(y-.405)**2*18));
-      const patch=Math.exp(-((x+.315)**2*26+(y-.415)**2*38));
-      const softStrip=Math.exp(-((z-.39)**2*315+(y-.23)**2*5.9))*saturate(x*5);
-      const longStrip=Math.exp(-((z-.25)**2*1250+(y-.18)**2*8))*saturate(x*6);
-      const rimLight=Math.exp(-((z-.20)**2*150+(x+.66)**2*4+(y-.52)**2*9));
-      const floor=saturate(-ry*.87-.05)*saturate(-rz*.86+.65);
-      const bounce=Math.exp(-((y+.86)**2*19+(x-.06)**2*1.45))*saturate(1.2-z);
-      const fresnel=.05+.95*(1-z)**4;
-      const reflection=saturate(.57*softbox+.18*patch+.19*bloom+.39*softStrip+.15*ceiling+.26*panel+
-        .21*longStrip+.58*rimLight+.39*edge+.118*bounce+.095*floor);
-      const shade=pearl?.51+.332*fill+.133*ambient+.078*z:
-        dark?.31+.68*fill+.16*ambient+.094*z:.19+.743*fill+.065*ambient+.198*z;
-      const idx=(j*size+i)*4;
-      for(let k=0;k<3;k++){
-        const card=(k===0?235:k===1?240:255);
-        const tint=(1-fill)*(pearl?(k===0?7:k===1?12:22):k===0?0:k===1?2:10);
-        const base=rgb[k]*shade+tint+(dark?15:6)*bloom+(dark?8:4)*ambient;
-        const alpha=reflection*(pearl?.94:dark?.78:1);
-        const spec=(softbox*.58+.42)*255+(1-softbox)*.58*card;
-        out[idx+k]=base*(1-alpha)+alpha*spec+fresnel*9;
+      const key=-.50*x+.70*y+.51*z;
+      const fill=saturate(.46+.57*key);
+      const diffuse=fill*fill*(3-2*fill);
+      // A soft rectangle reflected near the upper-left pole.
+      const rx=2*x*z,ry=2*y*z,rz=2*d-1;
+      const ux=rx+.59,uy=ry-.695;
+      const u=ux*.84-uy*.54,v=uy*.84+ux*.54;
+      const lit=saturate((rz+.04)*5);
+      const keyBox=lit*strip(u/.345)*strip(v/.134);
+      const header=lit*strip((u-.022)/.255)*strip((v-.20)/.034);
+      const bloom=1/square(1+square(u*2.12)+square(v*2.9)+square((rz-.4)*1.6));
+      const soft=1/square(1+square((x+.39)*2.85)+square((y-.48)*2.85));
+      // Opposite cards and a subtle band of light along the lower rim.
+      const side=strip((z-.34)/.092)*strip((y-.25)/.46)*saturate(x*3);
+      const back=strip((z-.16)/.063)*strip((y-.14)/.535)*saturate(x*4);
+      const left=strip((z-.22)/.10)*strip((y-.40)/.43)*saturate(-x*3);
+      const ceiling=strip((ry-.56)/.24)*strip((rx+.06)/.81)*saturate(-rz*1.7);
+      const fresnel=square(square(1-z));
+      const lower=strip((y+.83)/.15)*saturate((1-z)*1.3);
+      const floor=strip((ry+.725)/.41)*saturate(-rz*2+.25);
+      const keyStrength=.82*keyBox+.40*header+.29*bloom+.18*soft;
+      const edge=(pearl?.24:.55)*side+.37*back+.63*left+
+        (carbon?.19:.13)*ceiling+.40*fresnel+.07*lower+.115*floor;
+      const value=pearl?.394+.473*diffuse+.092*z+.047*y:
+        carbon?.146+.78*diffuse+.083*z+.047*y:
+        .205+.765*diffuse+.126*z+.053*y;
+      const k=4*(j*size+i);
+      for(let c=0;c<3;c++){
+        const ambient=(1-diffuse)*(c===2?pearl?38:21:c===1?pearl?22:6:pearl?16:4);
+        const pigment=rgb[c]*value+ambient+(carbon?22:9)*soft;
+        const tip=mixLight(pigment,sky[c],saturate(edge));
+        out[k+c]=mixLight(tip,specularColor[c],saturate(keyStrength))+
+          keyBox*25+(carbon?7:4)*bloom;
       }
-      out[idx+3]=255*saturate(d*size*.27);
+      out[k+3]=255*saturate(d*size*.29);
     }
   }
   ctx.putImageData(img,0,0);
   return canvas;
 }
+function mixLight(v,color,amount){return v+(color-v)*amount;}
 export function material(el, diameter) {
   const size = diameter<=96 ? 128 : diameter<=280 ? 384 : 640;
   const color=colorFor(el), key=color+size;

@@ -1,10 +1,12 @@
-import {add, sub, mul, unit, dot, cross, turn, identity, lookAt, transform, unproject, coords,
-  bounds, material, clamp, colorFor, darkInk, degrees, degreeText, depthOn, perspective} from './optics.js';
+import {sub, mul, unit, dot, cross, turn, identity, lookAt, transform, coords,
+  bounds, material, clamp, darkInk, degrees, degreeText, depthOn, perspective} from './optics.js';
+import {frameBox as initialFit} from './framing.js';
 import {drawAtomic} from './atomic/draw.js';
+import {floorGrid,shadows} from './stage.js';
 
 import {toSurface,paintSurface,hitDepth} from './surface.js';
 
-const tau=Math.PI*2, purple='#6847ed', ink='#202742';
+const tau=Math.PI*2, purple='#6847ed';
 const font=(size, weight=650)=>weight+' '+size+'px "DM Sans", Arial, sans-serif';
 const circle=(ctx,x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,tau);};
 function line(ctx, a, b) {
@@ -19,64 +21,8 @@ function pill(ctx, x, y, text, size, color=purple, bg='#ffffffed') {
   ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h/2*2,h/2);ctx.fill();
   ctx.shadowColor='transparent';ctx.fillStyle=color;ctx.fillText(text,x,y+size*.04);ctx.restore();
 }
-function shadow(ctx,x,y,rx,ry,alpha) {
-  ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);
-  const g=ctx.createRadialGradient(0,0,0,0,0,1);
-  g.addColorStop(0,'rgba(45,42,107,'+alpha+')');
-  g.addColorStop(.47,'rgba(63,58,123,'+(alpha*.54)+')');g.addColorStop(1,'rgba(72,60,126,0)');
-  ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
-}
-function drawShadows(ctx, atoms, scale, thumb) {
-  if(!atoms.length) return;
-  const floor=Math.max(...atoms.map(a=>a.y+a.r)) + (thumb?1:Math.min(34,scale*.17));
-  const left=Math.min(...atoms.map(a=>a.x-a.r)), right=Math.max(...atoms.map(a=>a.x+a.r));
-  const span=right-left;
-  const deep=depthOn();
-  shadow(ctx,(left+right)/2,floor,span*.60,Math.max(2,scale*(deep?.26:.205)),thumb?.18:deep?.17:.11);
-  for(const a of atoms) {
-    const distance=(floor-a.y-a.r)/scale;
-    shadow(ctx,a.x+a.r*.09,floor+a.z*(deep?.14:.06),a.r*(1.48+distance),a.r*.35+distance*scale*.1,(deep?.28:.19)/(1+distance*4));
-  }
-}
-function sphere(ctx,a,scene,thumb) {
+function annotate(ctx,a,scene) {
   const {x,y,r,el}=a;
-  if(a.selected && !thumb) {
-    circle(ctx,x,y,r+5);
-    ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle=purple;ctx.lineWidth=3;ctx.stroke();
-  }
-  if(!scene.space||thumb)ctx.drawImage(material(el,2*r*(thumb?1:1.85)),x-r,y-r,2*r,2*r);
-  if(a.factor<.995&&(!scene.space||thumb)){
-    ctx.save();ctx.globalAlpha=(1-a.factor)*.68;ctx.fillStyle='#dce4ff';
-    circle(ctx,x,y,r);ctx.fill();ctx.restore();
-  }
-  if(thumb) return;
-  // Soft contact shadows are anchored to the actual bond directions. A
-  // nearby colored atom returns a little light to the facing surface.
-  if(r>14 && !scene.space && a.contacts?.length) {
-    ctx.save();
-    circle(ctx,x,y,Math.max(1,r-.45));ctx.clip();
-    for(const other of a.contacts){
-      const d=unit([other.x-x,other.y-y,other.z-a.z]);
-      if(d[2]<-.48)continue;
-      const px=x+r*d[0],py=y+r*d[1];
-      ctx.save();ctx.translate(px,py);ctx.rotate(Math.atan2(d[1],d[0]));
-      const f=clamp(.7+d[2]*1.15,0,1);
-      const width=Math.min(.245*ctx.canvas.width,r*.62);
-      ctx.scale(width*(.77+.28*Math.max(d[2],0)),width);
-      const g=ctx.createRadialGradient(.26,0,.05,.26,0,1);
-      g.addColorStop(0,'rgba(21,18,44,'+f*.62+')');
-      g.addColorStop(.48,'rgba(20,24,51,'+f*.29+')');
-      g.addColorStop(1,'rgba(19,21,49,0)');
-      ctx.fillStyle=g;ctx.fillRect(-1,-1,2.3,2);
-      if(el==='H'&&other.el!=='C'){
-        const b=ctx.createRadialGradient(.04,0,0,.04,0,1.23);
-        b.addColorStop(0,colorFor(other.el)+'34');b.addColorStop(1,colorFor(other.el)+'00');
-        ctx.fillStyle=b;ctx.fillRect(-1.3,-1.3,2.6,2.6);
-      }
-      ctx.restore();
-    }
-    ctx.restore();
-  }
   // A small paired-dot marker represents each terminal lone pair.
   if(a.pairs && scene.pairs && r>12) {
     const count=a.pairs;
@@ -95,11 +41,18 @@ function sphere(ctx,a,scene,thumb) {
     const size=clamp(r*(label.length>3?.53:label.length>1?.61:.705),9,scene.big?43:el==='H'?27:31);
     ctx.save();ctx.font=font(size,710);ctx.fillStyle=darkInk(el)?'#303957':'#fff';
     ctx.textAlign='center';ctx.textBaseline='middle';
-    if(!darkInk(el)){ctx.shadowColor='#2522484a';ctx.shadowBlur=3;ctx.shadowOffsetY=1;}
+    if(!darkInk(el)){
+      if(scene.space){
+        // A partially exposed atom can place its symbol on a highlight.
+        ctx.lineJoin='round';ctx.lineWidth=clamp(size*.106,1.3,3);
+        ctx.strokeStyle='#1920408a';ctx.strokeText(label,x,y+size*.035,r*1.62);
+      }
+      ctx.shadowColor='#2522484a';ctx.shadowBlur=3;ctx.shadowOffsetY=1;
+    }
     ctx.fillText(label,x,y+size*.035,r*1.62);ctx.restore();
   }
 }
-function rod(ctx,a,b,bond,scale,thumb,scene) {
+function rod(ctx,a,b,bond,scale,thumb) {
   if(a.z>b.z) [a,b]=[b,a];
   const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
   if(len<.4)return;
@@ -139,7 +92,7 @@ function rod(ctx,a,b,bond,scale,thumb,scene) {
   }
   ctx.restore();
 }
-function lonePair(ctx, a, center, scale, thumb=false) {
+function lonePair(ctx, a, center, scale) {
   if(!center)return;
   const dx=a.x-center.x,dy=a.y-center.y,d=Math.hypot(dx,dy);
   const angle=Math.atan2(dy,dx);
@@ -157,7 +110,7 @@ function lonePair(ctx, a, center, scale, thumb=false) {
   for(const s of [-1,1])ctx.drawImage(material('LP',2*e),d-e,s*r*.41-e,2*e,2*e);
   ctx.restore();
 }
-function socket(ctx,a,scene) {
+function socket(ctx,a) {
   const r=clamp(a.r,15,27);
   circle(ctx,a.x,a.y,r);
   ctx.fillStyle=a.hover?'#6747ee':'#fffffff2';ctx.fill();
@@ -243,12 +196,6 @@ function angleArc(ctx,scene,map,scale,place) {
 
 }
 
-function initialFit(scene, basis) {
-  const items=scene.fitItems||scene.atoms;
-  const t=coords(items,basis);
-  const box=bounds(t);
-  return {...box, center:unproject(basis,box.center)};
-}
 export function drawScene(canvas, scene, camera={}, thumb=false) {
   const ctx=canvas.getContext('2d');
   const w=thumb?canvas.width:canvas.clientWidth,h=thumb?canvas.height:canvas.clientHeight;
@@ -262,65 +209,74 @@ export function drawScene(canvas, scene, camera={}, thumb=false) {
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
   const standard=turn(identity(),...(scene.pose||[0,0,0]));
   const basis=camera.basis||standard;
+  if(!thumb)floorGrid(ctx,w,h);
   if(scene.atomic)return drawAtomic(ctx,scene.atomic,camera,basis,w,h,dpr,thumb);
   const box=camera.box||initialFit(scene,standard);
   const center=transform(basis,box.center);
-  const lens=depthOn()?.42/Math.max(box.width,box.height,box.depth,1):0;
+  const lens=depthOn()?box.lens*(thumb?.66:1):0;
   const width=thumb?w*.9:w*(scene.fillX||.69);
   const height=thumb?h*.88:h*(scene.fillY||.63);
   const wide=w>580;
   const projected=coords(scene.atoms,basis);
-  let fit=Math.min(width/box.width,height/box.height,thumb?Infinity:(scene.maxScale||330));
+  const limitItems=scene.fitItems?coords(scene.fitItems,basis):projected;
+  const perspectiveBox=bounds(limitItems.map(a=>{
+    const [x,y,z]=sub(a.p,center),f=perspective(z,lens);
+    return {p:[x*f,y*f,z],r:(a.r??.35)*f};
+  }));
+  // Account for an enlarged foreground without moving the rotation pivot.
+  const fixed=scene.lockFit&&!scene.pathBounds&&camera.framing;
+  const adjust=fixed?fixed.adjust:perspectiveBox.center;
+  let fit=Math.min(width/(thumb?perspectiveBox.width:box.width),height/(thumb?perspectiveBox.height:box.height),thumb?Infinity:(scene.maxScale||330));
   // A long molecule can turn from landscape to portrait. Limit its default
   // scale only when an atom approaches the edge. Explicit zoom still wins.
   const small=!thumb&&w<605&&canvas.id==='model';
   const top=small?Math.min(h*.36,(camera.heading||69)+7):0;
   const bottom=small?Math.min(h*.235,scene.footRoom||42):0;
   const cy=small?(top+h-bottom)/2:h*(thumb?.47:scene.centerY||.52);
-  if(!thumb&&(!scene.lockFit||small)){
+  if(!thumb&&(!scene.lockFit||small||scene.pathBounds)){
     const dy=scene.centerY||.52;
     const limitY=small?(h-bottom-top)*.479:Math.min(.895-dy,dy-(h<440?.20:.14))*h;
     const limitX=camera.compact?w*.46:w*.5-(wide?65:w<450?55:59);
-    const limitItems=(scene.lockFit||scene.stableFit)&&scene.fitItems?coords(scene.fitItems,basis):projected;
-    for(const a of limitItems){
-      const radius=a.r??.35, factor=perspective(a.p[2]-center[2],lens);
-      fit=Math.min(fit,limitY/((Math.abs(a.p[1]-center[1])+radius)*factor),
-        limitX/((Math.abs(a.p[0]-center[0])+radius)*factor));
-    }
+    fit=Math.min(fit,2*limitY/perspectiveBox.height,2*limitX/perspectiveBox.width);
   }
+  if(fixed)fit=fixed.fit;
+  else camera.framing={adjust,fit};
   const scale=Math.max(.01,fit)*(camera.zoom||1);
   const ox=w*.5+(thumb?0:(camera.x||0)+(wide?12:small&&w<365?10:0)), oy=cy+(camera.y||0);
+  const originX=ox-adjust[0]*scale,originY=oy+adjust[1]*scale;
   const place=a=>{
     const depth=a.p[2]-center[2],factor=perspective(depth,lens),local=scale*factor;
-    return {...a,x:ox+(a.p[0]-center[0])*local,y:oy-(a.p[1]-center[1])*local,z:depth*scale,
+    return {...a,x:originX+(a.p[0]-center[0])*local,y:originY-(a.p[1]-center[1])*local,z:depth*scale,
       r:(a.r??.35)*local,factor,hover:a.id===camera.hover};
   };
   const atoms=projected.map(place);
   const byId=new Map(atoms.map(a=>[a.id,a]));
   const bodies=atoms.filter(a=>!a.kind);
-  if(!scene.noShadow)drawShadows(ctx,bodies,scale,thumb);
-  if(scene.space&&!thumb)paintSurface(ctx,bodies,w,h,dpr);
-  const parts=[];
-  for(const b of scene.bonds||[]){
+  if(!scene.noShadow)shadows(ctx,bodies,w,h,thumb);
+  const bonds=scene.bonds||[],pairs=atoms.filter(a=>a.kind==='pair').sort((a,b)=>a.z-b.z);
+  for(const b of bonds){
     const a1=byId.get(b.a),a2=byId.get(b.b);
     if(!a1||!a2)continue;
     a2.outward=Math.atan2(a2.y-a1.y,a2.x-a1.x);
-    if(!b.ghost&&b.order!==0&&(b.opacity??1)>.8){
-      (a1.contacts??=[]).push(a2);(a2.contacts??=[]).push(a1);
+    if(thumb||b.ghost||b.order===0)rod(ctx,a1,a2,b,scale*(a1.factor+a2.factor)*.5,thumb);
+  }
+  const front=a=>a.z>(byId.get(a.center)?.z??0);
+  for(const a of pairs)if(!front(a))lonePair(ctx,a,byId.get(a.center),scale);
+  bodies.sort((a,b)=>a.z-b.z);
+  if(thumb){
+    for(const {x,y,r,el} of bodies)ctx.drawImage(material(el,2*r),x-r,y-r,2*r,2*r);
+  }else{
+    for(const {x,y,r,selected} of bodies)if(selected){
+      circle(ctx,x,y,r+5);
+      ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle=purple;ctx.lineWidth=3;ctx.stroke();
     }
-    if(!scene.space||b.ghost)parts.push({z:b.ghost?Math.min(a1.z,a2.z)-3:(a1.z+a2.z)/2-.02,draw:()=>rod(ctx,a1,a2,b,scale*(a1.factor+a2.factor)*.5,thumb,scene)});
+    paintSurface(ctx,bodies,bonds,scene.space,scale,w,h,dpr,camera.moving);
   }
-  for(const a of atoms){
-    if(a.kind==='socket')continue;
-    if(a.kind==='pair')parts.push({z:a.z-.1,draw:()=>lonePair(ctx,a,byId.get(a.center),scale,thumb)});
-    else if(!scene.space||thumb)parts.push({z:a.z,draw:()=>sphere(ctx,a,scene,thumb)});
-    else if(a.visible)parts.push({z:a.z,draw:()=>sphere(ctx,{...a,...a.visible},scene,false)});
-  }
-  parts.sort((a,b)=>a.z-b.z);
-  for(const item of parts)item.draw();
+  for(const a of pairs)if(front(a))lonePair(ctx,a,byId.get(a.center),scale);
   if(thumb)return atoms;
+  for(const a of bodies)if(a.visible)annotate(ctx,{...a,...a.visible},scene);
   if(scene.angle)angleArc(ctx,scene,byId,scale,place);
-  for(const a of atoms.filter(a=>a.kind==='socket')) socket(ctx,a,scene);
+  for(const a of atoms.filter(a=>a.kind==='socket')) socket(ctx,a);
   for(const mark of scene.arrows||[]) {
     const a=byId.get(mark.a),b=byId.get(mark.b);
     if(!a||!b)continue;
@@ -374,6 +330,9 @@ export class Viewer {
     this.pointers=new Map();
     this.tool='rotate';
     this.animation=0;
+    this.revealFrame=0;
+    this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+    this.reducedMotion.addEventListener('change',()=>this.endReveal(true));
     const observer=new ResizeObserver(()=>{
       const title=document.getElementById('model-title');
       this.heading=title?.offsetHeight+title?.offsetTop||0;
@@ -401,23 +360,58 @@ export class Viewer {
     document.fonts.ready.then(()=>this.draw());
   }
   set(scene,reset=false) {
+    this.endReveal(true);
+    const newBond=scene.assembly&&this.scene.atoms.length<2&&scene.atoms.length>=2;
+    const newCloud=scene.atomic?.geometry&&!this.scene.atomic?.geometry;
     if(scene.space)scene=toSurface(scene);
+    const changed=this.scene.pose!==scene.pose && this.scene.pose?.some((a,i)=>a!==scene.pose?.[i]);
     this.scene=scene;
-    if(reset)this.fit();
+    if(reset||(scene.assembly&&changed&&this.camera.home&&!scene.lockFit))this.fit();
     else {
       if(!scene.lockFit)this.camera.box=initialFit(scene,turn(identity(),...(scene.pose||[0,0,0])));
       this.draw();
     }
+    const ready=!scene.atomic||scene.atomic.model==='bohr'||scene.atomic.geometry;
+    if((reset&&ready)||(this.camera.home&&(newBond||newCloud)))this.reveal();
+  }
+  // A single gentle change in viewpoint helps the eye resolve depth on a
+  // flat screen. It leaves the chosen view intact and never moves a target
+  // while someone is measuring, selecting, dragging, or playing a reaction.
+  reveal(){
+    const {atomic,atoms}=this.scene;
+    if(!depthOn()||this.reducedMotion.matches||document.hidden||this.animation||
+       this.pointers.size||this.scene.guided||this.scene.stableFit||atomic?.section||
+       (atomic?!atomic.atom.protons:atoms.length<2))return;
+    this.endReveal(true);
+    const home=this.resting=this.camera.basis;
+    const direction=home[0][2]>0?-1:1;
+    const start=performance.now();
+    const sweep=now=>{
+      const t=clamp((now-start)/1600,0,1);
+      if(t===1||document.hidden){this.endReveal(true);return;}
+      const arc=Math.sin(Math.PI*t)**2;
+      this.camera.basis=turn(home,-.083*arc*Math.cos(Math.PI*t),direction*.31*arc);
+      this.draw();this.revealFrame=requestAnimationFrame(sweep);
+    };
+    this.revealFrame=requestAnimationFrame(sweep);
+  }
+  endReveal(restore=false){
+    if(!this.revealFrame)return;
+    cancelAnimationFrame(this.revealFrame);this.revealFrame=0;
+    if(restore)this.camera.basis=this.resting;
+    this.draw();
   }
   fit(view='home',direction) {
+    this.endReveal();
     const basis=turn(identity(),...(this.scene.pose||[0,0,0]));
     const options={home:basis,front:identity(),back:turn(identity(),0,Math.PI),side:turn(identity(),0,Math.PI/2),top:turn(identity(),Math.PI/2,0),oblique:turn(identity(),.39,.59,-.06)};
     const pose=direction ? lookAt(direction) : options[view]||basis;
-    this.camera={basis:pose,box:initialFit(this.scene,pose),zoom:1,x:0,y:0};
+    this.camera={basis:pose,box:initialFit(this.scene,pose),home:view==='home'&&!direction,zoom:1,x:0,y:0};
     this.draw();
   }
   draw() {
     this.camera.heading=this.heading;
+    this.camera.moving=!!(this.revealFrame||this.animation||this.pointers.size);
     this.positions=drawScene(this.canvas,this.scene,this.camera);
     this.callbacks.frame?.(this.camera);
   }
@@ -426,12 +420,16 @@ export class Viewer {
     const candidates=(this.positions||[]).filter(a=>!a.inert).map(a=>({
       ...a,dist:Math.hypot(x-box.left-a.x,y-box.top-a.y)
     })).filter(a=>a.dist<=(a.kind==='socket'?clamp(a.r,15,27):Math.max(a.r,10))+margin);
-    return candidates.sort((a,b)=>Number(b.kind==='socket')-Number(a.kind==='socket')||(this.scene.space?hitDepth(b)-hitDepth(a):b.z-a.z)||a.dist-b.dist)[0];
+    return candidates.sort((a,b)=>Number(b.kind==='socket')-Number(a.kind==='socket')||(this.scene.atomic?b.z-a.z:hitDepth(b)-hitDepth(a))||a.dist-b.dist)[0];
   }
   zoom(factor) {
+    this.endReveal();
+    this.camera.home=false;
     this.camera.zoom=clamp(this.camera.zoom*factor,.28,3.5); this.draw();
   }
   drag(dx,dy,tool=this.tool) {
+    this.endReveal();
+    this.camera.home=false;
     if(tool==='pan'){
       const c=this.camera;
       c.x=clamp(c.x+dx,-this.canvas.clientWidth*.55,this.canvas.clientWidth*.55);
@@ -440,8 +438,11 @@ export class Viewer {
     this.draw();
   }
   spin(on) {
+    const wasMoving=!!this.animation;
     cancelAnimationFrame(this.animation);this.animation=0;
-    if(!on)return;
+    if(!on){if(wasMoving)this.draw();return;}
+    this.endReveal();
+    this.camera.home=false;
     let then=performance.now();
     const rotate=now=>{
       this.camera.basis=turn(this.camera.basis,0,.00049*clamp(now-then,0,50));then=now;
@@ -455,6 +456,7 @@ export class Viewer {
     if(e.type==='pointerdown') {
       const rightPan=e.button===2&&!!this.scene.atomic;
       if(e.button!==0&&!rightPan)return;
+      this.endReveal();
       this.canvas.setPointerCapture(id);
       const hit=this.hit(x,y);
       this.pointers.set(id,{x,y,firstX:x,firstY:y,hit,drag:false,rightPan});
@@ -492,6 +494,7 @@ export class Viewer {
       Object.assign(prev,{x,y});return;
     }
     this.pointers.delete(id);
+    if(!this.pointers.size&&this.camera.moving&&prev.drag)this.draw();
     if(e.type!=='pointerup'||prev.multiple){this.callbacks.cancel?.();return;}
     if(prev.moving)this.callbacks.drop?.(prev.hit,x,y);
     else if(!prev.drag&&!prev.rightPan)this.callbacks.pick?.(prev.hit);

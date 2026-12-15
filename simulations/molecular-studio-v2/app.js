@@ -80,6 +80,7 @@ const studio={
   get immersed(){return document.body.classList.contains('immersed');},
   scene(scene,reset=false){
     scene.space=mode!=='atoms'&&this.display==='space';
+    scene.guided=mode==='shapes'&&active.practice;
     scene.big=document.body.classList.contains('projector');
     viewer.canvas.setAttribute('aria-label',(active.description||active.label?.()||'Model')+'. Interactive 3D view. Drag or use arrow keys to rotate, plus and minus to zoom. Use the guide for keyboard controls.');
     viewer.set(scene,reset);
@@ -103,7 +104,19 @@ function displayTools() {
   q('view-tools').innerHTML=ib('rotate','Rotate3d','Rotate model','',isChecked(viewer.tool==='rotate'),22)+
     ib('pan','Move','Pan view','',isChecked(viewer.tool==='pan'))+'<i class="rule"></i>'+
     ib('zoom-in','Plus','Zoom in')+ib('zoom-out','Minus','Zoom out')+ib('fit','Scan','Fit view')+
-    '<i class="rule"></i>'+ib('spin',viewer.animation?'Pause':'Orbit',viewer.animation?'Pause rotation':'Auto-rotate','',isChecked(!!viewer.animation),21);
+    '<i class="rule"></i>'+button('projection','3D','ib depth-tool',isChecked(document.body.dataset.depth==='deep')+
+       ' aria-label="3D perspective depth" title="3D perspective · Toggle near and far size cues"')+
+    ib('spin',viewer.animation?'Pause':'Orbit',viewer.animation?'Pause rotation':'Auto-rotate','',isChecked(!!viewer.animation),21);
+}
+// Explain the comparison in the existing hint area, leaving the tools free.
+function projectionHint(deep){
+  const tip=q('stage-tip'),hint=document.createElement('strong');
+  const original=[...tip.childNodes];
+  hint.className='projection-hint';
+  hint.textContent=deep?'3D view · Closer atoms look larger':'Flat view · Distance no longer changes size';
+  tip.replaceChildren(hint);
+  if(tip.getAttribute('aria-live')!=='polite')q('stage-events').textContent=hint.textContent;
+  setTimeout(()=>{if(hint.isConnected)tip.replaceChildren(...original);},2800);
 }
 function compass(){
   const axes=['x','y','z'];
@@ -235,6 +248,7 @@ function libraryItems(){
 }
 function act(action,target=null) {
   if(!action)return;
+  viewer.endReveal(true);
   const [key,value,other]=action.split(':');
   if(!['display','menu'].includes(key))hidePopover();
   if(key!=='dismiss-atom')q('atom-card').hidden=true;
@@ -254,14 +268,18 @@ function act(action,target=null) {
     }
     case 'menu':popover(target,menu());break;
     case 'display':popover(target,styleMenu());break;
+    case 'projection':
     case 'depth':{
       const deep=value?value==='on':document.body.dataset.depth!=='deep';
       document.body.dataset.depth=deep?'deep':'flat';save('perspective',deep);
-      render(false,true);break;
+      render(false,true);
+      if(key==='projection')projectionHint(deep);
+      if(deep&&key==='projection')viewer.reveal();
+      break;
     }
     case 'style':if(mode!=='atoms'){studio.display=value;render(false,true);}break;
     case 'view':viewer.fit(value);break;
-    case 'roll':viewer.camera.basis=turn(viewer.camera.basis,0,0,Math.PI/6);viewer.draw();break;
+    case 'roll':viewer.camera.home=false;viewer.camera.basis=turn(viewer.camera.basis,0,0,Math.PI/6);viewer.draw();break;
     case 'pan':case 'rotate':case 'move':
       viewer.tool=key==='pan'?'pan':'rotate';
       if(mode==='builder'&&key!=='pan')active.setMoving(key==='move');
@@ -302,6 +320,7 @@ document.addEventListener('change',e=>{
 let carrying=null,blockClick=null;
 document.addEventListener('pointerdown',e=>{
   blockClick=null;
+  if(e.target!==q('model'))viewer.endReveal(true);
   if(!e.target.closest('#popover,[aria-expanded="true"]'))hidePopover();
   if(!e.target.closest('#atom-card,#model'))q('atom-card').hidden=true;
   if(e.target===q('sheet')){

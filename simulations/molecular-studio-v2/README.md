@@ -40,7 +40,7 @@ The **More** menu contains the periodic table, teacher view, camera backdrop, fu
 
 On tablets and computers, Model tools keeps the actions on one row. In narrow panels, Save and Open refer to the model file, and Replace applies to the selected atom. Swipe through long atom lists or use the arrow buttons at either end.
 
-**Perspective depth** is on by default in all four tabs. Open the display or model style menu to switch to an orthographic view. The choice is saved in this browser. Use it to compare projections with the same model orientation.
+**Perspective depth** is on by default in all four tabs. Drag to turn the model. Nearer atoms appear larger and their shadows move toward you. Use **3D** on the left or the display menu to switch to an orthographic view at the same orientation, where equal radii look equal. The studio saves your preference in this browser. A brief camera turn introduces new models unless you prefer reduced motion. Measurements and particle coordinates stay the same in both projections.
 
 Drag to rotate. Shift-drag to pan. Scroll or pinch to zoom. Arrow keys turn a focused model. Plus and minus zoom, R resets the view, F toggles immersion, and Escape closes the active tool. Use letter buttons, atom ID lists, and the bond controls for non-drag placement. Ctrl or Command plus Z undoes a build edit.
 

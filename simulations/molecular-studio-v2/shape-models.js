@@ -72,14 +72,15 @@ function directions(id,reference) {
 }
 export function homePose(id,reference,pairs=false) {
   const m=MOLECULES[id];
-  if(m.hub.key==='linear')return [0,0,0];
-  if(m.hub.key==='planar')return id==='so2'?[0,0,-2*Math.PI/3]:[.08,-.12,0];
-  if(m.hub.key==='tetra'&&reference&&m.pairs===2) return pairs?[.09,-.58,0]:[0,0,0];
-  if(m.hub.key==='tetra'&&reference&&m.pairs===1)return [-.52,Math.PI-.23,-.045];
-  if(id==='ethane'&&reference)return [.25,-1.21,-.34];
+  if(m.hub.key==='linear')return reference?[-.29,.52,.03]:[0,0,0];
+  if(m.hub.key==='planar')return id==='so2'?[.38,-.26,-2*Math.PI/3]:[.24,-.44,.045];
+  if(m.hub.key==='tetra'&&reference&&m.pairs===2) return pairs?[-.215,-.51,-.035]:[-.245,-.49,-.055];
+  if(m.hub.key==='tetra'&&reference&&m.pairs===1)return [-.49,Math.PI-.022,-.009];
+  if(id==='ethane'&&reference)return [.1,-.60,-.60];
   if(m.hub.key==='tetra')return [.095,-.686,-.087];
-  if(id==='xef2'&&reference&&!pairs)return [0,0,-Math.PI/2];
-  if(id==='clf3'&&reference&&!pairs)return [.09,Math.PI/3,0];
+  if(id==='xef2'&&reference&&!pairs)return [.48,.18,-Math.PI/2];
+  if(id==='clf3'&&reference&&!pairs)return [.39,1.2,0];
+  if((id==='sf4'||id==='sef4')&&reference)return [.62,1.93,.37];
   if(m.hub.key==='tbp')return [.537,.081,.065];
   if(id==='xef4'&&reference&&!pairs)return [1.03,.76,.013];
   if((id==='brf5'||id==='if5')&&reference)return [.64,-.74,Math.PI];

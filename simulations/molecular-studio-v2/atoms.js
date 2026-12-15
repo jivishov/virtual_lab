@@ -10,12 +10,12 @@ import {installVisor} from './atomic/visor/immersive.js';
 
 const shellDefaults={target:0,lastTarget:0,shownLevel:1};
 function home(s){
-  if(s.model==='bohr')return [.67,-.31,-.18];
+  if(s.model==='bohr')return [.824,-.38,-.175];
   if(s.section)return [Math.PI/2,0,0];
   const o=byId.get(s.focus);
   // View axial orbitals from the side so the second lobe is visible.
-  if(s.scope==='selected'&&(o.orientation==='z²'||o.orientation==='z'))return [1.27,-.12,-.08];
-  if(s.scope==='selected'&&o.l===1)return [.15,-.12,-.14];
+  if(s.scope==='selected'&&(o.orientation==='z²'||o.orientation==='z'))return [1.19,-.19,-.13];
+  if(s.scope==='selected'&&o.l===1)return [.35,-.43,-.21];
   return [.4,-.31,-.14];
 }
 function example(id){

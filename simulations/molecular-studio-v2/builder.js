@@ -1,3 +1,4 @@
+import {assemblyPose} from './framing.js';
 import * as M from '../molecular-studio/b06-v2/molecule-model.js';
 import * as I from '../molecular-studio/b06-v2/ionic-model.js';
 import {CHALLENGES,assessChallenge} from '../molecular-studio/b06-v2/challenges.js';
@@ -22,7 +23,7 @@ function placed(g) {
   for(const a of g.atoms){delete a.position;delete a.pairDirections;}
   return M.materialize(g);
 }
-function toScene(g,{selected,labels=true,pairs=true,angle,focus=null,move=false,showIds=false}={}) {
+function toScene(g,{selected,labels=true,pairs=true,angle,focus=null,move=false,showIds=false,tall=false}={}) {
   const ions=g.kind==='ionic',atoms=[],bonds=[],fitItems=[];
   const addDots=g.atoms.length<34;
   for(const a of g.atoms){
@@ -53,8 +54,8 @@ function toScene(g,{selected,labels=true,pairs=true,angle,focus=null,move=false,
   }
   for(const b of g.bonds)bonds.push({...b});
   for(const t of g.transfers||[])bonds.push({a:t.donor,b:t.acceptor,order:0});
-  return {atoms,bonds,labels,pairs,angle,fitItems,stableFit:!!g.transfers,ids:showIds,pose:ions?[0,0,0]:[.27,-.31,.07],
-    fillX:.68,fillY:.61,maxScale:ions?137:153,footRoom:82,centerY:.535,guide:'',lockFit:move};
+  return {atoms,bonds,labels,pairs,angle,fitItems,stableFit:!!g.transfers,ids:showIds,assembly:!ions,pose:ions?[.38,0,0]:assemblyPose(atoms,bonds,tall),
+    fillX:.735,fillY:.644,maxScale:ions?137:153,footRoom:82,centerY:.535,guide:'',lockFit:move};
 }
 
 export function elementButton(el,act='add',label=el,tip='',extra=''){
@@ -128,7 +129,9 @@ export function createBuilder(app) {
   function scene(){
     const angle=pairsOfNeighbors()[angleIndex];
     const graph=shownGraph();
-    const sc=toScene(graph,{selected,labels,pairs,angle,showIds,focus:lastGeometry?selected:null,move:moving});
+    const stage=q('stage');
+    const sc=toScene(graph,{selected,labels,pairs,angle,showIds,focus:lastGeometry?selected:null,move:moving,
+      tall:stage.clientWidth<stage.clientHeight*.8});
     if(transition){
       const {index,flight,resize}=transition,t=g.transfers[index];
       if(flight<1)sc.electron={a:t.donor,b:t.acceptor,t:flight,count:t.electrons};
