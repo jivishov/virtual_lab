@@ -85,7 +85,7 @@
                     latticeenergy: "Lattice Energy",
                     chiralitynobel: "Chirality Nobel",
                     molecularstudio: "Molecular Studio",
-                    lewisbuilder: "Lewis Builder",
+                    lewisbuilder: "Lewis Pad",
                     recombinantplasmid: "Recombinant DNA"
                 },
                 about: {
@@ -133,7 +133,7 @@
                 },
                 lewisbuilder: {
                     title: "Lewis Structure Builder",
-                    description: "Draw Lewis structures for practice molecules and ions, check shared and lone pairs, then turn the matching electron-domain geometry in 3D.",
+                    description: "In Lewis Pad, draw molecules and ions, check shared and lone pairs, and compare your work with the 3D model. Rotate the drawing and keep editing from that angle.",
                     tags: ["Lewis Structures", "Valence Electrons", "Molecular Geometry", "Chemistry"]
                 },
                 recombinantplasmid: {
@@ -221,7 +221,7 @@
                     latticeenergy: "Qəfəs enerjisi",
                     chiralitynobel: "Xirallıq Nobeli",
                     molecularstudio: "Molekulyar studiya",
-                    lewisbuilder: "Lyuis qurucusu",
+                    lewisbuilder: "Lewis Pad",
                     recombinantplasmid: "Rekombinant DNT"
                 },
                 about: {
@@ -269,7 +269,7 @@
                 },
                 lewisbuilder: {
                     title: "Lyuis strukturu qurucusu",
-                    description: "Təcrübə molekulları və ionlar üçün Lyuis strukturlarını çəkin, ortaq və bölünməmiş elektron cütlərini yoxlayın, sonra uyğun elektron domen həndəsəsini 3D-də fırladın.",
+                    description: "Lewis Pad-də molekulların və ionların Lyuis strukturlarını çəkin, ortaq və bölünməmiş elektron cütlərini yoxlayın və çəkdiyiniz strukturu 3D modellə müqayisə edin. Strukturu fırladıb həmin bucaqdan çəkməyə davam edin.",
                     tags: ["Lyuis strukturları", "Valent elektronlar", "Molekulun həndəsəsi", "Kimya"]
                 },
                 recombinantplasmid: {
@@ -357,7 +357,7 @@
                     latticeenergy: "Örgü enerjisi",
                     chiralitynobel: "Kiralite Nobeli",
                     molecularstudio: "Moleküler Stüdyo",
-                    lewisbuilder: "Lewis Kurucu",
+                    lewisbuilder: "Lewis Pad",
                     recombinantplasmid: "Rekombinant DNA"
                 },
                 about: {
@@ -405,7 +405,7 @@
                 },
                 lewisbuilder: {
                     title: "Lewis Yapısı Kurucu",
-                    description: "Alıştırma molekülleri ve iyonları için Lewis yapıları çizin, bağlayıcı ve ortaklanmamış elektron çiftlerini kontrol edin, ardından uygun elektron bölgesi geometrisini 3B olarak döndürün.",
+                    description: "Lewis Pad’de moleküllerin ve iyonların Lewis yapılarını çizin, bağ yapan ve ortaklanmamış elektron çiftlerini kontrol edin ve çiziminizi 3B modelle karşılaştırın. Çizimi döndürüp aynı açıdan düzenlemeye devam edin.",
                     tags: ["Lewis Yapıları", "Değerlik Elektronları", "Molekül Geometrisi", "Kimya"]
                 },
                 recombinantplasmid: {
@@ -493,7 +493,7 @@
                     latticeenergy: "Gitterenergie",
                     chiralitynobel: "Chiralitäts-Nobel",
                     molecularstudio: "Molekülstudio",
-                    lewisbuilder: "Lewis-Baukasten",
+                    lewisbuilder: "Lewis Pad",
                     recombinantplasmid: "Rekombinante DNA"
                 },
                 about: {
@@ -541,7 +541,7 @@
                 },
                 lewisbuilder: {
                     title: "Lewis-Strukturen-Baukasten",
-                    description: "Zeichne Lewis-Strukturen für Übungsmoleküle und Ionen, prüfe bindende und freie Elektronenpaare und drehe dann die passende Elektronendomänen-Geometrie in 3D.",
+                    description: "Zeichne im Lewis Pad Moleküle und Ionen, prüfe bindende und freie Elektronenpaare und vergleiche deine Zeichnung mit dem 3D-Modell. Drehe die Zeichnung und arbeite aus diesem Blickwinkel weiter.",
                     tags: ["Lewis-Strukturen", "Valenzelektronen", "Molekülgeometrie", "Chemie"]
                 },
                 recombinantplasmid: {

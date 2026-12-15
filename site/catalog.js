@@ -62,8 +62,8 @@ window.VL_CATALOG = [
     { key: 'acidbasesolutions', sym: 'pH', type: 'simulation', family: 'chem', badge: '3D', link: 'simulations/acid_base_solutions/' },
     { key: 'latticeenergy', sym: 'Le', type: 'simulation', family: 'phys', link: 'simulations/lattice_energy_lab/' },
     { key: 'chiralitynobel', sym: 'Ch', type: 'simulation', family: 'chem', badge: 'Nobel', link: 'simulations/chirality_nobel_2026/' },
-    { key: 'molecularstudio', sym: 'Ms', type: 'simulation', family: 'chem', badge: '3D', link: 'simulations/molecular-studio/b06-v2/' },
-    { key: 'lewisbuilder', sym: 'Lw', type: 'simulation', family: 'chem', link: 'simulations/lewis-structure-builder/' },
+    { key: 'molecularstudio', sym: 'Ms', type: 'simulation', family: 'chem', badge: '3D', link: 'simulations/molecular-studio-v2/' },
+    { key: 'lewisbuilder', sym: 'Lw', type: 'simulation', family: 'chem', link: 'simulations/molecular-studio-v2/#lewis/ch3cn' },
     { key: 'recombinantplasmid', sym: 'Rp', type: 'simulation', family: 'life', badge: '3D', link: 'simulations/recombinant-plasmid-v2/' }
 ];
 
