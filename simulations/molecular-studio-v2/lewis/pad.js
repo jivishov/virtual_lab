@@ -5,6 +5,8 @@ import {tasks,blankDrawing,example,starter,restore,check,feedback,reviewSite,sig
   atomFor,changeBond,addAtom,removeAtom,placeNear} from './model.js';
 import {diagram,paperMetrics,sample,diagramFile} from './notation.js';
 import {preview} from './preview.js';
+import {createRotation,rotationTools} from './rotation.js';
+import {projectDrawing,describeBond} from './projection.js';
 import {snapshot} from './snapshot.js';
 import {answerKey,help,review,questions,shapeStep} from './review.js';
 
@@ -29,7 +31,8 @@ function pad(task){
     '<div class="lp-surface"><svg id="lp-board" role="group" aria-label="Lewis drawing for '+esc(task.name)+'" tabindex="0" aria-describedby="lp-prompt"></svg>'+
       '<div id="lp-empty" hidden><strong>Place your first atom</strong><span>Choose an element below and tap anywhere here.</span>'+
       btn('start-atoms','CircleDot','Place the atoms for me','secondary')+'</div></div>'+
-    '<div class="lp-bottom"><div id="lp-options"></div>'+
+    '<div class="lp-bottom">'+button('paper:toggle','','lp-rotate secondary','aria-controls="lp-board"')+
+      '<div id="lp-options"></div>'+
       (task.charge?button('ion','Ion charge','small lp-ion'):'')+'</div>';
 }
 function shelf(task){
@@ -43,7 +46,7 @@ function shelf(task){
   return '<div class="lp-palette float" role="group" aria-label="Drawing tools">'+task.elements.map(symbol=>
     action(symbol,ELEMENTS[symbol].name,'<b>'+symbol+'</b>',symbol+' '+ELEMENTS[symbol].name+' · Place atom','lp-element')).join('')+
     '<i class="divider"></i>'+Object.entries(strokes).map(([key,label])=>
-      action(key,label,key==='erase'?icon('Eraser',29):sample(key),['1','2','3'].includes(key)?label+' bond':label)).join('')+'</div>';
+      action(key,label,key==='erase'?icon('Eraser',29):sample(key),['1','2','3'].includes(key)?label+' bond':label)).join('')+'</div>'+rotationTools();
 }
 function stepper(action,label,value,signed=false){
   return '<div class="lp-stepper" role="group" aria-label="'+label+'"><span>'+label+'</span>'+
@@ -66,6 +69,8 @@ export function createLewis(app){
   const sessions=new Map();
   const atom=()=>atomFor(g,selected);
   const board=()=>q('lp-board');
+  const rotation=createRotation(app.viewer,paint);
+  let follow=null;
   function open(next,step){
     id=Object.hasOwn(tasks,next)?next:'ch3cn';task=tasks[id];
     practice=step==='practice';
@@ -79,6 +84,7 @@ export function createLewis(app){
   }
   function leave(){
     cancelDrag();
+    rotation.close();follow=null;
     sessions.set(keyFor(id,practice),{g,undo,redo});
     observer.disconnect();
     q('stage-tip').hidden=false;
@@ -90,6 +96,13 @@ export function createLewis(app){
   }
   function scene(){return preview(g,selected);}
   function explain(){
+    if(rotation.active){
+      if(!rotation.spatial)return app.viewer.scene.simplified?'Turn this draft on the page. Check the bonds and lone pairs.':
+        'Drag to turn the paper. Connect the atoms to explore their shape.';
+      if(metrics?.crowded)return 'Some atoms line up in this view. Turn slightly to separate them.';
+      if(follow!=null&&metrics?.bonds)return describeBond(metrics,follow);
+      return 'Drag the drawing to rotate. Tap a bond to follow it as you turn.';
+    }
     if(from)return 'Tap a second atom to finish the bond.';
     if(tool==='erase')return 'Tap an atom, bond or lone pair to erase it.';
     if(tool==='pair')return 'Tap an atom to add two nonbonding electrons.';
@@ -100,15 +113,34 @@ export function createLewis(app){
     if(!g.atoms.length)return 'Start a new drawing or undo to return to your last one.';
     if(g.atoms.length===1)return 'Add another atom or drag an element here to attach it.';
     if(!g.bonds.length)return 'Choose a bond, then tap two atoms to connect them.';
-    if(g.bonds.every(b=>b.order>1))return 'Choose a bond order and tap a bond to change it.';
-    return 'Tap a single bond to change its direction.';
+    if(g.bonds.every(b=>b.order>1))return 'Tap a bond with a tool to change its order. Drag empty paper to rotate.';
+    return 'Tap a single bond to change its direction. Drag empty paper to rotate.';
   }
   function paint(){
     const svg=board();if(!svg||app.mode!=='lewis'||!svg.clientWidth||!svg.clientHeight)return;
     const focus=document.activeElement?.dataset.mark;
-    metrics=paperMetrics(svg.clientWidth,svg.clientHeight,g);
+    metrics=rotation.active?projectDrawing(g,rotation.view,svg.clientWidth,svg.clientHeight):paperMetrics(svg.clientWidth,svg.clientHeight,g);
+    const transition=rotation.transition;
+    if(transition){
+      const {original,t}=transition;
+      const interpolate=(a,b)=>a+(b-a)*t;
+      metrics.size=interpolate(original.size,metrics.size);
+      for(const a of metrics.atoms.values()){
+        const before=original.atoms.get(a.id);
+        a.x=interpolate(before.x,a.x);a.y=interpolate(before.y,a.y);
+      }
+      if(t<.5)metrics.bonds=g.bonds;
+    }
     svg.setAttribute('viewBox','0 0 '+metrics.w+' '+metrics.h);
-    svg.innerHTML=diagram(g,metrics,{selected,from});
+    svg.innerHTML=diagram(g,metrics,{selected,from,follow});
+    if(rotation.active){
+      const prompt=q('lp-prompt'),hint=explain();
+      if(prompt.textContent!==hint)prompt.textContent=hint;
+      const b=metrics.bonds[follow];
+      const active=b?.order===1?(b.depth===1?1:b.depth===-1?2:0):-1;
+      all('.lp-legend span').forEach((item,i)=>item.classList.toggle('tracked',active===i));
+      if(follow!=null)trace();
+    }
     if(focus)(el('[data-mark="'+focus+'"]',svg)||svg).focus({preventScroll:true});
   }
   const observer=new ResizeObserver(paint);
@@ -118,8 +150,48 @@ export function createLewis(app){
     if(atom())return selectable(atomAudits(g).find(a=>a.id===selected));
     return legend();
   }
+  function syncRotation(){
+    const on=rotation.active,spatial=rotation.spatial;
+    const toggle=el('.lp-rotate'),tools=el('.lp-turn-tools');
+    toggle.classList.toggle('compact',!!(atom()||ionOpen));
+    toggle.title=on?'Back to drawing':g.atoms.length<2?'Place two atoms to rotate a drawing':'Rotate drawing';
+    toggle.setAttribute('aria-label',on?'Back to drawing':'Rotate drawing');
+    toggle.disabled=g.atoms.length<2;
+    toggle.classList.toggle('active',on);
+    toggle.innerHTML=on?icon('PenLine',18)+'<span>Back to drawing</span>':icon('Rotate3d',20)+'<span>Rotate drawing</span>';
+    el('.lp-palette:not(.lp-turn-tools)').hidden=on;
+    tools.hidden=!on;
+    tools.classList.toggle('lp-flat',!spatial);
+    board().classList.toggle('lp-rotating',on);
+    board().setAttribute('aria-label',(on?'Rotating Lewis drawing for ':'Lewis drawing for ')+task.name);
+    q('lp-prompt').setAttribute('aria-live',on?'polite':'off');
+    if(task.charge)el('.lp-ion').hidden=on;
+  }
+  function toggleRotation(on){
+    if(on===rotation.active||on&&g.atoms.length<2)return;
+    if(pointer?.moving)cancelDrag();
+    const original=metrics;
+    rest();follow=null;
+    if(on){
+      if(app.viewer.scene.atoms.some(a=>a.selected))app.scene(scene());
+      rotation.open(g);
+    }else{
+      pointer=null;
+      rotation.close();
+    }
+    if(on&&!pointer)rotation.settle(original);
+    sync(false);
+  }
+  function watch(mark){
+    const [kind,key]=(mark||'').split(':');
+    const bonds=kind==='atom'||kind==='pair'?g.bonds.filter(b=>b.a===key||b.b===key):[];
+    const index=kind==='bond'?+key:bonds.length===1?g.bonds.indexOf(bonds[0]):null;
+    follow=follow===index?null:index;
+    trace();paint();
+  }
   function sync(updateScene=true){
     if(app.mode!=='lewis'||!board())return;
+    syncRotation();
     const focus=document.activeElement?.closest('#lp-options')&&document.activeElement.dataset.do;
     const count=electronCount(g),out=q('lp-count');
     out.textContent=count+' of '+task.expected+' valence electrons';
@@ -128,9 +200,9 @@ export function createLewis(app){
     q('lp-empty').hidden=!!g.atoms.length||!!tool;
     el('.lp-preview-empty').hidden=!!g.atoms.length;
     q('stage-tip').hidden=!g.atoms.length;
-    el('.lp-actions [data-do="undo"]').disabled=!undo.length;
-    el('.lp-actions [data-do="redo"]').disabled=!redo.length;
-    el('.lp-actions [data-do="clear"]').disabled=!g.atoms.length&&!g.brackets;
+    el('.lp-actions [data-do="undo"]').disabled=rotation.active||!undo.length;
+    el('.lp-actions [data-do="redo"]').disabled=rotation.active||!redo.length;
+    el('.lp-actions [data-do="clear"]').disabled=rotation.active||!g.atoms.length&&!g.brackets;
     for(const b of all('.lp-tool'))b.setAttribute('aria-pressed',String(b.dataset.do==='draw:'+tool));
     const options=q('lp-options');
     options.className=ionOpen||atom()?'lp-inspect float':'';
@@ -148,12 +220,16 @@ export function createLewis(app){
     }
     const view=app.viewer.scene;
     const tip=el('#stage-tip span');
-    if(tip)tip.textContent=view.simplified?'Draft · Check bonds':'Drag to rotate';
+    if(tip)tip.textContent=rotation.spatial?'Turns with drawing':view.simplified?'Draft · Check bonds':'Drag to rotate';
   }
   function afterRender(){
     observer.disconnect();observer.observe(board());
+    // The paper handles gestures through pointer events. Letting a tablet
+    // also treat a turn as a fling can swallow the next tap on a control.
+    board().addEventListener('touchstart',claimTouch,{passive:false});
     sync(false);
   }
+  function claimTouch(e){if(e.cancelable)e.preventDefault();}
   function remember(){
     save(keyFor(id,practice),g);
     question=0;accepted=false;
@@ -174,11 +250,13 @@ export function createLewis(app){
     selected=from=tool=null;ionOpen=false;
   }
   function restoreHistory(source,dest){
+    if(rotation.active)return;
     cancelDrag();if(!source.length)return;
     dest.push(g);g=source.pop();rest();remember();sync();
   }
   function load(next){
     if(q('sheet').open)closeDialog();
+    toggleRotation(false);
     edit(()=>{rest();g=next;});
     app.viewer.fit();
   }
@@ -231,6 +309,7 @@ export function createLewis(app){
     });
   }
   function use(mark,point,chosen=tool){
+    if(rotation.active){watch(mark);return;}
     const [kind,key]=(mark||'').split(':');
     if(!kind){
       if(task.elements.includes(chosen)&&point)put(chosen,point);
@@ -265,14 +344,28 @@ export function createLewis(app){
   function markAt(x,y){
     return document.elementFromPoint(x,y)?.closest('#lp-board [data-mark]')?.dataset.mark;
   }
-  function start(mark,x,y){
+  function start(mark,x,y,shift=false){
     if(pointer)return;
-    pointer={mark,x,y,drag:false,tool:tool,previous:structuredClone(g)};
+    rotation.stop();
+    if(rotation.active)app.viewer.spin(false);
+    pointer={mark,x,y,drag:false,tool:tool,previous:structuredClone(g),
+      shift,rotate:rotation.active||(!mark&&!tool&&!ionOpen&&g.atoms.length>1)};
   }
   function move(x,y){
     const p=pointer;if(!p)return;
     if(!p.drag&&Math.hypot(x-p.x,y-p.y)<6)return;
     p.drag=true;
+    if(p.rotate){
+      toggleRotation(true);
+      let angle;
+      if(!rotation.spatial||p.shift){
+        const rect=board().getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+        const u=p.x-cx,v=p.y-cy;
+        angle=Math.hypot(u,v)<32?(x-p.x)*.012:Math.atan2(u*(y-cy)-v*(x-cx),u*(x-cx)+v*(y-cy));
+      }
+      rotation.drag(x-p.x,y-p.y,angle);
+      p.x=x;p.y=y;return;
+    }
     const [kind,key]=(p.mark||'').split(':');
     if(kind!=='atom')return;
     const point=at(x,y),a=atomFor(g,key);
@@ -299,6 +392,7 @@ export function createLewis(app){
     if(!p)return;
     const point=at(x,y);
     if(!p.drag)return use(p.mark,point,p.tool);
+    if(p.rotate)return;
     const [kind,key]=(p.mark||'').split(':');
     if(p.moving){
       if(touching(key)){g=p.previous;toast('Leave space between symbols. Use a bond tool to join them.');}
@@ -310,9 +404,10 @@ export function createLewis(app){
   function cancelDrag(){
     if(!pointer)return;
     if(pointer.moving)g=pointer.previous;
-    pointer=null;q('lp-ghost')?.remove();sync();
+    pointer=null;q('lp-ghost')?.remove();sync(!rotation.active);
   }
   function dropTool(action,hit,x,y){
+    if(rotation.active)return;
     const point=at(x,y);
     if(!(point.x>=0&&point.x<=1&&point.y>=0&&point.y<=1))return;
     const mark=markAt(x,y),key=action.split(':')[1];
@@ -325,6 +420,7 @@ export function createLewis(app){
   function trace(mark){
     if(app.mode!=='lewis')return;
     const camera=app.viewer.camera;
+    if(follow!=null)mark='bond:'+follow;
     const [kind,key]=(mark||'').split(':');
     const b=kind==='bond'&&g.bonds[+key];
     const ids=b?[b.a,b.b]:key?[key]:[];
@@ -333,10 +429,10 @@ export function createLewis(app){
     app.viewer.draw();
   }
   root.addEventListener('pointerover',e=>{
-    if(!pointer&&e.pointerType==='mouse')trace(e.target.closest('[data-mark]')?.dataset.mark);
+    if(!pointer&&!rotation.active&&e.pointerType==='mouse')trace(e.target.closest('[data-mark]')?.dataset.mark);
   });
   root.addEventListener('pointerout',e=>{
-    if(!pointer&&e.pointerType==='mouse')trace(e.relatedTarget?.closest?.('[data-mark]')?.dataset.mark);
+    if(!pointer&&!rotation.active&&e.pointerType==='mouse')trace(e.relatedTarget?.closest?.('[data-mark]')?.dataset.mark);
   });
   function previewAim(e){
     if(app.mode!=='lewis'||e.pointerType!=='mouse'||app.immersed)return;
@@ -348,6 +444,7 @@ export function createLewis(app){
   }
   for(const event of ['pointermove','pointerleave','pointerdown'])q('model').addEventListener(event,previewAim);
   root.addEventListener('focusin',e=>{
+    if(rotation.active)return;
     if(e.target.matches('[data-mark]:focus-visible'))trace(e.target.dataset.mark);
     if(e.target===board()&&e.target.matches(':focus-visible')){
       q('lp-prompt').textContent=task.elements.includes(tool)?
@@ -363,7 +460,7 @@ export function createLewis(app){
     if(e.button!==0||!e.isPrimary||!e.target.closest('#lp-board'))return;
     e.preventDefault();trace();const svg=board();
     svg.setPointerCapture(e.pointerId);
-    start(e.target.closest('[data-mark]')?.dataset.mark,e.clientX,e.clientY);
+    start(e.target.closest('[data-mark]')?.dataset.mark,e.clientX,e.clientY,e.shiftKey);
     pointer.id=e.pointerId;
   });
   root.addEventListener('pointermove',e=>{if(pointer?.id===e.pointerId)move(e.clientX,e.clientY);});
@@ -382,6 +479,17 @@ export function createLewis(app){
     }
     if(e.ctrlKey||e.altKey||e.metaKey)return false;
     const mark=e.target.closest('[data-mark]')?.dataset.mark,[kind,key]=(mark||'').split(':');
+    const onPad=e.target.closest('#lp-board,.lp-rotate,.lp-turn-tools');
+    if(!rotation.active&&e.target===board()&&!tool&&e.key.startsWith('Arrow'))toggleRotation(true);
+    if(rotation.active&&onPad){
+      const action=({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Home:'reset','0':'reset',r:'reset',R:'reset'})[e.key];
+      if(action){
+        e.preventDefault();
+        rotation.step(action);
+        return true;
+      }
+      if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();return true;}
+    }
     if(['Delete','Backspace'].includes(e.key)&&(mark||atom())){
       e.preventDefault();erase(kind||'atom',key||selected);return true;
     }
@@ -407,7 +515,7 @@ export function createLewis(app){
   function grade(){
     const report=check(g,task);
     const site=reviewSite(report);
-    if(site){rest();selected=site.id;sync();}
+    if(site){toggleRotation(false);rest();selected=site.id;sync();}
     if(report.correct&&!g.provided){
       save('lewis.done.'+id,true);
       app.tools.addEntry(task.name+' · Lewis Pad',report.expected+' valence electrons. '+task.why);
@@ -419,6 +527,16 @@ export function createLewis(app){
     accepted=shapeStep(task,question);
   }
   function handle(key,value){
+    if(key==='paper'){
+      if(value==='toggle')toggleRotation(!rotation.active);
+      else if(value==='draw')toggleRotation(false);
+      else{
+        toggleRotation(true);
+        if(value!=='rotate')rotation.step(value);
+      }
+      return;
+    }
+    if(rotation.active&&!['hint','save-diagram','example','start-atoms','check','continue','try-drawing','geometry','predict','advance-shape'].includes(key))return;
     switch(key){
       case 'draw':chooseTool(value);break;
       case 'order':chooseTool(value);break;
@@ -433,7 +551,7 @@ export function createLewis(app){
       case 'ion':selected=tool=from=null;ionOpen=!ionOpen;sync();break;
       case 'brackets':edit(()=>{g.brackets=!g.brackets;if(!g.brackets)g.ionCharge=0;});break;
       case 'net':edit(()=>{g.brackets=true;g.ionCharge=clamp(g.ionCharge+(+value),-4,4);});break;
-      case 'save-diagram':download('lewis-'+id+'.svg',diagramFile(g,task),'image/svg+xml');break;
+      case 'save-diagram':download('lewis-'+id+'.svg',diagramFile(g,task,rotation.view),'image/svg+xml');break;
       case 'clear':load(blankDrawing());break;
       case 'start-atoms':load(starter(task));break;
       case 'example':load(workedExample(task));break;
@@ -456,6 +574,8 @@ export function createLewis(app){
     }
   }
   function narration(){
+    if(rotation.active)return task.name+'. '+electronCount(g)+' valence electrons. '+explain()+
+      ' Rotating changes the view. Each wedge or dash still represents a single bond. Choose Back to drawing to edit.';
     const explanation=check(g,task).correct?task.why:feedback(g,task);
     return task.name+'. '+electronCount(g)+' of '+task.expected+' valence electrons. '+explanation+
       ' A solid wedge points toward you. A hashed wedge points away. '+explain();
@@ -466,12 +586,23 @@ export function createLewis(app){
     get description(){return task.name+' · Lewis Pad';},
     items:()=>Object.values(tasks).map(t=>({id:t.id,group:t.group,name:t.name,formula:t.formula,done:read('lewis.done.'+t.id,false)})),
     label:()=>task.name+' · Lewis Pad',open,leave,render,afterRender,narration,handle,keydown,dropTool,cancelDrag,
+    frame:rotation.frame,
+    get rotating(){return rotation.active;},
+    followBond(n){
+      if(!g.bonds[n-1])return false;
+      toggleRotation(true);follow=n-1;trace();paint();return true;
+    },
     answerKey:()=>answerKey(task),
     capture(){
-      snapshot(g,task,app.viewer).catch(()=>toast('Could not save the combined image. Try Save drawing as SVG.'));
+      snapshot(g,task,app.viewer,rotation.view).catch(()=>toast('Could not save the combined image. Try Save drawing as SVG.'));
     },
-    escape(){cancelDrag();rest();sync();},
+    escape(){
+      cancelDrag();
+      if(rotation.active){toggleRotation(false);el('.lp-rotate')?.focus({preventScroll:true});return;}
+      rest();sync();
+    },
     pick(hit){
+      if(rotation.active){watch(hit?'atom:'+(hit.center||hit.id):'');return;}
       rest();if(hit)selected=hit.center||hit.id;sync();
     },
     handStart:(mark,x,y)=>start(mark,x,y),handMove:move,handEnd:release,
@@ -481,6 +612,7 @@ export function createLewis(app){
       use('atom:'+a.id);return true;
     },
     voiceMark(symbol,n,pair){
+      if(rotation.active&&pair)return false;
       const a=g.atoms.filter(a=>a.element===symbol)[n-1];
       if(!a)return false;
       if(pair){rest();changePairs(a.id,1);}
@@ -488,6 +620,7 @@ export function createLewis(app){
       return true;
     },
     voiceAdd(symbol){
+      if(rotation.active)return;
       const anchor=selected&&atom();
       put(symbol,placeNear(g,null,metrics.w/metrics.h),anchor?.id);
     }

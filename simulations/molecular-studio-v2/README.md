@@ -45,6 +45,18 @@ The **More** menu contains the periodic table, teacher view, camera backdrop, fu
 
 The preview follows the actual drawing. It uses ideal electron directions for connected groups with up to four regions per center. Adding lone pairs to a central atom can change the predicted shape. Incomplete sketches, rings and overfilled centers are drafts. The seven checks grade the Lewis structure independently of the viewing angle and wedge placement. The shape questions distinguish ideal and measured angles.
 
+### Turn a Lewis drawing
+
+Choose **Rotate drawing** or put away the active tool and drag the empty paper. The pad shows a flat projection of the structure from the same direction as the 3D preview. Drag either picture or use the arrow keys. Unconnected pieces, rings and centers with more than four regions can turn in the plane of the page. The studio does not predict a spatial arrangement for those drawings.
+
+Try the acetonitrile example. Tap a solid C–H wedge to follow it, then predict what will happen with each control.
+
+* **Roll 30°** turns the page clockwise. The bond still points toward you. You can also hold Shift while dragging in Rotate view.
+* **Turn over** turns the molecule halfway around a vertical axis. The same C–H bond now points away. It still represents one shared pair. A double or triple bond keeps all its lines.
+* **Reset** returns to the starting model view. **Back to drawing** or Escape restores the original diagram. Changing the view leaves the draft, undo history and grading intact. Saving an SVG or PNG in Rotate view captures that orientation.
+
+Only single bonds use direction marks. For readability, a single bond within about 15° of the page is drawn as a line. Symbols stay upright and lone pairs stay beside their atoms. A projected angle can differ from the spatial angle. When looking down a bond hides one atom behind another, turn slightly to see both.
+
 ## Coverage
 
 - **Atoms** offers 13 example atoms, ions and orbitals, plus access to all 118 elements through **Periodic table → Build atom**. Use the tray or drag a particle onto the model. Select a shell to edit it, or use automatic filling. Open an electron configuration entry to inspect its orbital. Choose a level, subshell and orientation to pair electrons or preview an empty orbital. Switch between a probability surface, density dots, a cross section and the density of the entire atom. Teacher links and field notes preserve the exact particle counts, occupations and display settings.

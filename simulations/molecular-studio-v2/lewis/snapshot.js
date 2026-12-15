@@ -12,14 +12,14 @@ async function vector(xml){
   await image.decode();
   return image;
 }
-export async function snapshot(g,task,viewer){
+export async function snapshot(g,task,viewer,projection){
   const paper=document.createElement('canvas'),view=document.createElement('canvas');
   paper.width=1800;paper.height=1020;
   const scene={...viewer.scene,atoms:viewer.scene.atoms.map(a=>({...a,selected:false}))};
   drawScene(view,scene,{basis:viewer.camera.basis},false,{width:610,height:525,dpr:1.5});
   const used=electronCount(g);
   const legend=[['1','In plane'],['wedge','Toward you'],['hash','Away from you']];
-  const [sketch,...symbols]=await Promise.all([vector(diagramFile(g,task)),...legend.map(([id])=>
+  const [sketch,...symbols]=await Promise.all([vector(diagramFile(g,task,projection)),...legend.map(([id])=>
     vector(sample(id).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')))]);
   const c=paper.getContext('2d');
   const ink='#1b223e',purple='#5934d4',text='#46526c';

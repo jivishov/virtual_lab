@@ -3,6 +3,7 @@
 import {esc} from '../ui.js';
 import {clamp} from '../optics.js';
 import {atomAudits,neighbors,otherEnd,bondName,superscript,sign} from './model.js';
+import {projectDrawing} from './projection.js';
 
 const ink='#1b223e',forward='#663def',back='#485578';
 const colors={C:ink,H:'#46526c',N:'#305de4',O:'#d5203b',S:'#976300',F:'#0d795e',Cl:'#087657',P:'#b04813',Si:'#885026'};
@@ -53,13 +54,39 @@ export function paperMetrics(w,h,g){
   const atoms=new Map(atomAudits(g).map(a=>[a.id,{...a,...point(a)}]));
   return {w,h,size,atoms};
 }
-function angles(g,a,atoms){
-  const busy=neighbors(g,a.id).map(b=>{
+function bondAngles(g,a,atoms){
+  return neighbors(g,a.id).map(b=>{
     const end=atoms.get(otherEnd(b,a.id));
     return Math.atan2(end.y-a.y,end.x-a.x);
   });
-  if(a.charge)busy.push(-Math.PI/4);
+}
+function chargeAngle(busy){
+  // Keep the superscript above the symbol and clear of a passing bond.
+  const target=-Math.PI/4;
+  const choices=[target,...busy.flatMap(t=>[t-.55,t+.55]).filter(t=>t<-.25&&t>-Math.PI+.25)];
+  const penalty=t=>gapAngle(t,target)+busy.reduce((s,b)=>s+Math.max(0,.55-gapAngle(t,b))*5,0);
+  return choices.reduce((l,r)=>penalty(l)<=penalty(r)?l:r);
+}
+function angles(a,busy,rotating,charge){
+  // Keep terminal dots attached to the turning bond. Rechoosing the nearest
+  // compass points on every frame makes the electron pairs jump around.
+  if(rotating&&busy.length===1&&!a.charge){
+    return Array.from({length:a.lonePairs},(_,i)=>busy[0]+(i+1)*tau/(a.lonePairs+1));
+  }
+  if(a.charge)busy.push(charge);
   const chosen=[];
+  if(a.pairAngles?.length){
+    // If two domains line up, shift only the dots to the nearest clear
+    // position around their parent so every pair can still be counted.
+    for(const target of a.pairAngles){
+      const candidates=[target,...busy.flatMap(t=>[t-.74,t+.74]),...chosen.flatMap(t=>[t-1.08,t+1.08])];
+      const cost=t=>gapAngle(t,target)+
+        busy.reduce((s,b)=>s+Math.max(0,.74-gapAngle(t,b))*4,0)+
+        chosen.reduce((s,b)=>s+Math.max(0,1.08-gapAngle(t,b))*5,0);
+      chosen.push(candidates.reduce((a,b)=>cost(a)<=cost(b)?a:b));
+    }
+    return chosen;
+  }
   // Place each pair in the largest free sector. Prefer horizontal and
   // vertical dots in a tie so that a terminal triple bond ends with N: .
   for(let i=0;i<a.lonePairs;i++){
@@ -88,31 +115,43 @@ function brackets(g,m){
   return '<path d="'+lines+'" stroke="'+ink+'" stroke-width="'+Math.max(2,size*.052)+'" fill="none"/>'+
     '<text x="'+(right+inset*.9)+'" y="'+(top+inset)+'" font-size="'+size*.53+'" text-anchor="start">'+(g.ionCharge?superscript(g.ionCharge):'')+'</text>';
 }
-export function diagram(g,m,{edit=true,selected=null,bond=null,from=null}={}){
+export function diagram(g,m,{edit=true,selected=null,bond=null,from=null,follow=null}={}){
   const {size,atoms}=m;
+  const rotating=!!m.bonds;
   let result=brackets(g,m);
-  for(const [i,b] of g.bonds.entries()){
+  for(const [i,b] of (m.bonds||g.bonds).entries()){
     const a=atoms.get(b.a),c=atoms.get(b.b),dx=c.x-a.x,dy=c.y-a.y;
     const length=Math.hypot(dx,dy);
-    if(!length)continue;
-    const offset=p=>Math.min(length*.33,size*(p.element.length>1?.75:.575));
+    if(!length&&!rotating)continue;
+    const offset=p=>Math.min(length*.33,size*(p.scale||1)*(p.element.length>1?.75:.575));
     const start=offset(a),len=length-start-offset(c);
-    const label=a.label+' to '+c.label+', '+bondName(b)+' bond';
-    result+='<g'+interactive(edit,'bond:'+i,label)+' transform="translate('+a.x+' '+a.y+')rotate('+(Math.atan2(dy,dx)*360/tau)+')translate('+start+' 0)">';
+    const label=a.label+' to '+c.label+', '+bondName(b)+' bond'+(rotating?', follow this bond':'');
+    const tracking=edit&&rotating?' aria-pressed="'+(follow===i)+'"':'';
+    result+='<g'+interactive(edit,'bond:'+i,label)+tracking+' transform="translate('+a.x+' '+a.y+')rotate('+(Math.atan2(dy,dx)*360/tau)+')translate('+start+' 0)">';
     if(edit)result+='<rect class="lp-hit" x="0" y="-21" rx="10" width="'+len+'" height="42" fill="transparent"/>';
     result+=stroke(len,size,b.order,b.depth,edit&&b===bond?forward:null)+'</g>';
   }
   for(const a of atoms.values()){
+    const size=m.size*(a.scale||1);
     const {element,x,y,id}=a,color=colors[element]||ink;
-    const current=id===selected||id===from;
+    const followed=m.bonds?.[follow];
+    const current=id===selected||id===from||followed?.a===id||followed?.b===id;
     const label=a.label+', '+a.lonePairs+' lone '+(a.lonePairs===1?'pair':'pairs')+', formal charge '+sign(a.charge);
     const radius=Math.max(18,size*(element.length>1?.72:.54));
-    result+='<g transform="translate('+x+' '+y+')"><g'+interactive(edit,'atom:'+id,label)+(edit?' aria-pressed="'+current+'"':'')+'>';
+    const style=rotating?' font-size="'+size+'"':'';
+    result+='<g transform="translate('+x+' '+y+')"'+style+'><g'+interactive(edit,'atom:'+id,label)+(edit?' aria-pressed="'+current+'"':'')+'>';
+    if(rotating&&m.crowded)result+=circle(0,0,size*(element.length>1?.77:.56),'#fbfbff');
     if(edit)result+='<circle class="lp-hit" r="'+radius+'" fill="transparent"/>';
     result+='<text y="'+size*.35+'" fill="'+color+'">'+element+'</text>';
-    if(a.charge)result+='<text x="'+size*(element.length>1?.67:.47)+'" y="'+(-size*.28)+'" fill="'+color+'" font-size="'+(.64*size)+'">'+superscript(a.charge)+'</text>';
+    const busy=bondAngles(g,a,atoms);
+    const charge=rotating&&a.charge?chargeAngle(busy):-Math.PI/4;
+    if(a.charge){
+      const r=size*(element.length>1?.92:.74);
+      const x=r*Math.cos(charge),y=r*Math.sin(charge)+size*.35;
+      result+='<text x="'+x+'" y="'+y+'" fill="'+color+'" font-size="'+(.78*size)+'" stroke="white" stroke-width="'+size*.065+'" paint-order="stroke">'+superscript(a.charge)+'</text>';
+    }
     result+='</g>';
-    for(const [n,theta] of angles(g,a,atoms).entries()){
+    for(const [n,theta] of angles(a,busy,rotating,charge).entries()){
       const rad=(element.length>1?.92:.73)*size,px=rad*Math.cos(theta),py=rad*Math.sin(theta);
       result+='<g'+interactive(edit,'pair:'+id+':'+n,'Lone pair '+(n+1)+' on '+a.label)+'>';
       if(edit)result+='<circle class="lp-hit lp-pair-hit" cx="'+px+'" cy="'+py+'" r="'+clamp(size*.28,13,25)+'" fill="transparent"/>';
@@ -122,8 +161,8 @@ export function diagram(g,m,{edit=true,selected=null,bond=null,from=null}={}){
   }
   return '<g font-family="DM Sans, Arial, sans-serif" font-weight="725" font-size="'+size+'" text-anchor="middle" fill="'+ink+'">'+result+'</g>';
 }
-export function diagramFile(g,task){
-  const m=paperMetrics(1000,600,g);
+export function diagramFile(g,task,view){
+  const m=view?projectDrawing(g,view,1000,600):paperMetrics(1000,600,g);
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="1000" height="600"><title>'+
     esc(task.name)+' · '+esc(task.formula)+'</title><rect width="100%" height="100%" fill="white"/>'+diagram(g,m,{edit:false})+'</svg>';
 }

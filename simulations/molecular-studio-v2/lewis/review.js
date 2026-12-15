@@ -16,7 +16,9 @@ export function help(task,used){
     '<li>Choose an element and tap the paper. Drag an atom to move it, or drag a new one onto an atom to attach it.</li>'+
     '<li>Choose a bond, then tap two atoms. Tap an existing bond with that tool to change its order.</li>'+
     '<li>Choose <b>Lone pair</b> and tap an atom. Tap the tool again to put it away. Select an atom to edit its formal charge.</li>'+
-    '<li>A solid wedge points toward you. A hashed wedge points away. Both are single bonds. Drag the 3D preview to compare.</li></ol>'+
+    '<li>A solid wedge points toward you. A hashed wedge points away. Both are single bonds.</li></ol>'+
+    '<h3>Try a different view</h3><p>Choose <b>Rotate drawing</b> or drag empty paper with your tools put away. Tap a single bond to follow it. Before you choose <b>Turn over</b>, predict which way it will point. Did the electron count change?</p>'+
+    '<p>Drag either picture to turn them together. <b>Roll 30°</b> turns the drawing in its own plane. If two atoms line up, turn a little to see both. Choose <b>Back to drawing</b> to edit your original work.</p>'+
     (task.charge?tip('Choose Ion charge to add brackets and set the overall charge. Set formal charge on the atom separately.','Info'):'')+
     '<details class="fold"><summary>Keyboard and export</summary><p>Tab to a symbol or bond, then press Enter to select it. Use arrow keys to move a focused atom and Delete to erase the focused item. Press Escape to put down a tool. Use Ctrl or ⌘ + Z to undo. The studio menu can save your drawing as an SVG.</p></details>',
     'lp-help',btn('start-atoms','CircleDot','Place atoms','secondary')+

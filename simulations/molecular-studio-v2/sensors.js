@@ -22,6 +22,10 @@ const directCommands={
   'next atom':'next-item','previous atom':'previous','atom examples':'library','show examples':'library',
   'flat view':'depth:off','perspective view':'depth:on','turn on depth':'depth:on','turn off depth':'depth:off',
   'lewis':'mode:lewis','lewis pad':'mode:lewis','open lewis pad':'mode:lewis','lewis drawing':'mode:lewis',
+  'rotate drawing':'paper:rotate','rotate the drawing':'paper:rotate','rotate lewis structure':'paper:rotate',
+  'turn over':'paper:flip','turn it over':'paper:flip','roll drawing':'paper:roll','roll left':'paper:counter','roll right':'paper:roll',
+  'reset drawing view':'paper:reset','back to drawing':'paper:draw','edit drawing':'paper:draw',
+  'tilt up':'up','tilt down':'down',
   'explore shape':'geometry','check drawing':'check','check my drawing':'check','solid wedge':'draw:wedge','hashed wedge':'draw:hash','dash':'draw:hash',
   'wedge':'draw:wedge','eraser':'draw:erase','lone pair':'draw:pair','put down tool':'deselect','deselect':'deselect',
   'remove lone pair':'sub-pair','show example':'example','place atoms':'start-atoms','blank drawing':'clear',
@@ -49,6 +53,8 @@ export function parseCommand(text){
   if(quantity)return {reading:Number(quantity[1])};
   const words=plain(text).replace(/^(?:please |studio )/,'');
   if(Object.hasOwn(directCommands,words))return {action:directCommands[words]};
+  const follow=words.match(/^(?:follow|track|select) bond (one|two|three|four|five|[1-9])$/);
+  if(follow)return {follow:digit(follow[1])};
   const particle=words.match(/^(add|remove|take away|place) (?:one |a |an |1 )?(proton|neutron|electron)$/);
   if(particle)return {action:'particle:'+particle[2]+'s:'+(['add','place'].includes(particle[1])?1:-1)};
   const level=words.match(/^(?:choose |show |target |select )?(?:shell|level|energy level) (one|two|three|four|five|six|seven|[1-7])$/);
@@ -86,7 +92,7 @@ export function parseCommand(text){
 }
 const voiceHelp=[
   ['Atoms','Show carbon 14, Add a neutron, Remove an electron, Shell three, Automatic filling, Electron cloud, Show 2p, Whole atom, Bohr model'],
-  ['Lewis Pad','Open Lewis Pad, Show water, Single bond, Select oxygen, Select hydrogen one, Add a lone pair to oxygen, Solid wedge, Undo, Check drawing, Explore shape, Option three, Next question'],
+  ['Lewis Pad','Open Lewis Pad, Show water, Single bond, Select oxygen, Select hydrogen one, Add a lone pair to oxygen, Solid wedge, Undo, Rotate drawing, Follow bond one, Turn left, Tilt up, Turn over, Roll drawing, Back to drawing, Check drawing, Explore shape, Option three, Next question'],
   ['Control the view','Rotate, Pan, Move, Fit, Zoom in, Zoom out, Turn left, Front view, Spin, Stop rotating'],
   ['Explore','Show water, Show lone pairs, Hide labels, Start activity, Place a bond at A, Next molecule'],
   ['Predict & observe','Four domains, Bent, Toward oxygen, Cancels, Next step, Record 109.5 degrees, Turn view, Reflection one'],
@@ -145,6 +151,7 @@ export function createSensors(app) {
     }
     const cmd=parseCommand(text);
     if(!cmd)return false;
+    if(cmd.follow)return app.mode==='lewis'&&!app.immersed&&app.active.followBond(cmd.follow);
     let action=cmd.action;
     if(cmd.field){
       const input=q(cmd.field);
@@ -186,7 +193,7 @@ export function createSensors(app) {
       action='choose:'+item.id;
     }
     if(cmd.element){
-      if(app.mode==='lewis'&&app.active.supports(cmd.element)){
+      if(app.mode==='lewis'&&app.active.supports(cmd.element)&&!app.active.rotating){
         if(q('sheet').open)closeDialog();
         app.active.voiceAdd(cmd.element);return true;
       }
@@ -238,6 +245,15 @@ export function createSensors(app) {
     if(action==='stop-reading'){app.tools.cancelSpeech();return true;}
     if(action==='stop-spin'){if(app.viewer.animation)app.act('spin');return true;}
     if(action==='exit-immerse'){if(app.immersed)app.act('immerse');return true;}
+    if(action.startsWith('paper:')){
+      if(app.mode!=='lewis'||app.immersed||el('.lp-rotate')?.disabled)return false;
+      app.act(action);return true;
+    }
+    if(app.mode==='lewis'&&app.active.rotating&&!app.immersed){
+      if(['left','right','up','down','fit'].includes(action)){
+        app.act('paper:'+(action==='fit'?'reset':action));return true;
+      }
+    }
     if(['left','right','up','down'].includes(action)){
       app.viewer.drag(...({left:[-56,0],right:[56,0],up:[0,-56],down:[0,56]})[action],'rotate');return true;
     }
@@ -304,7 +320,9 @@ export function createSensors(app) {
     showDialog('Voice mode',
       '<p>Use short English commands with or without hand gestures.</p>'+
       (txt?tip(esc(txt),'Info'):'')+
-      '<div class="voice-examples">'+(app.mode==='atoms'?['Add proton','Show 2p','Zoom in','Fit']:app.mode==='lewis'?['Single bond','Lone pair','Check drawing','Fit']:['Zoom in','Fit','Turn left','Read aloud']).map(x=>button('sample:'+x,'“'+x+'”','chip')).join('')+'</div>'+
+      '<div class="voice-examples">'+(app.mode==='atoms'?['Add proton','Show 2p','Zoom in','Fit']:app.mode==='lewis'?
+        (app.active.rotating?['Turn left','Turn over','Back to drawing']:['Single bond','Lone pair','Check drawing','Rotate drawing']):
+        ['Zoom in','Fit','Turn left','Read aloud']).map(x=>button('sample:'+x,'“'+x+'”','chip')).join('')+'</div>'+
       '<div class="actions"><input id="voice-text" type="text" placeholder="Type a command" aria-label="Type a voice command" maxlength="100">'+ib('test-voice','ArrowRight','Run command','secondary')+'</div>'+
       '<p class="small-copy" id="voice-response" role="status">'+(lastCommand?'Last heard · '+esc(lastCommand):'')+'</p>'+
       '<details class="fold"><summary>Command list</summary>'+voiceHelp.map(([heading,text])=>'<p><b>'+heading+'</b><br>'+text+'</p>').join('')+'</details>'+

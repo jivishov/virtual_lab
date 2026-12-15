@@ -6,6 +6,7 @@ import {LEWIS_SPECIES} from '../../lewis-structure-builder/structure-examples.js
 import {preview} from '../lewis/preview.js';
 import {questions} from '../lewis/review.js';
 import {diagramFile} from '../lewis/notation.js';
+import {canTilt,projectDrawing,describeBond} from '../lewis/projection.js';
 import {coords,identity,turn,degrees,sub,transform,perspective} from '../optics.js';
 import {frameBox} from '../framing.js';
 import {worksheet} from '../worksheet.js';
@@ -125,5 +126,72 @@ test('Ion bracket, overall charge and formal charge are checked separately',()=>
 });
 test('Lewis Pad voice commands keep direction separate from order',()=>{
   for(const [words,action] of [['Open Lewis Pad','mode:lewis'],['check drawing','check'],['Solid wedge','draw:wedge'],
+    ['rotate drawing','paper:rotate'],['turn over','paper:flip'],['back to drawing','paper:draw'],['roll drawing','paper:roll'],
     ['Hashed wedge','draw:hash'],['Single bond','order:1'],['Lone pair','draw:pair']])assert.deepEqual(parseCommand(words),{action});
+  assert.deepEqual(parseCommand('Follow bond three'),{follow:3});
+});
+
+test('Turning over reverses depth, rolling preserves it and neither changes the Lewis drawing',()=>{
+  for(const task of Object.values(tasks)){
+    const g=example(task),original=structuredClone(g),scene=preview(g);
+    assert.ok(canTilt(g,scene));
+    const view=basis=>({scene,basis,roll:0});
+    const paper=basis=>projectDrawing(g,view(basis),860,495);
+    const home=turn(identity(),...scene.pose),m=paper(home);
+    assert.equal(m.crowded,false,task.id);
+    const opposite=paper(turn(home,0,Math.PI)),rolled=paper(turn(home,0,0,Math.PI/6));
+    for(const [i,b] of m.bonds.entries()){
+      const z=b.depth||0;
+      assert.equal(z+(opposite.bonds[i].depth||0),0);
+      assert.equal(rolled.bonds[i].depth||0,z);
+      if(b.order!==1)assert.equal(z,0);
+      if(g.bonds[i].depth)assert.equal(z,g.bonds[i].depth,task.id+' wedge at first view');
+      assert.ok(describeBond(m,i).includes(b.order+' shared pair'));
+    }
+    for(const a of m.atoms.values()){
+      const reverse=opposite.atoms.get(a.id);
+      assert.ok(Math.abs(a.x+reverse.x-m.w)<1e-6&&Math.abs(a.y-reverse.y)<1e-6);
+      assert.ok(Math.abs(a.z+reverse.z)<1e-6);
+    }
+    for(let i=0;i<72;i++){
+      const basis=turn(home,i*Math.PI/18,i*Math.PI/36,i*Math.PI/24);
+      const width=[340,475,815,1350][i%4],height=[210,392,462,760][i%4];
+      const frame=projectDrawing(g,view(basis),width,height);
+      assert.equal(electronCount({...g,bonds:frame.bonds}),task.expected);
+      for(const a of frame.atoms.values()){
+        assert.ok(a.x>=frame.size&&a.x<=width-frame.size&&a.y>=frame.size&&a.y<=height-frame.size);
+        assert.ok(Number.isFinite(a.scale)&&Number.isFinite(a.z));
+        assert.equal(a.lonePairs,g.atoms.find(b=>b.id===a.id).lonePairs);
+      }
+      assert.deepEqual(frame.bonds.map(b=>b.order),g.bonds.map(b=>b.order));
+      const file=diagramFile(g,task,view(basis));
+      assert.doesNotMatch(file,/NaN|Infinity|undefined|data-mark|tabindex/);
+      assert.equal((file.match(/<circle /g)||[]).length>=2*g.atoms.reduce((s,a)=>s+a.lonePairs,0),true);
+    }
+    assert.deepEqual(g,original);
+    assert.ok(check(g,task).correct);
+  }
+});
+
+test('End-on, reversed endpoints and unfinished drawings have explicit projection behavior',()=>{
+  const g=example(tasks.co2),scene=preview(g);
+  const end=projectDrawing(g,{scene,basis:turn(identity(),0,Math.PI/2)},800,455);
+  assert.ok(end.crowded);
+  assert.ok(end.bonds.every(b=>b.order===2&&!b.depth));
+  const draft=starter(tasks.ch4);
+  changeBond(draft,'end0','center',1);
+  const separate=preview(draft);
+  assert.ok(!canTilt(draft,separate));
+  const flat=angle=>projectDrawing(draft,{scene:separate,roll:angle},825,490);
+  assert.equal(flat(0).spatial,false);
+  assert.notEqual(flat(Math.PI/3).atoms.get('end0').x,flat(0).atoms.get('end0').x);
+  assert.deepEqual(flat(Math.PI/2).bonds,draft.bonds);
+  for(let i=1;i<4;i++)changeBond(draft,'end'+i,'center',1);
+  const complete=preview(draft);
+  assert.ok(canTilt(draft,complete));
+  const m=projectDrawing(draft,{scene:complete,basis:turn(identity(),.4,.2)},840,480);
+  assert.ok(m.bonds.every(b=>b.a==='center'));
+  assert.ok(draft.bonds.every(b=>b.b==='center'));
+  changeBond(draft,'end1','end2',1);
+  assert.ok(!canTilt(draft,preview(draft)));
 });
