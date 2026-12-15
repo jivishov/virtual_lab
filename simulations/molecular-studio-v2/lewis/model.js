@@ -74,9 +74,23 @@ export function restore(raw,task){
   const g=normalizeDrawing(raw);
   if(!g||!g.atoms.every(a=>task.elements.includes(a.element)))return null;
   if(raw.provided===true&&check(g,task).correct)g.provided=true;
+  // Accept older drafts and keep the extra layout data strictly numeric.
+  // The shared normalizer assumes the margins of the original, flat pad.
+  const {aspect,size}=raw.layout||{};
+  if(Number.isFinite(aspect)&&aspect>0&&aspect<=50&&Number.isFinite(size)&&size>0&&size<=.5){
+    g.layout={aspect,size};
+    g.atoms.forEach((a,i)=>{
+      const {x,y,scale,pairAngles}=raw.atoms[i];
+      a.x=clamp(x,0,1);a.y=clamp(y,0,1);
+      if(Number.isFinite(scale)&&scale>=.9&&scale<=1.1)a.scale=scale;
+      if(Array.isArray(pairAngles)&&pairAngles.length<=a.lonePairs&&pairAngles.every(Number.isFinite))
+        a.pairAngles=pairAngles.slice();
+    });
+  }
   g.bonds.forEach((b,i)=>{
-    const z=raw.bonds[i].depth;
+    const {depth:z,tilt}=raw.bonds[i];
     if(b.order===1&&(z===1||z===-1))b.depth=z;
+    if(g.layout&&Number.isFinite(tilt)&&Math.abs(tilt)<=1)b.tilt=tilt;
   });
   return g;
 }
@@ -91,6 +105,8 @@ export function changeBond(g,a,b,order,depth=0){
   if(!existing&&g.bonds.length>=80)return false;
   const bond=existing||{a,b};
   if(!existing)g.bonds.push(bond);
+  // An explicit change of direction supersedes the projected inclination.
+  if((bond.depth||0)!==depth)delete bond.tilt;
   bond.order=order;
   if(depth&&order===1){
     // Aim a wedge out from its central atom, independent of tap order.
@@ -100,16 +116,23 @@ export function changeBond(g,a,b,order,depth=0){
   }else delete bond.depth;
   return true;
 }
+export function onPaper(g,point){
+  const margin=(g.layout?.size||0)*(g.brackets?1.58:1.08);
+  const dx=g.layout?Math.min(.45,margin/g.layout.aspect):.05;
+  const dy=g.layout?Math.min(.45,margin):.12;
+  return {x:clamp(point.x,dx,1-dx),y:clamp(point.y,dy,1-dy)};
+}
 export function addAtom(g,el,point){
   if(g.atoms.length>=40)return null;
   let n=1;while(atomFor(g,'a'+n))n++;
-  const a={id:'a'+n,element:el,x:clamp(point.x,.05,.95),y:clamp(point.y,.12,.88),lonePairs:0,charge:0};
+  const a={id:'a'+n,element:el,...onPaper(g,point),lonePairs:0,charge:0};
   g.atoms.push(a);
   return a;
 }
 export function removeAtom(g,id){
   g.atoms=g.atoms.filter(a=>a.id!==id);
   g.bonds=g.bonds.filter(b=>b.a!==id&&b.b!==id);
+  if(!g.atoms.length)delete g.layout;
 }
 export function placeNear(g,anchor,ratio){
   const x=anchor?.x??.5,y=anchor?.y??.5;

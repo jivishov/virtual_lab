@@ -7,7 +7,8 @@ export function answerKey(task){
     '<div class="facts compact">'+row('Valence electrons',task.expected)+row('Shape',task.shape)+row('Overall charge',sign(task.charge))+'</div>'+
     tip(task.why,'BookOpen');
 }
-export function help(task,used){
+const keepDrawing=rotating=>rotating?btn('paper:draw','Pencil','Edit this view','primary'):btn('close','Pencil','Keep drawing','primary');
+export function help(task,used,rotating=false){
   const available=task.expected-used;
   showDialog('Drawing '+esc(task.formula),
     '<p>'+esc(task.prompt)+'</p>'+tip(available===0?'All '+used+' valence electrons are on the pad. Check the shell around each atom.':
@@ -18,11 +19,12 @@ export function help(task,used){
     '<li>Choose <b>Lone pair</b> and tap an atom. Tap the tool again to put it away. Select an atom to edit its formal charge.</li>'+
     '<li>A solid wedge points toward you. A hashed wedge points away. Both are single bonds.</li></ol>'+
     '<h3>Try a different view</h3><p>Choose <b>Rotate drawing</b> or drag empty paper with your tools put away. Tap a single bond to follow it. Before you choose <b>Turn over</b>, predict which way it will point. Did the electron count change?</p>'+
-    '<p>Drag either picture to turn them together. <b>Roll 30°</b> turns the drawing in its own plane. If two atoms line up, turn a little to see both. Choose <b>Back to drawing</b> to edit your original work.</p>'+
+    '<p>Drag either picture to turn them together. <b>Roll 30°</b> turns the drawing in its own plane. If two atoms line up, turn a little to see both.</p>'+
+    '<p>Choose <b>Edit this view</b> to keep the angle and continue drawing. You can undo the turn in one step. Choose <b>Cancel</b> or press Escape to leave the drawing as it was.</p>'+
     (task.charge?tip('Choose Ion charge to add brackets and set the overall charge. Set formal charge on the atom separately.','Info'):'')+
     '<details class="fold"><summary>Keyboard and export</summary><p>Tab to a symbol or bond, then press Enter to select it. Use arrow keys to move a focused atom and Delete to erase the focused item. Press Escape to put down a tool. Use Ctrl or ⌘ + Z to undo. The studio menu can save your drawing as an SVG.</p></details>',
     'lp-help',btn('start-atoms','CircleDot','Place atoms','secondary')+
-    btn('example','BookOpen','See example','secondary')+btn('close','Pencil','Keep drawing','primary'));
+    btn('example','BookOpen','See example','secondary')+keepDrawing(rotating));
 }
 
 function auditTable(report){
@@ -32,7 +34,7 @@ function auditTable(report){
       sign(a.charge)+(a.calculatedCharge!==a.charge?' → '+sign(a.calculatedCharge):'')+'</td></tr>').join('')+'</tbody></table>'+
     '<p>Formal charge = valence electrons − nonbonding electrons − bond order sum. An arrow shows a charge to revise.</p></details>';
 }
-export function review(g,task,report){
+export function review(g,task,report,rotating=false){
   const shared=2*g.bonds.reduce((s,b)=>s+b.order,0);
   const extra=report.correct?'<h3>'+esc(task.name)+' · '+task.formula+'</h3><p>Each atom has a complete outer shell. The bonds, lone pairs and charges all match the formula.</p>':
     tip(esc(feedback(g,task,report)),'Lightbulb');
@@ -45,7 +47,7 @@ export function review(g,task,report){
     'lp-results',report.correct?
       (g.provided?btn('try-drawing','Pencil','Try it yourself','primary'):btn('close','Pencil','Back to pad','secondary'))+
       btn('geometry','Rotate3d','Explore shape',g.provided?'secondary':'primary')+btn('next-item','ArrowRight','Next','secondary'):
-      btn('hint','Lightbulb','Hint','secondary')+btn('close','Pencil','Keep drawing','primary'));
+      btn('hint','Lightbulb','Hint','secondary')+keepDrawing(rotating));
 }
 
 const basics={

@@ -6,6 +6,10 @@ const {start,assert}=require('./support.cjs');
   const pad=page.locator('#lp-board'),toggle=page.locator('.lp-rotate');
   const mark=k=>pad.locator('[data-mark="'+k+'"]');
   const view=()=>pad.innerHTML();
+  const marks=()=>pad.evaluate(node=>Object.fromEntries([...node.querySelectorAll('[data-mark]')].map(part=>{
+    const box=part.querySelector('.lp-hit').getBoundingClientRect();
+    return [part.dataset.mark,[box.x+box.width/2,box.y+box.height/2,box.width,box.height].map(n=>+n.toFixed(3))];
+  })));
   const preview=()=>page.locator('#model').evaluate(n=>n.toDataURL());
   const draft=()=>page.evaluate(()=>localStorage.getItem('orbit.1.lewis.ch3cn'));
   const hint=()=>page.locator('#lp-prompt').innerText();
@@ -71,14 +75,14 @@ const {start,assert}=require('./support.cjs');
     // An empty-background drag enters rotation. A drag on the linked
     // model updates the drawing, and a drag over a letter does not edit it.
     await drag(pad,.05,.1,96,25);
-    assert.equal(await toggle.innerText(),'Back to drawing');
+    assert.equal(await toggle.innerText(),'Edit this view');
     const afterDrag=await view();
     await drag(page.locator('#model'),.5,.5,64,13);
     assert.notEqual(await view(),afterDrag);
     const linked=await view();
     await drag(mark('atom:nitrogen'),.5,.5,25,16);
     assert.notEqual(await view(),linked);
-    await toggle.click();
+    await d('paper:cancel');
     assert.equal(await draft(),initial);
     assert.equal(await view(),original);
     await pad.press('ArrowRight');
@@ -96,24 +100,101 @@ const {start,assert}=require('./support.cjs');
     await touch('Start',x,y);
     for(let i=1;i<=10;i++)await touch('Move',x+12*i,y+3*i);
     await touch('End');await input.detach();
-    assert.equal(await toggle.innerText(),'Back to drawing');
+    assert.equal(await toggle.innerText(),'Edit this view');
+    const turned=await mark('atom:nitrogen').boundingBox();
     await toggle.tap();
     await page.locator('#lp-board:not(.lp-rotating)').waitFor();
+    assert.deepEqual(await mark('atom:nitrogen').boundingBox(),turned);
+    assert.notEqual(await draft(),initial);
+    await d('undo');
     assert.equal(await draft(),initial);
+
+    // Accept the visible marks as an editable layout. A second visit to
+    // the same angle must not add a second undo step.
+    await toggle.tap();await d('paper:flip');
+    const flipped=await marks();
+    await toggle.tap();
+    assert.deepEqual(await marks(),flipped);
+    const saved=await draft();
+    assert.notEqual(saved,initial);
+    assert.equal(JSON.parse(saved).provided,true);
+    await toggle.click();await toggle.click();
+    assert.equal(await draft(),saved);
+    await page.keyboard.press('Control+z');
+    assert.equal(await draft(),initial);
+    await page.keyboard.press('Control+Shift+z');
+    assert.deepEqual(await marks(),flipped);
+    await d('draw:2');await mark('bond:1').tap();
+    assert.equal(await count(),'14 of 16 valence electrons');
+    await d('draw:3');await mark('bond:1').tap();
+    await d('draw:erase');await mark('pair:nitrogen:0').tap();
+    assert.equal(await count(),'14 of 16 valence electrons');
+    await d('draw:pair');await mark('atom:nitrogen').tap();
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await marks(),flipped);
+    await mark('atom:methyl').tap();await d('charge:1');
+    assert.equal(JSON.parse(await draft()).atoms[0].charge,1);
+    assert.deepEqual(await marks(),flipped);
+    await d('undo');
+    await d('check');assert.match(await page.locator('#sheet-title').innerText(),/correct/);
+    await d('close');
+    const completed=await draft();
+    await page.reload();await pad.waitFor();await page.evaluate(()=>document.fonts.ready);
+    assert.deepEqual(await marks(),flipped);
+    assert.equal(await draft(),completed);
+    assert.match(await mark('bond:4').getAttribute('aria-label'),/Hashed/);
+    await snap('lewis-edit-view');
+
+    // Delete an atom, draw a new one and reconnect the nitrile group.
+    // Every other atom stays exactly where it was before editing.
+    const [nx,ny]=flipped['atom:nitrogen'];
+    await d('draw:erase');await mark('atom:nitrogen').click();
+    await d('draw:N');await page.mouse.click(nx,ny);
+    await d('draw:3');await mark('atom:carbon').click();await mark('atom:a1').click();
+    await d('draw:pair');await mark('atom:a1').click();
+    await page.keyboard.press('Escape');
+    const rebuilt=await marks();
+    for(const key of Object.keys(flipped).filter(k=>k.startsWith('atom:')&&k!=='atom:nitrogen')){
+      assert.deepEqual(rebuilt[key],flipped[key],key);
+    }
+    assert.equal(await count(),'16 of 16 valence electrons');
+    await d('check');assert.match(await page.locator('#sheet-title').innerText(),/correct/);await d('close');
+    const rebuiltDraft=await draft();
+    await d('draw:erase');await mark('pair:a1:0').click();
+    await toggle.click();await d('paper:roll');
+    const beforeCheck=await marks();
+    await d('check');await d('paper:draw');
+    assert.ok(!await page.locator('#sheet').isVisible());
+    assert.deepEqual(await marks(),beforeCheck);
+    assert.equal(await mark('atom:a1').getAttribute('aria-pressed'),'true');
+    await d('draw:pair');
+    assert.equal(await count(),'16 of 16 valence electrons');
+    const correctedDraft=await draft();
+    assert.notEqual(correctedDraft,rebuiltDraft);
     await d('library');await d('choose:ph4');
     await toggle.click();
     assert.ok(!await page.locator('[data-do="paper:flip"]').isVisible());
     const unconnected=await view();
     await d('paper:roll');assert.notEqual(await view(),unconnected);
     await d('paper:reset');assert.equal(await view(),unconnected);
-    await toggle.click();
+    await d('paper:roll');const rolled=await marks();
+    await pad.press('Enter');
+    assert.deepEqual(await marks(),rolled);
+    await d('draw:1');await mark('atom:center').tap();await mark('atom:north').tap();
+    assert.equal(await count(),'2 of 8 valence electrons');
+    assert.deepEqual((await marks())['atom:north'],rolled['atom:north']);
     await d('hint');await d('example');
     await page.setViewportSize({width:768,height:1024});
     await toggle.tap();await d('paper:flip');
     assert.equal((await pad.textContent()).split('⁺').length-1,2);
     await snap('lewis-turn-ion');
+    const ion=await marks();
+    await toggle.tap();await d('ion');await d('net:-1');await d('net:1');await d('deselect');
+    assert.deepEqual(await marks(),ion);
+    assert.equal((await pad.textContent()).split('⁺').length-1,2);
     await d('mode:shapes');await d('mode:lewis');
     assert.equal(await toggle.innerText(),'Rotate drawing');
+    assert.deepEqual(await marks(),ion);
     await d('clear');assert.ok(await toggle.isDisabled());
     await d('undo');
 
@@ -124,9 +205,9 @@ const {start,assert}=require('./support.cjs');
     const nextTitle=await page.title();
     await page.waitForTimeout(920);
     assert.equal(await page.title(),nextTitle);
-    assert.equal(await draft(),initial);
+    assert.equal(await draft(),correctedDraft);
     assert.deepEqual(errors,[]);
-    console.log('Lewis rotation, bond tracking, linked preview, exports, charge, draft, undo and interruption passed.');
+    console.log('Lewis rotation, editing at a saved angle, bond tracking, preview, exports, charge, reload, undo and interruption passed.');
   }catch(e){
     console.error('At',page.url(),await hint().catch(()=>''));await snap('rotation-failure');throw e;
   }finally{await browser.close();}

@@ -39,9 +39,13 @@ function ideal(g,root){
   for(const [a,parent] of queue){
     const arms=neighbors(g,a.id).map(b=>{
       const child=atomFor(g,otherEnd(b,a.id));
-      const depth=(b.depth||0)*(a.id===b.a?1:-1);
-      const [x,y]=unit([(child.x-a.x)*1.66,a.y-child.y,0]);
-      const direction=parent===child?unit(sub(positions.get(parent.id),positions.get(a.id))):unit([x,y,depth*1.75]);
+      const sign=a.id===b.a?1:-1,depth=(b.depth||0)*sign;
+      const [x,y]=unit([(child.x-a.x)*(g.layout?.aspect||1.66),a.y-child.y,0]);
+      // A kept view has the actual tilt of each bond. Recover the direction
+      // in camera space, then fit the current graph to its ideal geometry.
+      const radial=Math.sqrt(1-(b.tilt||0)**2);
+      const direction=parent===child?unit(sub(positions.get(parent.id),positions.get(a.id))):
+        b.tilt==null?unit([x,y,depth*1.75]):[x*radial,y*radial,b.tilt*sign];
       // Fix the axis to the parent, or to an in-plane bond to another center.
       const rank=child===parent?100:(depth?0:10)+neighbors(g,child.id).length;
       return {child,b,direction,rank};
@@ -87,7 +91,7 @@ function home(atoms,bonds,hasWedge){
   let best=-Infinity,pose=preferred;
   for(const trial of views){
     const basis=turn(identity(),...trial);
-    const box=frameBox({atoms},basis);
+    const box=frameBox({atoms,preview:true},basis);
     const points=coords(atoms.map(a=>({...a,p:sub(a.p,box.center)})),basis);
     const projected=points.map(a=>{
       const [x,y,z]=a.p,f=perspective(z,depthOn()?box.lens:0);
@@ -137,7 +141,7 @@ export function preview(g,selected=null){
     }
   }
   const hasWedge=bonds.some(b=>b.depth),multiple=groups.length>1;
-  const pose=multiple||simplified?[0,0,0]:home(atoms,bonds,hasWedge);
-  return {atoms,bonds,labels:true,pairs:true,pose,preview:true,assembly:true,simplified,
+  const pose=g.layout||multiple||simplified?[0,0,0]:home(atoms,bonds,hasWedge);
+  return {atoms,bonds,labels:true,pairs:true,pose,preview:true,assembly:true,simplified,stableFit:!!g.layout,
     fillX:.87,fillY:.88,centerY:.48,maxScale:205};
 }

@@ -1,4 +1,4 @@
-import {turn,rad} from '../optics.js';
+import {identity,turn,rad} from '../optics.js';
 import {button,icon} from '../ui.js';
 import {canTilt} from './projection.js';
 
@@ -16,7 +16,8 @@ export function rotationTools(){
   };
   return '<div class="lp-palette lp-turn-tools float" role="group" aria-label="Turn the Lewis drawing" hidden>'+
     ['left','right','up','down'].map(action).join('')+'<i class="divider"></i>'+
-    ['flip','counter','roll','reset'].map(action).join('')+'</div>';
+    ['flip','counter','roll','reset'].map(action).join('')+
+    button('paper:cancel',icon('X',25)+'<span>Cancel</span>','lp-turn-step','title="Cancel rotation and restore your drawing (Esc)"')+'</div>';
 }
 
 // Temporary view state lives outside the drawing, its saved draft and undo
@@ -40,13 +41,15 @@ export function createRotation(viewer,paint){
     roll=0;
     lastBasis=viewer.camera.basis;
   }
-  function close(){
+  function close(keep=false){
     if(!saved)return;
     stop();
     viewer.spin(false);
-    viewer.camera=saved;
+    // A kept diagram already encodes the turn. Start its preview at zero
+    // additional rotation and retain the student's zoom and pan.
+    viewer.camera=keep?{...viewer.camera,basis:identity(),home:false,preset:null,trace:[]}:saved;
     saved=null;
-    viewer.draw();
+    if(!keep)viewer.draw();
   }
   function drag(dx,dy,inPlane){
     stop();

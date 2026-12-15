@@ -53,7 +53,8 @@ Try the acetonitrile example. Tap a solid C–H wedge to follow it, then predict
 
 * **Roll 30°** turns the page clockwise. The bond still points toward you. You can also hold Shift while dragging in Rotate view.
 * **Turn over** turns the molecule halfway around a vertical axis. The same C–H bond now points away. It still represents one shared pair. A double or triple bond keeps all its lines.
-* **Reset** returns to the starting model view. **Back to drawing** or Escape restores the original diagram. Changing the view leaves the draft, undo history and grading intact. Saving an SVG or PNG in Rotate view captures that orientation.
+* **Edit this view** keeps the current positions, wedges and dashes. The drawing tools return, and the angle saves with the draft. Undo steps back through later edits and then the turn. With the paper focused, press Enter to keep the angle. You can also say “Edit this view” or “Continue drawing”.
+* **Reset** returns to the starting model view. **Cancel** or Escape leaves the draft and history untouched. Say “Cancel rotation” for the same result. Saving an SVG or PNG captures the current view.
 
 Only single bonds use direction marks. For readability, a single bond within about 15° of the page is drawn as a line. Symbols stay upright and lone pairs stay beside their atoms. A projected angle can differ from the spatial angle. When looking down a bond hides one atom behind another, turn slightly to see both.
 

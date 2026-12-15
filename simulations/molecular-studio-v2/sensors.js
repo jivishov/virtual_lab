@@ -25,6 +25,8 @@ const directCommands={
   'rotate drawing':'paper:rotate','rotate the drawing':'paper:rotate','rotate lewis structure':'paper:rotate',
   'turn over':'paper:flip','turn it over':'paper:flip','roll drawing':'paper:roll','roll left':'paper:counter','roll right':'paper:roll',
   'reset drawing view':'paper:reset','back to drawing':'paper:draw','edit drawing':'paper:draw',
+  'edit this view':'paper:draw','continue drawing':'paper:draw','keep this angle':'paper:draw',
+  'cancel rotation':'paper:cancel','cancel turn':'paper:cancel',
   'tilt up':'up','tilt down':'down',
   'explore shape':'geometry','check drawing':'check','check my drawing':'check','solid wedge':'draw:wedge','hashed wedge':'draw:hash','dash':'draw:hash',
   'wedge':'draw:wedge','eraser':'draw:erase','lone pair':'draw:pair','put down tool':'deselect','deselect':'deselect',
@@ -92,7 +94,7 @@ export function parseCommand(text){
 }
 const voiceHelp=[
   ['Atoms','Show carbon 14, Add a neutron, Remove an electron, Shell three, Automatic filling, Electron cloud, Show 2p, Whole atom, Bohr model'],
-  ['Lewis Pad','Open Lewis Pad, Show water, Single bond, Select oxygen, Select hydrogen one, Add a lone pair to oxygen, Solid wedge, Undo, Rotate drawing, Follow bond one, Turn left, Tilt up, Turn over, Roll drawing, Back to drawing, Check drawing, Explore shape, Option three, Next question'],
+  ['Lewis Pad','Open Lewis Pad, Show water, Single bond, Select oxygen, Select hydrogen one, Add a lone pair to oxygen, Solid wedge, Undo, Rotate drawing, Follow bond one, Turn left, Tilt up, Turn over, Roll drawing, Edit this view, Cancel rotation, Check drawing, Explore shape, Option three, Next question'],
   ['Control the view','Rotate, Pan, Move, Fit, Zoom in, Zoom out, Turn left, Front view, Spin, Stop rotating'],
   ['Explore','Show water, Show lone pairs, Hide labels, Start activity, Place a bond at A, Next molecule'],
   ['Predict & observe','Four domains, Bent, Toward oxygen, Cancels, Next step, Record 109.5 degrees, Turn view, Reflection one'],
@@ -321,7 +323,7 @@ export function createSensors(app) {
       '<p>Use short English commands with or without hand gestures.</p>'+
       (txt?tip(esc(txt),'Info'):'')+
       '<div class="voice-examples">'+(app.mode==='atoms'?['Add proton','Show 2p','Zoom in','Fit']:app.mode==='lewis'?
-        (app.active.rotating?['Turn left','Turn over','Back to drawing']:['Single bond','Lone pair','Check drawing','Rotate drawing']):
+        (app.active.rotating?['Turn left','Turn over','Edit this view','Cancel rotation']:['Single bond','Lone pair','Check drawing','Rotate drawing']):
         ['Zoom in','Fit','Turn left','Read aloud']).map(x=>button('sample:'+x,'“'+x+'”','chip')).join('')+'</div>'+
       '<div class="actions"><input id="voice-text" type="text" placeholder="Type a command" aria-label="Type a voice command" maxlength="100">'+ib('test-voice','ArrowRight','Run command','secondary')+'</div>'+
       '<p class="small-copy" id="voice-response" role="status">'+(lastCommand?'Last heard · '+esc(lastCommand):'')+'</p>'+

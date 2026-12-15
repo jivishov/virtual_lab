@@ -5,8 +5,8 @@ import {tasks,blankDrawing,example,starter,restore,atomAudits,check,feedback,
 import {LEWIS_SPECIES} from '../../lewis-structure-builder/structure-examples.js';
 import {preview} from '../lewis/preview.js';
 import {questions} from '../lewis/review.js';
-import {diagramFile} from '../lewis/notation.js';
-import {canTilt,projectDrawing,describeBond} from '../lewis/projection.js';
+import {diagramFile,paperMetrics} from '../lewis/notation.js';
+import {canTilt,projectDrawing,describeBond,keepView,fitDrawing} from '../lewis/projection.js';
 import {coords,identity,turn,degrees,sub,transform,perspective} from '../optics.js';
 import {frameBox} from '../framing.js';
 import {worksheet} from '../worksheet.js';
@@ -127,6 +127,7 @@ test('Ion bracket, overall charge and formal charge are checked separately',()=>
 test('Lewis Pad voice commands keep direction separate from order',()=>{
   for(const [words,action] of [['Open Lewis Pad','mode:lewis'],['check drawing','check'],['Solid wedge','draw:wedge'],
     ['rotate drawing','paper:rotate'],['turn over','paper:flip'],['back to drawing','paper:draw'],['roll drawing','paper:roll'],
+    ['Edit this view','paper:draw'],['Continue drawing','paper:draw'],['Cancel rotation','paper:cancel'],
     ['Hashed wedge','draw:hash'],['Single bond','order:1'],['Lone pair','draw:pair']])assert.deepEqual(parseCommand(words),{action});
   assert.deepEqual(parseCommand('Follow bond three'),{follow:3});
 });
@@ -171,6 +172,74 @@ test('Turning over reverses depth, rolling preserves it and neither changes the 
     assert.deepEqual(g,original);
     assert.ok(check(g,task).correct);
   }
+});
+
+test('Keeping a rotated view preserves the paper, 3D orientation and all seven checks after reload',()=>{
+  for(const task of Object.values(tasks)){
+    const g=example(task),original=structuredClone(g),scene=preview(g);
+    const home=turn(identity(),...scene.pose);
+    for(let i=0;i<72;i++){
+      const w=[443,814,891][i%3],h=[322,404,475][i%3];
+      const basis=turn(home,i*.283*Math.PI,i*.205*Math.PI,i*.125*Math.PI);
+      const projection=projectDrawing(g,{scene,basis},w,h);
+      const kept=keepView(g,projection);
+      const saved=restore(JSON.parse(JSON.stringify(kept)),task);
+      assert.deepEqual(saved,kept);
+      assert.equal(check(saved,task).passed,7);
+      assert.equal(electronCount(saved),task.expected);
+      assert.deepEqual(saved.bonds.map(b=>b.depth),projection.bonds.map(b=>b.depth));
+      const drawing=paperMetrics(w,h,saved),model=preview(saved);
+      const again=projectDrawing(saved,{scene:model,basis:turn(identity(),...model.pose)},w,h);
+      assert.equal(keepView(saved,again),saved,'Reopening the same view should be a no-op');
+      const frame=frameBox(scene,home),keptFrame=frameBox(model,identity());
+      assert.ok(Math.abs(frame.lens-keptFrame.lens)<1e-8);
+      assert.ok(Math.hypot(...sub(transform(basis,frame.center),keptFrame.center))<1e-8);
+      assert.ok(Math.abs(drawing.size-projection.size)<1e-8);
+      for(const a of scene.atoms.filter(a=>!a.kind)){
+        const expected=projection.atoms.get(a.id);
+        const actual=model.atoms.find(b=>b.id===a.id);
+        assert.ok(Math.hypot(...sub(transform(basis,a.p),actual.p))<1e-8,task.id+' preview');
+        for(const frame of [drawing,again]){
+          const {x,y,scale}=frame.atoms.get(a.id);
+          assert.ok(Math.hypot(x-expected.x,y-expected.y,scale-expected.scale)<1e-8,task.id+' paper');
+        }
+      }
+      assert.doesNotMatch(diagramFile(saved,task),/NaN|Infinity|undefined|data-mark/);
+    }
+    assert.deepEqual(g,original);
+  }
+});
+
+test('A rolled starter stays editable on a resized page, including a change in bond direction',()=>{
+  const t=tasks.ch4,g=starter(t);
+  changeBond(g,'center','end0',1,-1);
+  const m=projectDrawing(g,{scene:preview(g),roll:Math.PI/6},900,480);
+  const kept=keepView(g,m);
+  const resized=fitDrawing(kept,640,630);
+  const angle=paper=>{
+    const a=paper.atoms.get('center'),b=paper.atoms.get('end0');
+    return Math.atan2(b.y-a.y,b.x-a.x);
+  };
+  assert.ok(Math.abs(angle(m)-angle(paperMetrics(640,630,resized)))<1e-8);
+  const flipped=fitDrawing(fitDrawing(resized,900,480),640,630);
+  assert.ok(Math.abs(flipped.layout.size-resized.layout.size)<1e-8);
+  assert.deepEqual(restore(resized,t),resized);
+  for(let i=1;i<=3;i++)changeBond(resized,'center','end'+i,1);
+  assert.equal(check(resized,t).correct,true);
+  const tilted=keepView(resized,projectDrawing(resized,{scene:preview(resized),basis:turn(identity(),.31,.53)},640,630));
+  const b=tilted.bonds[0];
+  assert.ok(Number.isFinite(b.tilt));
+  changeBond(tilted,b.a,b.b,1,b.depth===1?-1:1);
+  assert.equal(b.tilt,undefined);
+  assert.equal(check(tilted,t).correct,true);
+  const corrupted=structuredClone(tilted);
+  corrupted.atoms[0].scale=Infinity;
+  corrupted.atoms[0].pairAngles=['bad'];
+  corrupted.bonds[0].tilt=99;
+  const clean=restore(corrupted,t);
+  assert.equal(clean.atoms[0].scale,undefined);
+  assert.equal(clean.atoms[0].pairAngles,undefined);
+  assert.equal(clean.bonds[0].tilt,undefined);
 });
 
 test('End-on, reversed endpoints and unfinished drawings have explicit projection behavior',()=>{

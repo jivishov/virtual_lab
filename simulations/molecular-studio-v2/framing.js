@@ -5,6 +5,11 @@ import {bounds,coords,identity,turn,unproject,clamp,sub,perspective} from './opt
 export function frameBox(scene,basis){
   const points=coords(scene.fitItems||scene.atoms,basis);
   const box=bounds(points);
+  // Lewis Pad can make the current view the new model axes. A centroid
+  // turns with the molecule, keeping the perspective pivot and lens fixed.
+  if(scene.preview&&points.length){
+    box.center=box.center.map((_,i)=>points.reduce((sum,a)=>sum+a.p[i],0)/points.length);
+  }
   let radius=.5;
   for(const a of points)radius=Math.max(radius,Math.hypot(...sub(a.p,box.center))+(a.r??.35));
   return {...box,center:unproject(basis,box.center),lens:.462/radius};

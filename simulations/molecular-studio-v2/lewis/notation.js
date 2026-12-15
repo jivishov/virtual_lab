@@ -3,7 +3,7 @@
 import {esc} from '../ui.js';
 import {clamp} from '../optics.js';
 import {atomAudits,neighbors,otherEnd,bondName,superscript,sign} from './model.js';
-import {projectDrawing} from './projection.js';
+import {projectDrawing,fitDrawing} from './projection.js';
 
 const ink='#1b223e',forward='#663def',back='#485578';
 const colors={C:ink,H:'#46526c',N:'#305de4',O:'#d5203b',S:'#976300',F:'#0d795e',Cl:'#087657',P:'#b04813',Si:'#885026'};
@@ -44,6 +44,13 @@ export function sample(mark){
 }
 export function paperMetrics(w,h,g){
   w=Math.max(1,w);h=Math.max(1,h);
+  if(g.layout){
+    const fitted=fitDrawing(g,w,h),size=fitted.layout.size*h;
+    const sites=atomAudits(fitted).map(a=>({...a,x:a.x*w,y:a.y*h}));
+    const crowded=sites.some((a,i)=>sites.some((b,j)=>j<i&&Math.hypot(a.x-b.x,a.y-b.y)<size*1.72));
+    sites.sort((a,b)=>(a.scale||1)-(b.scale||1));
+    return {w,h,size,atoms:new Map(sites.map(a=>[a.id,a])),crowded};
+  }
   const pad=g.brackets?clamp(w*.05,25,65):0;
   let size=clamp(Math.min(w*.077,h*.135),26,92);
   const point=a=>({x:clamp(a.x*w,pad+.95*size,w-pad-.95*size),y:clamp(a.y*h,size*1.02,h-size*1.02)});
@@ -78,18 +85,18 @@ function angles(a,busy,rotating,charge){
   if(a.pairAngles?.length){
     // If two domains line up, shift only the dots to the nearest clear
     // position around their parent so every pair can still be counted.
-    for(const target of a.pairAngles){
+    for(const target of a.pairAngles.slice(0,a.lonePairs)){
       const candidates=[target,...busy.flatMap(t=>[t-.74,t+.74]),...chosen.flatMap(t=>[t-1.08,t+1.08])];
       const cost=t=>gapAngle(t,target)+
         busy.reduce((s,b)=>s+Math.max(0,.74-gapAngle(t,b))*4,0)+
         chosen.reduce((s,b)=>s+Math.max(0,1.08-gapAngle(t,b))*5,0);
       chosen.push(candidates.reduce((a,b)=>cost(a)<=cost(b)?a:b));
     }
-    return chosen;
+    busy.push(...chosen);
   }
   // Place each pair in the largest free sector. Prefer horizontal and
   // vertical dots in a tie so that a terminal triple bond ends with N: .
-  for(let i=0;i<a.lonePairs;i++){
+  for(let i=chosen.length;i<a.lonePairs;i++){
     const ranks=Array.from({length:24},(_,j)=>{
       const angle=j*tau/24-Math.PI/2;
       return {angle,rank:Math.min(Math.PI,...busy.map(theta=>gapAngle(theta,angle)))+(j%6===0?.045:0)};
@@ -117,12 +124,12 @@ function brackets(g,m){
 }
 export function diagram(g,m,{edit=true,selected=null,bond=null,from=null,follow=null}={}){
   const {size,atoms}=m;
-  const rotating=!!m.bonds;
+  const rotating=!!m.bonds,oriented=rotating||!!g.layout;
   let result=brackets(g,m);
   for(const [i,b] of (m.bonds||g.bonds).entries()){
     const a=atoms.get(b.a),c=atoms.get(b.b),dx=c.x-a.x,dy=c.y-a.y;
     const length=Math.hypot(dx,dy);
-    if(!length&&!rotating)continue;
+    if(!length&&!oriented)continue;
     const offset=p=>Math.min(length*.33,size*(p.scale||1)*(p.element.length>1?.75:.575));
     const start=offset(a),len=length-start-offset(c);
     const label=a.label+' to '+c.label+', '+bondName(b)+' bond'+(rotating?', follow this bond':'');
@@ -138,20 +145,20 @@ export function diagram(g,m,{edit=true,selected=null,bond=null,from=null,follow=
     const current=id===selected||id===from||followed?.a===id||followed?.b===id;
     const label=a.label+', '+a.lonePairs+' lone '+(a.lonePairs===1?'pair':'pairs')+', formal charge '+sign(a.charge);
     const radius=Math.max(18,size*(element.length>1?.72:.54));
-    const style=rotating?' font-size="'+size+'"':'';
+    const style=oriented?' font-size="'+size+'"':'';
     result+='<g transform="translate('+x+' '+y+')"'+style+'><g'+interactive(edit,'atom:'+id,label)+(edit?' aria-pressed="'+current+'"':'')+'>';
-    if(rotating&&m.crowded)result+=circle(0,0,size*(element.length>1?.77:.56),'#fbfbff');
+    if(m.crowded)result+=circle(0,0,size*(element.length>1?.77:.56),'#fbfbff');
     if(edit)result+='<circle class="lp-hit" r="'+radius+'" fill="transparent"/>';
     result+='<text y="'+size*.35+'" fill="'+color+'">'+element+'</text>';
     const busy=bondAngles(g,a,atoms);
-    const charge=rotating&&a.charge?chargeAngle(busy):-Math.PI/4;
+    const charge=oriented&&a.charge?chargeAngle(busy):-Math.PI/4;
     if(a.charge){
       const r=size*(element.length>1?.92:.74);
       const x=r*Math.cos(charge),y=r*Math.sin(charge)+size*.35;
       result+='<text x="'+x+'" y="'+y+'" fill="'+color+'" font-size="'+(.78*size)+'" stroke="white" stroke-width="'+size*.065+'" paint-order="stroke">'+superscript(a.charge)+'</text>';
     }
     result+='</g>';
-    for(const [n,theta] of angles(a,busy,rotating,charge).entries()){
+    for(const [n,theta] of angles(a,busy,oriented,charge).entries()){
       const rad=(element.length>1?.92:.73)*size,px=rad*Math.cos(theta),py=rad*Math.sin(theta);
       result+='<g'+interactive(edit,'pair:'+id+':'+n,'Lone pair '+(n+1)+' on '+a.label)+'>';
       if(edit)result+='<circle class="lp-hit lp-pair-hit" cx="'+px+'" cy="'+py+'" r="'+clamp(size*.28,13,25)+'" fill="transparent"/>';
