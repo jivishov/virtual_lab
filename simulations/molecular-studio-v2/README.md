@@ -31,6 +31,8 @@ The **More** menu contains the periodic table, teacher view, camera backdrop, fu
 
 ## Lewis Pad
 
+**Lewis Pad** is the second link in the studio header, between **Atoms** and **Shapes**. You can copy its address or open it in a separate tab. In a guided Shapes activity, **Sketch** opens the freehand canvas. When the molecule has a matching exercise, the adjacent **Lewis Pad** link opens that molecule directly.
+
 [Open the worked example](https://virtuallab.az/simulations/molecular-studio-v2/#lewis/ch3cn) to explore acetonitrile, or [start the exercise](https://virtuallab.az/simulations/molecular-studio-v2/#lewis/ch3cn/practice) with its six atoms placed. A practice link opens a separate draft. Each exercise remembers this browser’s work. Select the molecule name to switch exercises.
 
 1. Choose a bond and tap two atoms, or drag between them. Tap an existing bond with a bond tool to replace it. Tap the active tool again or press Escape to put it away.

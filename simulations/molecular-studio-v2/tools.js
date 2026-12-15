@@ -278,7 +278,7 @@ export function createTools(app){
           toast('Added '+list.reverse().join(', ')+' to the tray.');break;
         }
         case 'capture':capture();break;
-        case 'lewis':pad();break;
+        case 'sketch':pad();break;
         case 'pen':marker=value;all('[data-do^="pen:"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.do==='pen:'+value));break;
         case 'sketch-undo':case 'sketch-clear':
           if(key==='sketch-undo')drawing.pop();else drawing=[];

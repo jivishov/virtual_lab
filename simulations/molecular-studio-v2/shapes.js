@@ -1,4 +1,5 @@
 import {createComparison} from './compare.js';
+import {tasks as lewisTasks} from './lewis/model.js';
 import {MOLECULES,LETTERS,caseFacts,netOptions,partLabel,newBuild,evaluate,counts} from '../molecular-studio/b06-v2/chemistry.js';
 import {bondName,bondSpec,rotationRule} from '../molecular-studio/b06-v2/vsepr-kit.js';
 import {electronLedger,assemblyProblem} from '../molecular-studio/b06-v2/vsepr-assembly.js';
@@ -142,7 +143,9 @@ export function createShapes(app) {
       section('Placement',`<p class="small-copy">${selected!==-1?'Choose another site to move or swap.':chosen?'Select a letter on the model to place '+esc(compactPart(m,chosen))+'.':'Select any piece to move or remove it.'}</p>
         <div class="chips sites">${build.sites.map((k,i)=>button('site:'+i,LETTERS[i]+'<small>'+(k==='empty'?'+':k==='pair'?'LP':m.pieces[k]?.group?.label||m.pieces[k]?.element)+'</small>','site',isChecked(i===selected)+' title="'+LETTERS[i]+' · '+esc(m.hub.names[i])+'"')).join('')}</div>`+
         (selected>=0?btn('remove-site','Trash2','Remove from '+LETTERS[selected],'small'):'')+
-        '<div class="actions">'+btn('bond-workshop','Ruler','Bond workshop','text-button')+btn('lewis','PenLine','Lewis pad','text-button')+'</div>');
+        '<div class="actions">'+btn('bond-workshop','Ruler','Bond workshop','text-button')+
+        btn('sketch','PenLine','Sketch','text-button')+
+        (Object.hasOwn(lewisTasks,id)?'<a class="text-button" href="#lewis/'+id+'">Lewis Pad</a>':'')+'</div>');
   }
   function predictTask(){
     return '<h3 class="task-title">What shape do you see?</h3><p>Count all the directions around '+m.center+'. Then look only at the atoms to name the shape.</p>'+

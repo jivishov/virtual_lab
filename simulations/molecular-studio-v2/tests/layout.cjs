@@ -60,7 +60,7 @@ const {start,assert}=require('./support.cjs');
               if(!box.width)continue;
               if(box.left<last-1)throw Error(context+' wrapped or overlapped at '+item.dataset.do);
               last=box.right;
-              if(!item.matches('button'))continue;
+              if(!item.matches('button,a'))continue;
               if(row.id==='display-tools'){
                 // A hover hint can be wider than its button. Measure the icon itself.
                 const r=rect(item.querySelector('svg'));
@@ -105,6 +105,7 @@ const {start,assert}=require('./support.cjs');
         modelTools();checkRows('Free build',3);
         d('add:C','add:C','join');modelTools();checkRows('Selected atom',4);
         await goTo('builder/transfer');modelTools();checkRows('Electron transfer',3);
+        await goTo('shapes/h2o/practice');checkRows('Linked Lewis Pad');
         await goTo('shapes/brf5');d('practice');checkRows('Guided activity');
         await goTo('reactions/barium-sulfate');checkRows('Reaction player');
         d('library');checkRows('Reaction filters');

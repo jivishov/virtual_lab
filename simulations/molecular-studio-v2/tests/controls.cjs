@@ -84,6 +84,8 @@ const {start,base,assert}=require('./support.cjs');
     assert(await page.locator('#sheet.library-dialog').isVisible());
     await hand([],360);await tap('choose:h2o'); assert.match(await page.title(),/water/i);
     await hand([],340);
+    await tap('mode:lewis');assert.ok(await page.locator('#lp-board').isVisible());
+    await hand([],340);await say('Shapes');
     await say('Open Lewis Pad');await say('Show water');await say('Single bond');
     await say('Select oxygen');await say('Select hydrogen one');
     await say('Select oxygen');await say('Select hydrogen two');

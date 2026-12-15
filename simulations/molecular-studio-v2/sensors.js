@@ -346,7 +346,7 @@ export function createSensors(app) {
   function hoverTarget(target){
     if(hover===target)return;
     hover?.classList.remove('hand-focus');hover=target;
-    if(hover?.matches('button,summary,input,select,[data-mark]'))hover.classList.add('hand-focus');
+    if(hover?.matches('button,summary,input,select,a,[data-mark]'))hover.classList.add('hand-focus');
   }
   function gestureFrame(events){
     const handsNow=events.filter(h=>!['lost','missing'].includes(h.phase));

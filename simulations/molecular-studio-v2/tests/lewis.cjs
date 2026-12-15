@@ -32,8 +32,20 @@ const root=pathToFileURL(path.resolve(__dirname,'../lewis')).href+'/';
   const heading=()=>page.locator('#sheet-title').innerText();
   const states=() => page.evaluate(()=>document.querySelector('#model').toDataURL().length);
   try{
-    assert.deepEqual(await page.locator('#modes button').allTextContents(),['Atoms','Lewis Pad','Shapes','Builder','Reactions']);
-    await d('mode:lewis');
+    assert.deepEqual(await page.locator('#modes a').allTextContents(),['Atoms','Lewis Pad','Shapes','Builder','Reactions']);
+    const link=page.locator('#modes').getByRole('link',{name:'Lewis Pad',exact:true});
+    assert.equal(await link.getAttribute('href'),'#lewis/ch3cn');
+    if(!process.env.STUDIO_OFFLINE){
+      const opened=page.context().waitForEvent('page');
+      await link.click({modifiers:['ControlOrMeta']});
+      const other=await opened;
+      await other.locator('#lp-board').waitFor();
+      assert.match(other.url(),/#lewis\/ch3cn$/);
+      await other.close();
+      assert.equal(await page.locator('#modes [aria-current]').innerText(),'Atoms');
+    }
+    await link.click();
+    assert.equal(await link.getAttribute('aria-current'),'page');
     assert.match(page.url(),/#lewis\/ch3cn$/);
     await page.locator('[data-mark="atom:methyl"]').waitFor();
     await snap('lewis-acetonitrile');
@@ -118,7 +130,8 @@ const root=pathToFileURL(path.resolve(__dirname,'../lewis')).href+'/';
     assert.equal(await count(),'0 of 16 valence electrons');
     assert.equal(await page.locator('#lp-board [data-mark^="atom:"]').count(),6);
     await d('draw:1');await tap('atom:north');await tap('atom:methyl');
-    await d('mode:shapes');await d('mode:lewis');assert.match(page.url(),/ch3cn\/practice$/);
+    await d('mode:shapes');assert.equal(await link.getAttribute('href'),'#lewis/ch3cn/practice');
+    await d('mode:lewis');assert.match(page.url(),/ch3cn\/practice$/);
     await reload();await mark('bond:0').waitFor();
     assert.equal(await count(),'2 of 16 valence electrons');
     await go('lewis/ch3cn');assert.equal(await count(),'16 of 16 valence electrons');
@@ -171,6 +184,16 @@ const root=pathToFileURL(path.resolve(__dirname,'../lewis')).href+'/';
       }
       assert.ok(!await page.locator('#sheet').isVisible());
     }
+    await go('shapes/h2o/practice');
+    const water=page.locator('#panel').getByRole('link',{name:'Lewis Pad'});
+    assert.equal(await water.getAttribute('href'),'#lewis/h2o');
+    await d('sketch');await page.locator('#sketch').waitFor();await d('close');
+    await water.press('Enter');await page.waitForURL('**/#lewis/h2o');
+    await page.locator('#lp-board').waitFor();
+    await page.goBack();await water.waitFor();
+    await go('shapes/brf5/practice');
+    assert.equal(await water.count(),0);
+    assert.ok(await button('sketch').isVisible());
     await d('mode:shapes');await d('mode:builder');await d('mode:reactions');await d('mode:lewis');
     assert.deepEqual(errors,[]);
     console.log('All '+Object.keys(tasks).length+' Lewis drawings built and checked, including follow-up geometry questions.');

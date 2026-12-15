@@ -18,9 +18,10 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   radial-gradient(ellipse at 36% 46%,#ffffffea 0%,#f9faffbd 28%,transparent 67%),
   radial-gradient(ellipse at 72% 86%,#e6deffc7,transparent 66%),
   linear-gradient(124deg,#eef5ff 0%,#edf1ff 53%,#f2f2ff 99%)}
-button,input,select,textarea{font:inherit;color:inherit;line-height:1.35}
+button,a:where(.mode,.text-button),input,select,textarea{font:inherit;color:inherit;line-height:1.35}
 button,a,input,select,textarea,summary{-webkit-tap-highlight-color:transparent}
-button{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-width:0;padding:0;background:none;border:0;border-radius:11px;
+a.mode,a.text-button{text-decoration:none}
+button,a:where(.mode,.text-button){display:inline-flex;justify-content:center;align-items:center;gap:8px;min-width:0;padding:0;background:none;border:0;border-radius:11px;
   cursor:pointer;user-select:none;font-size:.945rem;font-weight:625;letter-spacing:-.012em;
   transition:background .15s ease, color .15s ease, box-shadow .15s ease, border-color .15s ease, transform .15s ease}
 button svg,svg{flex-shrink:0;vertical-align:middle}
@@ -66,7 +67,7 @@ summary::marker{color:#8773d8}
 .primary:disabled{box-shadow:none;background:#a39add;opacity:.7}
 .secondary,.small,.chip{background:white;color:var(--text);border:1px solid var(--line2)}
 .small,.chip,.text-button{min-height:36px;padding:8px 11px;font-size:.88rem}
-.text-button{padding-inline:0;color:var(--deep);gap:7px}
+.text-button{padding-inline:0;color:var(--deep);gap:7px;white-space:nowrap}
 .chip[aria-pressed=true],.small[aria-pressed=true],.secondary[aria-pressed=true],.site[aria-pressed=true]{
   background:var(--wash);border-color:#aa97ff;color:var(--deep)}
 /* The stage and guide share one quiet, full-height workspace. */
@@ -683,7 +684,7 @@ body[data-mode=builder] .nameplate .formula{font-size:1rem}
 #hand-dot-two{background:#19c3ca88;box-shadow:0 0 0 4px #19c3ca70}
 #hand-dot.gripping,#hand-dot-two.gripping{background:#ffbc51}
 #hand-dot.held,#hand-dot-two.held{background:#6d3cf8;height:24px;width:24px}
-.hand-focus:is(button,summary,input,select){outline:3px solid #704be9;outline-offset:3px}
+.hand-focus:is(button,summary,input,select,a){outline:3px solid #704be9;outline-offset:3px}
 #sensors{background:#2a2851f5;box-shadow:var(--shade);position:fixed;left:50%;transform:translateX(-50%);bottom:13px;z-index:25;color:#fff;border-radius:14px;display:flex;padding:3px 9px;align-items:center;gap:3px;max-width:95vw;width:max-content}
 #sensors .ib{color:white;width:31px;height:31px}
 #sensors .ib:hover{color:var(--deep)}

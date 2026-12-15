@@ -2,7 +2,7 @@ const {start,base,assert}=require('./support.cjs');
 (async()=>{
 const {browser,page,doIt:d}=await start(1245,755);
 await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
-const screens=['start','atom-model:cloud','scope:whole','atom-model:bohr,immerse','immerse,mode:shapes','compare-shapes','library','practice','lewis','mode:builder','periodic','add:C','geometry','choose:ionic','mode:reactions','balance','manual','voice','hands','notes','menu,teacher','menu,help',
+const screens=['start','atom-model:cloud','scope:whole','atom-model:bohr,immerse','immerse,mode:shapes','compare-shapes','library','practice','sketch','mode:builder','periodic','add:C','geometry','choose:ionic','mode:reactions','balance','manual','voice','hands','notes','menu,teacher','menu,help',
   'mode:lewis','hint','check','check,geometry','library,choose:ph4,ion','clear','start-atoms','immerse'];
 for(const name of screens){
  if(name!=='start')for(const cmd of name.split(','))await d(cmd);
