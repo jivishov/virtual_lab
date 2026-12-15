@@ -5,6 +5,7 @@ import {displayBar} from './display.js';
 import {clamp,turn} from './optics.js';
 import {MOLECULES} from '../molecular-studio/b06-v2/chemistry.js';
 import {createAtoms} from './atoms.js';
+import {createLewis} from './lewis/pad.js';
 import {createShapes} from './shapes.js';
 import {createBuilder} from './builder.js';
 import {createReactions} from './reactions.js';
@@ -12,7 +13,7 @@ import {createTools} from './tools.js';
 import {createSensors} from './sensors.js';
 
 document.body.dataset.depth=read('perspective',true)?'deep':'flat';
-const modes={atoms:['Atoms','Atom'],shapes:['Shapes','Shapes'],builder:['Builder','Blocks'],reactions:['Reactions','FlaskConical']};
+const modes={atoms:['Atoms','Atom'],lewis:['Lewis Pad','PenLine'],shapes:['Shapes','Shapes'],builder:['Builder','Blocks'],reactions:['Reactions','FlaskConical']};
 // Mouse and gesture users can page through long lists without swiping.
 customElements.define('choice-strip',class extends HTMLElement{
   connectedCallback(){
@@ -89,7 +90,7 @@ const studio={
     viewer.set(scene,reset);
   }
 };
-const modules={atoms:createAtoms(studio),shapes:createShapes(studio),builder:createBuilder(studio),reactions:createReactions(studio)};
+const modules={atoms:createAtoms(studio),lewis:createLewis(studio),shapes:createShapes(studio),builder:createBuilder(studio),reactions:createReactions(studio)};
 tools=createTools(studio);
 sensors=createSensors(studio);
 
@@ -143,8 +144,9 @@ function render(reset=false,keep=false){
   renderNav();displayTools();
   const view=active.render();
   document.body.dataset.view=view.type||'';
+  setContent('lewis-pad',view.pad||'');
   setContent('model-title',view.title);
-  q('model-title').classList.toggle('long-name',el('#model-title h1').textContent.length>13);
+  q('model-title').classList.toggle('long-name',el('#model-title h1')?.textContent.length>13);
   setContent('panel',view.panel);
   setContent('shelf',view.shelf||'');
   setContent('stage-extra',view.extra||'');
@@ -185,6 +187,7 @@ function switchMode(next,id,step) {
 }
 function go(next,id,step){
   const validMode=Object.hasOwn(modules,next)?next:'shapes';
+  if(!id&&!step)step=modules[validMode].resumeStep;
   const item=id||(validMode==='atoms'?'work':modules[validMode].id);
   const hash='#'+validMode+'/'+item+(step?'/'+step:'');
   if(location.hash!==hash){
@@ -217,7 +220,8 @@ function menu() {
     menuItem('teacher','GraduationCap','Teacher view')+'<hr>'+
     menuItem('room','Camera',sensors.room?'Hide my room':'In my room')+
     menuItem('fullscreen','Fullscreen',document.fullscreenElement?'Exit full screen':'Full screen')+
-    menuItem('capture','Download','Save model image')+
+    (mode==='lewis'?menuItem('save-diagram','FileDown','Save drawing as SVG'):'')+
+    menuItem('capture','Download',mode==='lewis'?'Save 2D + 3D image':'Save model image')+
     menuItem('help','CircleHelp','Help & shortcuts');
 }
 let filter='All',query='';
@@ -225,7 +229,7 @@ function library(){
   filter='All';query='';
   const items=active.items();
   const categories=[...new Set(items.map(x=>x.group))];
-  const heading=mode==='atoms'?'Atom examples':mode==='shapes'?'Molecule library':mode==='builder'?'Choose a bench':'Reaction library';
+  const heading=mode==='atoms'?'Atom examples':mode==='lewis'?'Lewis Pad exercises':mode==='shapes'?'Molecule library':mode==='builder'?'Choose a bench':'Reaction library';
   showDialog(heading,`
     <div class="search">${icon('Search',19)}<input type="search" id="search" autocomplete="off" aria-label="Search activities" placeholder="Search by name or formula"></div>
     <div id="filters" class="chips">${['All',...categories].map((c,i)=>button('filter:'+i,esc(c)+(i===0?' ('+items.length+')':''),'chip',isChecked(i===0))).join('')}</div>
@@ -345,6 +349,7 @@ function stopCarrying(e) {
   if(!moved||e.type!=='pointerup'){active.cancelDrag?.();return;}
   blockClick=b;
   const x=e.clientX,y=e.clientY,r=q('model').getBoundingClientRect();
+  if(mode==='lewis'){active.dropTool(b.dataset.do,null,x,y);return;}
   if(x<r.left||x>r.right||y<r.top||y>r.bottom){active.cancelDrag?.();return;}
   active.dropTool?.(b.dataset.do,viewer.hit(x,y,17),x,y);
 }
@@ -360,6 +365,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.target.matches('input,textarea,select,[contenteditable]')||el('dialog[open]'))return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();active.handle(e.shiftKey?'redo':'undo');return;}
+  if(active.keydown?.(e))return;
   if(e.altKey||e.metaKey||e.ctrlKey)return;
   if(e.key.toLowerCase()==='f')immerse();
   if(e.key==='?')act('help');

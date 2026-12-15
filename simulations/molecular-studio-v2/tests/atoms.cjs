@@ -51,7 +51,7 @@ const {start,assert}=require('./support.cjs');
     await page.mouse.up();
   };
   try{
-    assert.deepEqual(await page.locator('#modes button').allTextContents(),['Atoms','Shapes','Builder','Reactions']);
+    assert.deepEqual(await page.locator('#modes button').allTextContents(),['Atoms','Lewis Pad','Shapes','Builder','Reactions']);
     assert.equal(await page.locator('#modes [aria-current]').innerText(),'Atoms');
     assert.deepEqual(await counts(),[6,6,6]);
     await snap('atom-01');

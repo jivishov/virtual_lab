@@ -10,7 +10,9 @@ function createServer(){
   return http.createServer((request,response)=>{
     const raw=(request.url||'/').split('?')[0];
     if(raw==='/'||raw===studioPath.slice(0,-1)){response.writeHead(302,{Location:studioPath});response.end();return;}
-    if(!/^\/simulations\/(molecular-studio-v2|molecular-studio\/b06-v2)\/[\w/.\-]*$/.test(raw)||raw.includes('..')||raw.includes('/node_modules/')){
+    const chemistry=/^\/simulations\/lewis-structure-builder\/(lewis-chemistry|structure-examples|geometry-tasks)\.js$/.test(raw);
+    const studio=/^\/simulations\/(molecular-studio-v2|molecular-studio\/b06-v2)\/[\w/.\-]*$/.test(raw);
+    if(!(chemistry||studio)||raw.includes('..')||raw.includes('/node_modules/')){
       response.writeHead(404);response.end();return;
     }
     const file=path.join(directory,raw===studioPath?studioPath+'index.html':raw);

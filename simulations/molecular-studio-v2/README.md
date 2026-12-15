@@ -1,6 +1,6 @@
 # Molecular Studio · Orbit
 
-Orbit is a separate high-school chemistry studio. It opens on a rotatable carbon-12 atom. The four tabs are Atoms, Shapes, Builder, and Reactions. Students can use the mouse, touch, keyboard, speech or hand gestures. No student account is required.
+Orbit is a separate high-school chemistry studio. It opens on a rotatable carbon-12 atom. The five tabs are Atoms, Lewis Pad, Shapes, Builder, and Reactions. Students can use the mouse, touch, keyboard, speech or hand gestures. No student account is required.
 
 ## Open the studio
 
@@ -17,20 +17,34 @@ Open [the local studio](http://127.0.0.1:4173/simulations/molecular-studio-v2/).
 
 On a static site, serve the directory tree over HTTPS. The Orbit entry point is `simulations/molecular-studio-v2/index.html`. Serve JavaScript modules with the JavaScript MIME type and WebAssembly as `application/wasm`. The previous Molecular Studio entry point and redirects are unchanged.
 
-## Four starting points
+## Five starting points
 
 | Goal | Try this | Ask students |
 | --- | --- | --- |
 | Identify isotopes and ions | In **Atoms**, add two neutrons to carbon-12, then remove one electron. | Which action affects mass number? Which affects charge? What makes both atoms carbon? |
+| Connect a drawing to a 3D model | In **Lewis Pad**, tap a single bond in acetonitrile to change its direction. Rotate the preview, then try the drawing yourself. | Which hydrogen points out of the page? Does a wedge change the valence electron count? |
 | Relate electron domains to shape | Open **Compare** on water. Reveal lone pairs in water and carbon dioxide, then turn both structures. | Each center has two bonded neighbors. Why is only one structure linear? |
 | Connect structure to notation | In **Builder**, try acetonitrile. Start with two carbon atoms. Attach nitrogen with a triple bond. Select nitrogen, add a lone pair, then complete the first carbon with three hydrogens. | What makes one carbon tetrahedral and the other linear? |
 | Follow matter through a reaction | In **Reactions**, balance water formation. Turn on atom IDs, pick an oxygen, then step through each view. | Where did the selected atom end up? Which connections changed? |
 
 The **More** menu contains the periodic table, teacher view, camera backdrop, full screen, image export, and help. Teacher view includes discussion prompts, answer keys, projector mode and a printable student worksheet for the selected activity. On a hosted copy, its activity link opens the assigned task directly. Share a copy of the file and the activity name if using a downloaded HTML file.
 
+## Lewis Pad
+
+[Open the worked example](https://virtuallab.az/simulations/molecular-studio-v2/#lewis/ch3cn) to explore acetonitrile, or [start the exercise](https://virtuallab.az/simulations/molecular-studio-v2/#lewis/ch3cn/practice) with its six atoms placed. A practice link opens a separate draft. Each exercise remembers this browser’s work. Select the molecule name to switch exercises.
+
+1. Choose a bond and tap two atoms, or drag between them. Tap an existing bond with a bond tool to replace it. Tap the active tool again or press Escape to put it away.
+2. Choose **Lone pair** and tap an atom to add two electrons. With tools put away, select an atom to see its shell count, adjust lone pairs and set its formal charge. For PH₄⁺, use **Ion charge** for the brackets and overall charge.
+3. With no tool active, tap a single bond to cycle through a line, a solid wedge and a hashed wedge. A solid wedge points toward you and a hashed wedge points away. Both share exactly one pair. Point at any bond to find both atoms in the model. Rotate, reset or expand the preview.
+4. Use **Check drawing** for feedback on atom counts, connectivity, bond orders, valence electrons, lone pairs, shell counts and charges. After a correct structure, **Explore shape** offers optional predictions. Checking a supplied example leaves the completion mark for the student's own work.
+5. The blank page starts an empty drawing. Choose an element and tap the paper, or drag an element onto an atom to attach it. The lightbulb offers hints, unconnected atoms and a worked example. Undo can restore a drawing after a reset. Use **More** to save the 2D diagram as an SVG or both views as one PNG.
+
+The preview follows the actual drawing. It uses ideal electron directions for connected groups with up to four regions per center. Adding lone pairs to a central atom can change the predicted shape. Incomplete sketches, rings and overfilled centers are drafts. The seven checks grade the Lewis structure independently of the viewing angle and wedge placement. The shape questions distinguish ideal and measured angles.
+
 ## Coverage
 
 - **Atoms** offers 13 example atoms, ions and orbitals, plus access to all 118 elements through **Periodic table → Build atom**. Use the tray or drag a particle onto the model. Select a shell to edit it, or use automatic filling. Open an electron configuration entry to inspect its orbital. Choose a level, subshell and orientation to pair electrons or preview an empty orbital. Switch between a probability surface, density dots, a cross section and the density of the entire atom. Teacher links and field notes preserve the exact particle counts, occupations and display settings.
+- **Lewis Pad** covers CH₃CN, SiF₄, PCl₃, SCl₂, CS₂, OCS, H₂CS and PH₄⁺, plus introductory exercises for H₂O, NH₃, CH₄ and CO₂.
 - **Shapes** includes all 31 cases. Each has a model, a prompt, a kit with two to six electron domains, a Lewis sketch pad, predictions, measurements from two viewpoints, five checks, and revision. The bond workshop shows the origin of each distance. Turn the methyl group in ethane and compare it with ethene and ethyne. Any two gallery models can be compared side by side.
 - **Builder** includes all seven blank challenges, a free build area with three editable examples, ionic charge balancing, and electron transfer. Drag a tray atom onto an existing atom or tap an element to grow from the selection. Drag a bond from the tray onto a second atom or use **Join**. Select **Inspect** to study the local geometry. The 118-element table distinguishes elements supported by each bench from reference entries.
 - **Reactions** includes all 25 cases in five families. Inspect physical states, conditions and available net ionic equations. Assemble reactants by hand, practice the smallest whole-number coefficients, select an atom, change playback speed, or stop at each of the five views. Rewind to edit the initial particles.
@@ -40,7 +54,7 @@ The **More** menu contains the periodic table, teacher view, camera backdrop, fu
 
 On tablets and computers, Model tools keeps the actions on one row. In narrow panels, Save and Open refer to the model file, and Replace applies to the selected atom. Swipe through long atom lists or use the arrow buttons at either end.
 
-**Perspective depth** is on by default in all four tabs. Drag to turn the model. Nearer atoms appear larger and their shadows move toward you. Use **3D** on the left to switch to an orthographic view at the same orientation, where equal radii look equal. The studio saves your preference in this browser. A brief camera turn introduces new models unless you prefer reduced motion. Measurements and particle coordinates stay the same in both projections.
+**Perspective depth** is on by default in all five tabs. Expand the small Lewis preview for the full view controls. Drag to turn the model. Nearer atoms appear larger and their shadows move toward you. Use **3D** on the left to switch to an orthographic view at the same orientation, where equal radii look equal. The studio saves your preference in this browser. A brief camera turn introduces new models unless you prefer reduced motion. Measurements and particle coordinates stay the same in both projections.
 
 The **Display** toolbar at the top right switches between Bohr and electron cloud models or between ball-and-stick and space-filling models. In Atoms, the axes icon toggles axes and shell labels. Pick a cube for the front, back, top, side or oblique view. The highlighted face shows which way you are looking. The circular arrow rolls the model 30°. Use **Fit view** on the left to return home. In immersive molecular views, the home and 3D controls move into the toolbar.
 
@@ -49,6 +63,8 @@ Hover over a tool or tap it to see its name. Use Tab to reach the toolbar, left 
 Drag to rotate. Shift-drag to pan. Scroll or pinch to zoom. Arrow keys turn a focused model. Plus and minus zoom, R resets the view, F toggles immersion, and Escape closes the active tool. Use letter buttons, atom ID lists, and the bond controls for non-drag placement. Ctrl or Command plus Z undoes a build edit.
 
 **Voice** accepts short English commands. Try “Atoms”, “Add a neutron”, “Shell three”, “Show 2p”, “Whole atom”, “Bohr model”, “Show water”, “Show lone pairs”, “Zoom in”, “Fit”, “Start activity”, “Place a bond at A”, “Four domains”, “Bent”, “Toward oxygen”, “Record 109.5 degrees”, “Turn view”, “Open periodic table”, “Add carbon”, “Play reaction”, or “Stop listening”. Commands can also be typed. The speaker button reads the current prompt using the browser's voices.
+
+In Lewis Pad, use Tab to reach each bond, atom and lone pair. Press Enter or Space to use the active tool, arrows to move an atom and Delete to erase the focused mark. Voice commands include “Open Lewis Pad”, “Show water”, “Single bond”, “Select oxygen”, “Select hydrogen one”, “Add a lone pair to oxygen”, “Hashed wedge”, “Put down tool” and “Check drawing”.
 
 **Hands** requests camera permission after the student chooses Enable camera. Move an open palm to aim. Curl three fingers and hold briefly to grab. Open to release. Spread two closed hands to zoom. Classroom framing supports smaller movements at a distance. Pinch, rear camera, preview, and zoom sensitivity are optional. The separate room backdrop can share the same stream.
 
@@ -70,7 +86,7 @@ Bond arrows illustrate relative pulls. The sum for an ion describes the bond arr
 
 ## Source, rebuild and checks
 
-The code for this edition lives in `simulations/molecular-studio-v2/`. Its interface, interaction flow, renderer, comparison view, notebook, and controls use the shared catalog, model checks, reaction calculations and hand detection modules from `simulations/molecular-studio/b06-v2/`. Keep those shared dependencies available at that path when hosting the modular build. The older interface is independent of this edition.
+The code for this edition lives in `simulations/molecular-studio-v2/`. Its interface, interaction flow, renderer, comparison view, notebook, and controls use the shared catalog, model checks, reaction calculations and hand detection modules from `simulations/molecular-studio/b06-v2/`. Lewis Pad reads the three shared modules `lewis-chemistry.js`, `structure-examples.js` and `geometry-tasks.js` from `simulations/lewis-structure-builder/`. Keep those dependencies at their original paths when hosting the modular build. The older interface is independent of this edition.
 
 From the Orbit directory, the chemistry and control-parser tests run without installing packages.
 

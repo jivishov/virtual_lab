@@ -196,11 +196,11 @@ function angleArc(ctx,scene,map,scale,place) {
 
 }
 
-export function drawScene(canvas, scene, camera={}, thumb=false) {
+export function drawScene(canvas, scene, camera={}, thumb=false, output=null) {
   const ctx=canvas.getContext('2d');
-  const w=thumb?canvas.width:canvas.clientWidth,h=thumb?canvas.height:canvas.clientHeight;
+  const w=thumb?canvas.width:output?.width??canvas.clientWidth,h=thumb?canvas.height:output?.height??canvas.clientHeight;
   if(!w||!h)return [];
-  const dpr=thumb?1:clamp(window.devicePixelRatio||1,1,2.5);
+  const dpr=thumb?1:output?.dpr??clamp(window.devicePixelRatio||1,1,2.5);
   if(!thumb) {
     const cw=Math.round(w*dpr),ch=Math.round(h*dpr);
     if(cw!==canvas.width)canvas.width=cw;
@@ -209,7 +209,7 @@ export function drawScene(canvas, scene, camera={}, thumb=false) {
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
   const standard=turn(identity(),...(scene.pose||[0,0,0]));
   const basis=camera.basis||standard;
-  if(!thumb)floorGrid(ctx,w,h);
+  if(!thumb&&!scene.preview)floorGrid(ctx,w,h);
   if(scene.atomic)return drawAtomic(ctx,scene.atomic,camera,basis,w,h,dpr,thumb);
   const box=camera.box||initialFit(scene,standard);
   const center=transform(basis,box.center);
@@ -229,11 +229,15 @@ export function drawScene(canvas, scene, camera={}, thumb=false) {
   let fit=Math.min(width/(thumb?perspectiveBox.width:box.width),height/(thumb?perspectiveBox.height:box.height),thumb?Infinity:(scene.maxScale||330));
   // A long molecule can turn from landscape to portrait. Limit its default
   // scale only when an atom approaches the edge. Explicit zoom still wins.
-  const small=!thumb&&canvas.id==='model'&&(w<605||camera.stacked);
+  const small=!scene.preview&&!thumb&&canvas.id==='model'&&(w<605||camera.stacked);
   const top=small?Math.min(h*.36,(camera.heading||69)+7):0;
   const bottom=small?Math.min(h*.235,scene.footRoom||42):0;
   const cy=small?(top+h-bottom)/2:h*(thumb?.47:scene.centerY||.52);
-  if(!thumb&&(!scene.lockFit||small||scene.pathBounds)){
+  if(scene.preview&&!thumb){
+    // The small preview has its own title and footer outside the canvas.
+    // Refit continuously when the long axis turns upright.
+    fit=Math.min(width/perspectiveBox.width,height/perspectiveBox.height,scene.maxScale||260);
+  }else if(!thumb&&(!scene.lockFit||small||scene.pathBounds)){
     const dy=scene.centerY||.52;
     const limitY=small?(h-bottom-top)*.479:Math.min(.895-dy,dy-(h<440?.20:.14))*h;
     const limitX=camera.compact?w*.46:w*.5-(wide?65:w<450?55:59);
@@ -242,7 +246,7 @@ export function drawScene(canvas, scene, camera={}, thumb=false) {
   if(fixed)fit=fixed.fit;
   else camera.framing={adjust,fit};
   const scale=Math.max(.01,fit)*(camera.zoom||1);
-  const ox=w*.5+(thumb?0:(camera.x||0)+(wide?12:small&&w<365?10:0)), oy=cy+(camera.y||0);
+  const ox=w*.5+(thumb?0:(camera.x||0)+(scene.preview?0:wide?12:small&&w<365?10:0)), oy=cy+(camera.y||0);
   const originX=ox-adjust[0]*scale,originY=oy+adjust[1]*scale;
   const place=a=>{
     const depth=a.p[2]-center[2],factor=perspective(depth,lens),local=scale*factor;
@@ -258,6 +262,7 @@ export function drawScene(canvas, scene, camera={}, thumb=false) {
     const a1=byId.get(b.a),a2=byId.get(b.b);
     if(!a1||!a2)continue;
     a2.outward=Math.atan2(a2.y-a1.y,a2.x-a1.x);
+    if(scene.preview)a1.outward=Math.atan2(a1.y-a2.y,a1.x-a2.x);
     if(thumb||b.ghost||b.order===0)rod(ctx,a1,a2,b,scale*(a1.factor+a2.factor)*.5,thumb);
   }
   const front=a=>a.z>(byId.get(a.center)?.z??0);
@@ -266,7 +271,7 @@ export function drawScene(canvas, scene, camera={}, thumb=false) {
   if(thumb){
     for(const {x,y,r,el} of bodies)ctx.drawImage(material(el,2*r),x-r,y-r,2*r,2*r);
   }else{
-    for(const {x,y,r,selected} of bodies)if(selected){
+    for(const {id,x,y,r,selected} of bodies)if(selected||(scene.preview&&camera.trace?.includes(id))){
       circle(ctx,x,y,r+5);
       ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle=purple;ctx.lineWidth=3;ctx.stroke();
     }

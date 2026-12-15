@@ -23,6 +23,14 @@ function shapeSheet(m){
       table(['View','Site letters','3D angle','On-screen angle'],['First','After turning']))+
     block('4. Explain your evidence','Which angle should stay fixed? Explain what happens to the other angle when you rotate. Compare your prediction with the reference and describe one thing you learned.',lines(3));
 }
+function lewisSheet(task){
+  return block('1. Count the electrons','Find the valence electrons in '+task.formula+'. Include the effect of any overall charge.',
+      table(['Element','Number of atoms','Valence electrons per atom','Total'],task.elements))+
+    block('2. Draw a Lewis structure','Draw every atom, bond and lone pair. Mark any formal charges. Include brackets and the net charge for an ion.',sketch)+
+    block('3. Check a center','Choose an atom with two or more neighbors. Count a multiple bond as one region. Predict its shape before rotating the preview.',
+      table(['Atom','Bonding regions','Lone pairs','Molecular shape','Formal charge'],['']))+
+    block('4. Explain your drawing','How do a line, a solid wedge and a hashed wedge differ? Do they use different numbers of electrons? Name one change you made after comparing the drawing with its model.',lines(4));
+}
 function buildSheet(active){
   if(['ionic','transfer'].includes(active.id)){
     const transfer=active.id==='transfer';
@@ -52,7 +60,7 @@ function reactionSheet(rx){
     block('4. Explain the change','Which connections changed? How do the counts show that matter was conserved? Explain one thing these animated paths cannot tell you about the real reaction.',lines(4));
 }
 export function worksheet(app){
-  const body=app.mode==='atoms'?atomSheet():app.mode==='shapes'?shapeSheet(app.active.molecule):app.mode==='builder'?buildSheet(app.active):reactionSheet(app.active.reaction);
+  const body=app.mode==='lewis'?lewisSheet(app.active.task):app.mode==='atoms'?atomSheet():app.mode==='shapes'?shapeSheet(app.active.molecule):app.mode==='builder'?buildSheet(app.active):reactionSheet(app.active.reaction);
   return '<article class="worksheet"><header><strong>Molecular Studio</strong><span>Student investigation</span></header>'+
     '<h1>'+esc(app.active.label())+'</h1><div class="student-line"><span>Name</span><i></i><span>Date</span><i></i></div>'+
     body+'<footer>Molecular Studio · Orbit &nbsp; / &nbsp; '+esc(app.mode)+'</footer></article>';

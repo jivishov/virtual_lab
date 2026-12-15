@@ -21,6 +21,12 @@ const directCommands={
   'ground state':'ground','restore ground state':'ground','automatic filling':'shell:0','clear atom':'clear-atom',
   'next atom':'next-item','previous atom':'previous','atom examples':'library','show examples':'library',
   'flat view':'depth:off','perspective view':'depth:on','turn on depth':'depth:on','turn off depth':'depth:off',
+  'lewis':'mode:lewis','lewis pad':'mode:lewis','open lewis pad':'mode:lewis','lewis drawing':'mode:lewis',
+  'explore shape':'geometry','check drawing':'check','check my drawing':'check','solid wedge':'draw:wedge','hashed wedge':'draw:hash','dash':'draw:hash',
+  'wedge':'draw:wedge','eraser':'draw:erase','lone pair':'draw:pair','put down tool':'deselect','deselect':'deselect',
+  'remove lone pair':'sub-pair','show example':'example','place atoms':'start-atoms','blank drawing':'clear',
+  'try it yourself':'try-drawing','ion charge':'ion','increase ion charge':'net:1','decrease ion charge':'net:-1',
+  'increase charge':'charge:1','decrease charge':'charge:-1',
   'shapes':'mode:shapes','builder':'mode:builder','reactions':'mode:reactions','next molecule':'next-item','previous molecule':'previous',
   'next reaction':'next-item','previous reaction':'previous','open library':'library','open molecule library':'library',
   'periodic table':'periodic','open periodic table':'periodic','open the periodic table':'periodic',
@@ -59,6 +65,8 @@ export function parseCommand(text){
     const atom=periodicTable.find(a=>plain(a.name)===direction[1]||plain(a.symbol)===direction[1]);
     if(atom)return {field:'guess-net',value:atom.symbol};
   }
+  const named=words.match(/^(select|tap|add (?:a )?lone pair (?:to|on)) (carbon|oxygen|nitrogen|sulfur|phosphorus|silicon|chlorine|fluorine|hydrogen)(?: (?:atom )?(one|two|three|four|[1-9]))?$/);
+  if(named)return {symbol:periodicTable.find(a=>plain(a.name)===named[2]).symbol,index:digit(named[3]||'one'),pair:named[1].startsWith('add')};
   const choose=words.match(/^(?:select|track) (?:atom |number )?([a-z]+|[0-9]{1,2})$/);
   if(choose&&Number.isInteger(digit(choose[1])))return {atom:digit(choose[1])};
   const sentence=words.match(/^(?:sentence|reflection) (one|two|three|[123])$/);
@@ -78,12 +86,13 @@ export function parseCommand(text){
 }
 const voiceHelp=[
   ['Atoms','Show carbon 14, Add a neutron, Remove an electron, Shell three, Automatic filling, Electron cloud, Show 2p, Whole atom, Bohr model'],
+  ['Lewis Pad','Open Lewis Pad, Show water, Single bond, Select oxygen, Select hydrogen one, Add a lone pair to oxygen, Solid wedge, Undo, Check drawing, Explore shape, Option three, Next question'],
   ['Control the view','Rotate, Pan, Move, Fit, Zoom in, Zoom out, Turn left, Front view, Spin, Stop rotating'],
   ['Explore','Show water, Show lone pairs, Hide labels, Start activity, Place a bond at A, Next molecule'],
   ['Predict & observe','Four domains, Bent, Toward oxygen, Cancels, Next step, Record 109.5 degrees, Turn view, Reflection one'],
   ['Build','Open periodic table, Close periodic table, Add carbon, Select atom two, Double bond, Add lone pair, Inspect, Undo'],
   ['Reactions','Play reaction, Pause, Next step, Show atom IDs, Previous reaction'],
-  ['Studio','Atoms, Shapes, Builder, Reactions, Read aloud, Stop listening, Stop hands']
+  ['Studio','Atoms, Lewis Pad, Shapes, Builder, Reactions, Read aloud, Stop listening, Stop hands']
 ];
 const errors={
   'not-allowed':'Microphone access was denied. Allow microphone access in the browser to try again.',
@@ -121,6 +130,19 @@ export function createSensors(app) {
     }else q('tracking').hidden=true;
   }
   function execute(text){
+    // Listen for the visible answer or an option number only during this quiz.
+    if(app.mode==='lewis'&&el('#sheet.lp-question[open]')){
+      const answer=s=>plain(s).replace(/°| degrees?$/,'').replace(/^(choose |answer )/,'');
+      const words=answer(text),option=words.match(/^option (one|two|three|four|five|[1-5])$/);
+      const choices=all('#sheet .lp-answers button');
+      const button=option?choices[digit(option[1])-1]:choices.find(b=>answer(b.textContent)===(spokenNumbers[words]?.toString()||words));
+      if(button){button.click();return true;}
+      if(['next','next step','next question','finish'].includes(words)){
+        const advance=el('#sheet [data-do="advance-shape"]');
+        if(!advance||advance.disabled)return false;
+        advance.click();return true;
+      }
+    }
     const cmd=parseCommand(text);
     if(!cmd)return false;
     let action=cmd.action;
@@ -129,7 +151,9 @@ export function createSensors(app) {
       if(!input||![...input.options].some(o=>o.value===cmd.value))return false;
       input.value=cmd.value;input.dispatchEvent(new Event('change',{bubbles:true}));return true;
     }
+    if(cmd.symbol)return app.mode==='lewis'&&app.active.voiceMark(cmd.symbol,cmd.index,cmd.pair);
     if(cmd.atom!=null){
+      if(app.mode==='lewis')return app.active.voiceAtom(cmd.atom);
       if(app.mode==='shapes'||app.mode==='atoms')return false;
       action=(app.mode==='builder'?'atom:':'rx-atom:')+cmd.atom;
     }
@@ -148,7 +172,7 @@ export function createSensors(app) {
         const aliases={'sodium ion':'na','chloride ion':'cl',deuterium:'d','hydrogen 2':'d','carbon twelve':'c',
           'carbon fourteen':'c14','oxygen sixteen':'o','hydrogen one':'h'};
         if(Object.hasOwn(aliases,cmd.pick)){app.go('atoms',aliases[cmd.pick]);return true;}
-        for(const mode of ['shapes','atoms','builder','reactions']){
+        for(const mode of ['shapes','atoms','builder','reactions','lewis']){
           if(mode===app.mode)continue;
           const found=app.activities(mode).find(test);
           if(found){app.go(mode,found.id);return true;}
@@ -162,6 +186,10 @@ export function createSensors(app) {
       action='choose:'+item.id;
     }
     if(cmd.element){
+      if(app.mode==='lewis'&&app.active.supports(cmd.element)){
+        if(q('sheet').open)closeDialog();
+        app.active.voiceAdd(cmd.element);return true;
+      }
       if(!['builder','reactions'].includes(app.mode)||!app.active.supports(cmd.element))return false;
       action=(app.mode==='builder'?'add:':'rx-add:')+cmd.element;
       if(q('sheet').classList.contains('table-sheet')&&q('sheet').open)closeDialog();
@@ -222,6 +250,9 @@ export function createSensors(app) {
     if(action==='spin'&&app.viewer.animation)return true;
     if(action==='step-next'&&app.mode==='shapes')action='continue';
     if(action==='step-back'&&app.mode==='shapes')action='back';
+    if(app.mode==='lewis'&&/^(order:[123]|check|continue|add-pair|sub-pair|example|start-atoms|deselect|geometry|spin|zoom-in|zoom-out|fit)$/.test(action)){
+      app.act(action);return true;
+    }
     const universal=/^(mode:|view:|style:|choose:|add:|rx-add:|site:|periodic$|move$|next-item$|previous$|read$|notes$|library$|pan$|rotate$)/;
     if(!universal.test(action)&&!el('[data-do="'+action+'"]:not(:disabled)'))return false;
     if(action.startsWith('rx-add:')&&!app.active.manual)return false;
@@ -273,7 +304,7 @@ export function createSensors(app) {
     showDialog('Voice mode',
       '<p>Use short English commands with or without hand gestures.</p>'+
       (txt?tip(esc(txt),'Info'):'')+
-      '<div class="voice-examples">'+(app.mode==='atoms'?['Add proton','Show 2p','Zoom in','Fit']:['Zoom in','Fit','Turn left','Read aloud']).map(x=>button('sample:'+x,'“'+x+'”','chip')).join('')+'</div>'+
+      '<div class="voice-examples">'+(app.mode==='atoms'?['Add proton','Show 2p','Zoom in','Fit']:app.mode==='lewis'?['Single bond','Lone pair','Check drawing','Fit']:['Zoom in','Fit','Turn left','Read aloud']).map(x=>button('sample:'+x,'“'+x+'”','chip')).join('')+'</div>'+
       '<div class="actions"><input id="voice-text" type="text" placeholder="Type a command" aria-label="Type a voice command" maxlength="100">'+ib('test-voice','ArrowRight','Run command','secondary')+'</div>'+
       '<p class="small-copy" id="voice-response" role="status">'+(lastCommand?'Last heard · '+esc(lastCommand):'')+'</p>'+
       '<details class="fold"><summary>Command list</summary>'+voiceHelp.map(([heading,text])=>'<p><b>'+heading+'</b><br>'+text+'</p>').join('')+'</details>'+
@@ -310,12 +341,12 @@ export function createSensors(app) {
   }
   function targetAt(x,y){
     const hit=document.elementFromPoint(x,y);
-    return hit?.closest('button:not(:disabled),summary,input,select,textarea,a')||hit;
+    return hit?.closest('button:not(:disabled),summary,input,select,textarea,a,[data-mark],#lp-board')||hit;
   }
   function hoverTarget(target){
     if(hover===target)return;
     hover?.classList.remove('hand-focus');hover=target;
-    if(hover?.matches('button,summary,input,select'))hover.classList.add('hand-focus');
+    if(hover?.matches('button,summary,input,select,[data-mark]'))hover.classList.add('hand-focus');
   }
   function gestureFrame(events){
     const handsNow=events.filter(h=>!['lost','missing'].includes(h.phase));
@@ -347,7 +378,9 @@ export function createSensors(app) {
     hoverTarget(target);
     if(first.phase==='press'){
       const over=target===q('model');
-      grab={target,origin:{x,y},x,y,hit:over?app.viewer.hit(x,y,16):null,over,dragged:false};
+      const drawing=app.mode==='lewis'&&!!target?.closest('#lp-board');
+      grab={target,origin:{x,y},x,y,hit:over?app.viewer.hit(x,y,16):null,over,drawing,dragged:false};
+      if(drawing)app.active.handStart(target.dataset.mark,x,y);
     }
     if(!grab){
       handStatus(first.armed?'Close to grab · Open to release':'Show an open palm');
@@ -374,6 +407,7 @@ export function createSensors(app) {
     if(g.dragged&&first.grip){
       if(g.target?.dataset?.carry){
         app.active.dragTool?.(g.target.dataset.do,x,y);app.carry(g.target.dataset.carry,x,y);
+      }else if(g.drawing){app.active.handMove?.(x,y);
       }else if(g.target?.matches('#comparison canvas')){
         g.target.dispatchEvent(new CustomEvent('handturn',{detail:[dx,dy]}));
       }else if(g.over){
@@ -389,9 +423,10 @@ export function createSensors(app) {
     handStatus(g.dragged?'Open to release':'Open to select');
     if(first.phase!=='release')return;
     grab=null;app.clearCarry();
-    if(g.moving)app.active.drop?.(g.hit,x,y);
+    if(g.drawing)app.active.handEnd?.(x,y);
+    else if(g.moving)app.active.drop?.(g.hit,x,y);
     else if(g.dragged&&g.target?.dataset?.carry){
-      if(target===q('model'))app.active.dropTool?.(g.target.dataset.do,app.viewer.hit(x,y,20),x,y);
+      if(target===q('model')||target?.closest('#lp-board'))app.active.dropTool?.(g.target.dataset.do,app.viewer.hit(x,y,20),x,y);
       else app.active.cancelDrag?.();
     }else if(g.over&&!g.dragged)app.active.pick?.(g.hit);
     else if(g.target?.matches('input[type=range]'))g.target.dispatchEvent(new Event('change',{bubbles:true}));

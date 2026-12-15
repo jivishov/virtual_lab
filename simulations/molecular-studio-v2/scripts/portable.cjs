@@ -66,6 +66,7 @@ const styles=read('studio.css')
   .replaceAll('assets/dm-sans.woff2',asset('assets/dm-sans.woff2','font/woff2'));
 const page=read('index.html').replaceAll('assets/orbit.svg',asset('assets/orbit.svg','image/svg+xml'))
   .replace('<link rel="stylesheet" href="studio.css">',()=>'<style>'+styles+'</style>')
+  .replace('<link rel="stylesheet" href="lewis/pad.css">',()=>'<style>'+read('lewis/pad.css')+'</style>')
   .replace('<script type="module" src="./app.js"></script>',()=>'<script type="text/plain" id="licenses">'+notices+'</script>\n'+
     '<script>globalThis.orbitOfflineDetector='+offlineDetector.toString()+';\n'+bundled.replace(/<\/script/gi,'<\\/script')+'</script>\n'+data);
 fs.writeFileSync(out,page);

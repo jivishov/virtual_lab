@@ -17,6 +17,9 @@ const studioFacts={
   atoms:['Use particle counts to identify elements, isotopes and ions. Connect shell counts to orbital occupancy and probability.',
     'Compare carbon-12 with carbon-14. Then remove one electron from the neutral atom and ask students to predict the charge. Open 2p to connect its electrons with the second shell.',
     'Which particle changes the element? Which changes the isotope without changing charge? What does a denser region of a cloud tell you?'],
+  lewis:['Use a Lewis diagram to account for valence electrons and relate a two-dimensional formula to molecular shape.',
+    'Ask students to draw from the formula, then rotate the preview. Compare a straight single bond, a solid wedge and a hashed wedge. Collect just the drawing as an SVG, or use Save 2D + 3D image for both views.',
+    'What changes when a single bond becomes a wedge? How can you tell the difference between bond direction and bond order?'],
   shapes:['Compare molecular shape and electron geometry. Distinguish the angle between bonds from its flat projection.',
     'Ask students to start the activity, place every piece and predict the shape. Have them record one angle from two different views.',
     'Why might two views of the same molecule show different angles on a flat screen?'],
@@ -29,6 +32,7 @@ const studioFacts={
 };
 
 function keyFor(app){
+  if(app.mode==='lewis')return app.active.answerKey();
   if(app.mode==='atoms'){
     const i=app.active.info,a=app.active.atom;
     return '<h3>'+esc(i.title)+'</h3><div class="facts compact">'+row('Protons',a.protons)+row('Neutrons',a.neutrons)+
@@ -86,7 +90,7 @@ export function createTools(app){
   function teacher(){
     const [goal,activity,prompt]=studioFacts[app.mode];
     const url=new URL(location.href);
-    url.hash=taskKey(app)+(app.mode==='shapes'?'/practice':'');
+    url.hash=taskKey(app)+(['shapes','lewis'].includes(app.mode)?'/practice':'');
     teacherLink=url.href;
     showDialog('Teacher view','<h3>'+esc(app.active.label())+'</h3><p>'+esc(goal)+'</p>'+
       tip(esc(activity),'GraduationCap')+
@@ -107,6 +111,7 @@ export function createTools(app){
       '<p>The icons at the top right change the model and camera view. Hover or tap to see a name. The shaded cube face shows the viewing direction. Use the circular arrow to roll 30°. Press R to return home.</p>'+
       '<p>The 3D button on the left switches perspective on or off. Nearer atoms look larger in perspective. Turn it off to compare sizes at the same scale. The angle label always gives the angle in space.</p>'+
       '<details class="fold"><summary>Atoms &amp; electron clouds</summary><p>Use the particle controls to change the nucleus or electrons. Drag neutrons and protons to the center. Select an energy level to edit that shell, or use automatic filling. Choose an entry under Electron configuration to explore an orbital.</p><p>Use the periodic table to load a neutral atom. Open Examples for isotopes, ions and excited hydrogen orbitals. Use the question mark by Electron configuration for model limits and sources.</p><p>In immersive view you can move the two panels using their handles or the arrow keys. Choose Camera for backgrounds and reach calibration. To move a particle, choose Tools, point and pinch. Open your hand over the atom to drop it. In View, close a hand to rotate or spread two closed hands to zoom.</p></details>'+
+      '<details class="fold"><summary>Lewis Pad</summary><p>Choose a drawing by name. Use the blank page to start over, or open the lightbulb for hints, unconnected atoms and a worked example. Each exercise saves separately in this browser.</p><p>Choose an element, then tap the pad. Use a bond tool on two atoms or an existing bond. With no tool active, tap a single bond to cycle between a line, a solid wedge and a hashed wedge. A wedge changes the indicated direction while the shared pair stays the same. Tap the active tool or empty paper to put it away.</p><p>Drag symbols to move them. Select an atom to edit lone pairs and formal charge. Ion charge controls the brackets. Tab through a drawing, press Enter to choose a part, use arrows to move a symbol and Delete to erase it.</p><p>The rotatable preview uses ideal electron directions. It follows the connections you draw. Unfinished structures can change shape as you add bonds and lone pairs. Check drawing reviews the Lewis structure independently of its orientation. Under More, save both views in one image or just the drawing as an SVG.</p></details>'+
       '<details class="fold"><summary>Shapes & practice</summary><p>Start with the guide. The purple angle is measured in 3D. Some gallery models use measured angles. The guided kit always uses ideal VSEPR directions.</p><p>VSEPR stands for valence shell electron pair repulsion. It predicts how electron regions around an atom spread apart. Each bond takes one direction, even a multiple bond. Each central lone pair takes another.</p><p>Use the tray and letter buttons to build without dragging. Select an occupied site to swap or remove it. End atoms include their terminal pairs. Purple lobes represent pairs on the center.</p><p>The bond workshop lets you compare distances, rotate the attached group in ethane and inspect the locked double bond in ethene. Choose Compare to study any two gallery models side by side.</p></details>'+
       '<details class="fold"><summary>Molecule builder</summary><p>Click an element to place it. Select its parent first to make a bond, or drag an element onto an atom or open ring. Set a double or triple bond before attaching. Select an atom to change its lone pairs, inspect its geometry or edit its connections.</p><p>Select the first atom, then drag a bond from the tray onto another atom. You can also use Join and select the second atom. Open Model tools to move atoms, reapply ideal positions, save an editable file or open an earlier one. Each bench saves a separate draft.</p><p>Ionic compounds use set charges. Electron transfer starts with neutral atoms. Touch a metal to a nonmetal or select each in turn. Both models count formula units. They do not predict whether an isolated ion or bulk material is stable.</p></details>'+
       '<details class="fold"><summary>Reactions</summary><p>Play, step through the five views, or scrub the timeline. Select an atom and follow its ID. Rewind to build the reactants from single atoms. Use the reaction details button for physical states, conditions and net ionic equations.</p><p>Broken and forming connections show atom accounting. These are schematic paths, not reaction mechanisms. Dotted links indicate ionic associations.</p></details>'+
@@ -192,6 +197,7 @@ export function createTools(app){
     box.style.top=clamp(atom.y-box.offsetHeight/2,6,h-box.offsetHeight-4)+'px';
   }
   function capture(){
+    if(app.mode==='lewis'){app.active.capture();return;}
     const source=app.viewer.canvas,canvas=document.createElement('canvas');
     canvas.width=source.width;canvas.height=source.height;
     const ctx=canvas.getContext('2d'),g=ctx.createLinearGradient(0,0,canvas.width,canvas.height);

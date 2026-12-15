@@ -3,8 +3,8 @@ const {start,assert}=require('./support.cjs');
 (async()=>{
   const {browser,page,errors}=await start();
   try{
-    const sizes=[[600,960],[768,1024],[801,1100],[834,1194],[1024,768],[1180,820],
-      [1280,720],[1366,768],[1440,900],[1536,864],[1920,1080],[2560,1440]];
+    const sizes=[[600,960],[768,1024],[800,600],[801,1100],[834,1194],[891,768],[1024,768],[1161,800],[1180,820],
+      [1201,832],[1280,720],[1366,768],[1440,900],[1536,864],[1586,992],[1920,1080],[2560,1440]];
     await page.evaluate(async()=>{
       await document.fonts.ready;
       window.selectActions=(...keys)=>keys.forEach(key=>{
@@ -19,7 +19,7 @@ const {start,assert}=require('./support.cjs');
       window.checkRows=(phase,count)=>{
         const rect=el=>el.getBoundingClientRect();
         const root=document.querySelector('#sheet[open]')||document;
-        const rows=root.querySelectorAll('#display-tools,.model-actions,.actions,.segment,.ion-switch,.kit,.sites,.builder-kit,'+
+        const rows=root.querySelectorAll('#display-tools,.lp-palette,.lp-history,.model-actions,.actions,.segment,.ion-switch,.kit,.sites,.builder-kit,'+
           '.bond-orders,.element-tray,.dialog-foot,.compare-actions,.time-stops,.quick-edits,#modes,#filters,.top-tools,.atom-segment,.particle-stepper,#shelf .particle-tray,.v-wing-body .particle-group,.v-dock,.v-options,.v-session,.v-camera-actions,.v-mode-group');
         if(count&&root.querySelectorAll('.model-actions button').length!==count)throw Error('Unexpected model actions');
         for(const projector of [false,true]){
@@ -28,6 +28,15 @@ const {start,assert}=require('./support.cjs');
             const nav=rect(document.getElementById('modes'));
             const brand=rect(document.querySelector('.brand')),tools=rect(document.getElementById('tools'));
             if(nav.left<brand.right-1||nav.right>tools.left+1)throw Error('Overlapping header at '+innerWidth);
+          }
+          if(root===document&&document.body.dataset.mode==='lewis'){
+            const board=rect(document.getElementById('lp-board'));
+            const model=rect(document.getElementById('stage'));
+            const hit=(a,b)=>Math.min(a.right,b.right)>Math.max(a.x,b.x)+1&&Math.min(a.bottom,b.bottom)>Math.max(a.y,b.y)+1;
+            if(hit(board,model)||hit(rect(document.querySelector('.lp-title')),rect(document.querySelector('.lp-actions'))))
+              throw Error('Lewis panels overlap at '+innerWidth+' '+phase);
+            if(document.documentElement.scrollWidth>innerWidth+1||document.documentElement.scrollHeight>innerHeight+1)
+              throw Error('Lewis workspace exceeds viewport at '+innerWidth+' '+phase);
           }
           const toolbar=rect(document.getElementById('display-tools'));
           if(root===document&&toolbar.width){
@@ -84,6 +93,12 @@ const {start,assert}=require('./support.cjs');
         document.getElementById('v-setup').click();checkRows('Camera setup');
         document.getElementById('v-camera-dialog').close();
         document.getElementById('v-exit').click();
+        await goTo('lewis/ch3cn');checkRows('Lewis Pad');
+        d('library');checkRows('Lewis choices');d('close');
+        d('check');checkRows('Lewis review');d('close');
+        d('hint');checkRows('Lewis hints');d('close');
+        await goTo('lewis/pcl3');checkRows('Lewis long title');
+        await goTo('lewis/ph4');d('ion');checkRows('Lewis ion');
         await goTo('builder/free');
         if(!document.querySelector('[data-do="clear"]').disabled)d('clear');
         d('periodic','element:S','add-palette');
