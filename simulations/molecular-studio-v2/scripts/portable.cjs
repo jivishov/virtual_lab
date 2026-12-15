@@ -65,9 +65,8 @@ const styles=read('studio.css')
   .replaceAll('atomic/visor/detector-hall.webp',asset('atomic/visor/detector-hall.webp','image/webp'))
   .replaceAll('assets/dm-sans.woff2',asset('assets/dm-sans.woff2','font/woff2'));
 const page=read('index.html').replaceAll('assets/orbit.svg',asset('assets/orbit.svg','image/svg+xml'))
-  .replace('<link rel="stylesheet" href="studio.css">',()=>'<style>'+styles+'</style>')
-  .replace('<link rel="stylesheet" href="lewis/pad.css">',()=>'<style>'+read('lewis/pad.css')+'</style>')
-  .replace('<script type="module" src="./app.js"></script>',()=>'<script type="text/plain" id="licenses">'+notices+'</script>\n'+
-    '<script>globalThis.orbitOfflineDetector='+offlineDetector.toString()+';\n'+bundled.replace(/<\/script/gi,'<\\/script')+'</script>\n'+data);
+  .replace(/<!-- Studio assets -->[\s\S]*?<!-- End studio assets -->/,()=>'<style>'+styles+'</style>\n<style>'+read('lewis/pad.css')+'</style>')
+  .replace('</body>',()=>'<script type="text/plain" id="licenses">'+notices+'</script>\n'+
+    '<script>globalThis.orbitOfflineDetector='+offlineDetector.toString()+';\n'+bundled.replace(/<\/script/gi,'<\\/script')+'</script>\n'+data+'\n</body>');
 fs.writeFileSync(out,page);
 console.log('Wrote',out,fs.statSync(out).size,'bytes');

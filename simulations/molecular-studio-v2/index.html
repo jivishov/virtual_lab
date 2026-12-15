@@ -7,8 +7,56 @@
   <meta name="description" content="Build an atom, explore electron clouds, turn a 3D molecule, draw a Lewis structure, and follow atoms through reactions in this interactive high-school chemistry studio.">
   <title>Molecular Studio · Orbit</title>
   <link rel="icon" href="assets/orbit.svg">
-  <link rel="stylesheet" href="studio.css">
-  <link rel="stylesheet" href="lewis/pad.css">
+  <!-- Studio assets -->
+  <link rel="stylesheet" href="studio.css?v=9216ab0e4ff4">
+  <link rel="stylesheet" href="lewis/pad.css?v=4fc730d36d11">
+  <script type="importmap">
+  {
+    "imports": {
+      "./atoms.js": "./atoms.js?v=019f34c7482a",
+      "./builder.js": "./builder.js?v=50fc0b776c7b",
+      "./compare.js": "./compare.js?v=ed57aae7b196",
+      "./display.js": "./display.js?v=9e6d91edd8d1",
+      "./framing.js": "./framing.js?v=381c69b959fb",
+      "./icons.js": "./icons.js?v=3facb1163c37",
+      "./optics.js": "./optics.js?v=89a2d6260fbc",
+      "./reactions.js": "./reactions.js?v=18e01b9d1d44",
+      "./render.js": "./render.js?v=2f936cb405dc",
+      "./sensors.js": "./sensors.js?v=b9767e5eec2b",
+      "./shape-models.js": "./shape-models.js?v=a489816b38bc",
+      "./shapes.js": "./shapes.js?v=a3c3334297f3",
+      "./stage.js": "./stage.js?v=3ebb858bbbc7",
+      "./surface.js": "./surface.js?v=42dc2a15aca8",
+      "./tools.js": "./tools.js?v=4ff0fe9c00cb",
+      "./ui.js": "./ui.js?v=e1e02a376fc1",
+      "./worksheet.js": "./worksheet.js?v=f8777de43b2e",
+      "./atomic/atom-model.js": "./atomic/atom-model.js?v=e43bcc42f400",
+      "./atomic/cloud.js": "./atomic/cloud.js?v=46eeb0914595",
+      "./atomic/controls.js": "./atomic/controls.js?v=252002b39605",
+      "./atomic/draw.js": "./atomic/draw.js?v=f8136f2d54be",
+      "./atomic/hydrogenic.js": "./atomic/hydrogenic.js?v=3cdd4b82294d",
+      "./atomic/snapshot.js": "./atomic/snapshot.js?v=7fc6dd4efea7",
+      "./atomic/visor/camera-framing.js": "./atomic/visor/camera-framing.js?v=1bfdd839c085",
+      "./atomic/visor/hands.js": "./atomic/visor/hands.js?v=460952da455a",
+      "./atomic/visor/immersive.js": "./atomic/visor/immersive.js?v=342ca1058ca8",
+      "./atomic/visor/palm-outline.js": "./atomic/visor/palm-outline.js?v=ffc4a96d990e",
+      "./atomic/visor/panel-pointer.js": "./atomic/visor/panel-pointer.js?v=fb3353b59a09",
+      "./atomic/visor/person-camera.js": "./atomic/visor/person-camera.js?v=dbbeb07c0787",
+      "./atomic/visor/person-mask.js": "./atomic/visor/person-mask.js?v=fd34f2e1bfd4",
+      "./atomic/visor/studio-camera.js": "./atomic/visor/studio-camera.js?v=991f8619fc88",
+      "./atomic/visor/template.js": "./atomic/visor/template.js?v=ee82cadc5642",
+      "./atomic/visor/view-gestures.js": "./atomic/visor/view-gestures.js?v=ace72ae128b3",
+      "./lewis/model.js": "./lewis/model.js?v=23f504dd6743",
+      "./lewis/notation.js": "./lewis/notation.js?v=a4bc833f9aee",
+      "./lewis/pad.js": "./lewis/pad.js?v=c8b6132968c7",
+      "./lewis/preview.js": "./lewis/preview.js?v=11a6f42ee94a",
+      "./lewis/review.js": "./lewis/review.js?v=ce1d6b67b140",
+      "./lewis/snapshot.js": "./lewis/snapshot.js?v=6a0b6b1430e2"
+    }
+  }
+  </script>
+  <script type="module" src="./app.js?v=86a073dcf37b"></script>
+  <!-- End studio assets -->
 </head>
 <body>
   <header id="top">
@@ -57,6 +105,5 @@
   <div class="print" id="paper"></div>
   <input type="file" id="open-file" accept=".json,application/json" hidden>
   <noscript>This studio needs JavaScript to render and move the molecular models.</noscript>
-  <script type="module" src="./app.js"></script>
 </body>
 </html>

@@ -17,6 +17,8 @@ Open [the local studio](http://127.0.0.1:4173/simulations/molecular-studio-v2/).
 
 On a static site, serve the directory tree over HTTPS. The Orbit entry point is `simulations/molecular-studio-v2/index.html`. Serve JavaScript modules with the JavaScript MIME type and WebAssembly as `application/wasm`. The previous Molecular Studio entry point and redirects are unchanged.
 
+After changing studio modules or styles, run `npm run refresh-assets` in this directory and commit the updated `index.html`. It gives each changed file a new URL so a returning browser loads the matching controls and lessons. `npm test` checks these URLs before running the chemistry tests.
+
 ## Five starting points
 
 | Goal | Try this | Ask students |
