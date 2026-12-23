@@ -70,3 +70,6 @@ export const EX={
 export const exWhy=(e,i)=>e.lines?e.lines[i]:e.path[i].w||why(e.path[i]);
 for(const k in JOBS)if(JOBS[k].eq.includes('→'))JOBS[k].rx=parseEq(JOBS[k].eq);
 export {o,qy,comp,mm,mt,sg};
+
+/* the order of client questions in a report: eight jobs, three levels each */
+export const ASKS=['pharm','field','rocket','petro','meds','grove','crash','rock'];
