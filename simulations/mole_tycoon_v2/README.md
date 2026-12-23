@@ -31,6 +31,10 @@ A 3D career game that teaches stoichiometry. Students pick one of six scientists
 
 Build: `npm install`, then `python3 build.py`. It uses three.js and esbuild.
 
+## Analytics
+
+The Google tag in `src/page.html` runs only on virtuallab.az and github.io. It sends the page address without the query, so class codes stay out of Google Analytics. Names and results are never sent there.
+
 ## Class results
 
 Progress saves in the student's browser. A teacher can make a class code under Notebook, Teacher, My classes.
