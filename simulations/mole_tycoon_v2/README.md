@@ -21,6 +21,7 @@ A 3D career game that teaches stoichiometry. Students pick one of six scientists
 `index.html` is the whole game in one file. It is generated, so edit the source and rebuild instead of changing it by hand.
 
 - `src/chem.js` masses, skills, problem generators, common mistakes
+- `src/calc.js` the calculator: reads a sum, works it out, draws the keys
 - `src/jobs.js` jobs, amounts and texts
 - `src/learn.js` lessons, phone shift, notebook, teacher page
 - `src/class.js` class codes, personal codes, sending and collecting
@@ -32,6 +33,16 @@ A 3D career game that teaches stoichiometry. Students pick one of six scientists
 - `art/` avatars and logo
 
 Build: `npm install`, then `python3 build.py`. It uses three.js and esbuild.
+
+## Calculator
+
+Students work out every number themselves. The game no longer does the math in the jobs.
+
+- Where a number is asked, the keypad is a scientific calculator, and its result is the answer. Nothing has to be copied across.
+- After the recipe is built, the student works out what it gives, then pours. A slip there costs nothing. The tip names it, for example multiplying by a bottom number, and the second miss shows the keys to press.
+- In the crater job the student works out the moles of each element and their ratio.
+- On screens that ask for a choice, a calculator button opens the same calculator beside the problem.
+- It follows the order of operations, takes powers of ten and brackets, and keeps all digits behind the ten it shows. The computer keyboard works too: `*`, `/`, `E` for ×10ⁿ, Enter for equals and then for sending.
 
 ## Analytics
 

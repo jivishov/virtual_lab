@@ -90,7 +90,7 @@ export const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t
 const gcd=(a,b)=>b?gcd(b,a%b):a;
 export const count=(r,co)=>{const side=(L,o)=>L.reduce((t,[,f],i)=>{const A=atoms(f);for(const e in A)t[e]=(t[e]||0)+A[e]*co[i+o];return t},{});const a=side(r.l,0),b=side(r.r,r.l.length);return Object.keys(a).map(e=>[e,a[e],b[e]||0])};
 /* significant figures in a typed number; trailing zeros without a point can go either way */
-export const figs=raw=>{const s=String(raw);if(s.includes('.')){const n=s.replace('.','').replace(/^0+/,'').length;return [n,n]}const d=s.replace(/^0+/,'');return [d.replace(/0+$/,'').length||1,d.length]};
+export const figs=raw=>{const s=String(raw).replace(/E.*/,'');if(s.includes('.')){const n=s.replace('.','').replace(/^0+/,'').length;return [n,n]}const d=s.replace(/^0+/,'');return [d.replace(/0+$/,'').length||1,d.length]};
 const three=q=>`Your data has 3 significant figures, so write ${sg(q.v)}.`;
 export function judge(q,x,raw=x){
  if(q.kind=='bal'){const off=count(q.r,x).filter(c=>c[1]!=c[2]);if(off.length)return {ok:0,w:`${off[0][0]}: ${off[0][1]} on the left, ${off[0][2]} on the right.`,k:'atoms not equal'};return x.reduce(gcd)>1?{ok:0,w:'It balances. Now use the smallest whole numbers.',k:'not lowest numbers'}:{ok:1}}
