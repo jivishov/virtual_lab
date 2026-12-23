@@ -464,7 +464,7 @@ const translations = {
             },
             moletycoon: {
                 title: "MoleTycoon",
-                description: "Teksas'taki bir kimya laboratuvarını 3B olarak yönetin. Müşteri işlerini alın, her reçeteyi mol ve gramla hazırlayın, reaksiyonu izleyin ve on stokiyometri becerisini benimseyin.",
+                description: "Teksas'taki bir kimya laboratuvarını 3B olarak yönetin. Müşteri işlerini alın, her reçeteyi mol ve gramla hazırlayın, reaksiyonu izleyin ve on stokiyometri becerisi kazanın.",
                 tags: ["Oyun", "Stokiyometri", "Kimya", "Tycoon"]
             },
             thermodynamics: {
