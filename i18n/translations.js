@@ -76,7 +76,7 @@ const translations = {
             },
             moletycoon: {
                 title: "MoleTycoon",
-                description: "Become a chemistry tycoon! Fulfill contracts from Texas companies, advance your career, buy premium lab equipment, and work shifts—all while mastering chemistry problems.",
+                description: "Run a Texas chemistry lab in 3D. Take client jobs, build each recipe from moles and grams, watch the reaction run, and light up ten stoichiometry skills.",
                 tags: ["Game", "Stoichiometry", "Chemistry", "Tycoon"]
             },
             thermodynamics: {
@@ -268,6 +268,11 @@ const translations = {
                 description: "İnteraktiv simulyasiyalar vasitəsilə əsas qaz qanunlarını kəşf edin. Real vaxt təcrübələrində təzyiq, həcm, temperatur və qaz miqdarı arasındakı əlaqələri araşdırın.",
                 tags: ["Qaz Qanunları", "Kimya", "Fizika"]
             },
+            moletycoon: {
+                title: "MoleTycoon",
+                description: "Texasdakı kimya laboratoriyasını 3D-də idarə edin. Müştəri sifarişlərini götürün, hər resepti mol və qramlarla qurun, reaksiyanın gedişini izləyin və on stexiometriya bacarığının işıqlarını yandırın.",
+                tags: ["Oyun", "Stexiometriya", "Kimya", "Tycoon"]
+            },
             thermodynamics: {
                 title: "Termodinamika Laboratoriyası Kvest Oyunu",
                 description: "Doktor Kelvinin laboratoriyasında baglı qalmısınız. Təhlükəsizlik sistemi termodinamika qanunları əsasında işləyir — çıxmaq üçün termodinamikanın 4 qanununu tətbiq edin.",
@@ -457,6 +462,11 @@ const translations = {
                 description: "İnteraktif simülasyonlarla temel gaz yasalarını keşfedin. Basınç, hacim, sıcaklık ve gaz miktarı arasındaki ilişkileri gerçek zamanlı deneylerde inceleyin.",
                 tags: ["Gaz Yasaları", "Kimya", "Fizik"]
             },
+            moletycoon: {
+                title: "MoleTycoon",
+                description: "Teksas'taki bir kimya laboratuvarını 3B olarak yönetin. Müşteri işlerini alın, her reçeteyi mol ve gramla kurun, reaksiyonu izleyin ve on stokiyometri becerisinin ışıklarını yakın.",
+                tags: ["Oyun", "Stokiyometri", "Kimya", "Tycoon"]
+            },
             thermodynamics: {
                 title: "Termodinamik: Esaretin Bedeli",
                 description: "Dr. Kelvin'in laboratuvarında hapsedildiniz. Güvenlik sistemi termodinamik kanunları ile çalışıyor — kaçmak için termodinamiğin 4 yasasını uygulayın.",
@@ -645,6 +655,11 @@ const translations = {
                 title: "Gasgesetze-Simulation",
                 description: "Erkunden Sie die grundlegenden Gasgesetze durch interaktive Simulationen. Untersuchen Sie Beziehungen zwischen Druck, Volumen, Temperatur und Gasmenge in Echtzeit-Experimenten.",
                 tags: ["Gasgesetze", "Chemie", "Physik"]
+            },
+            moletycoon: {
+                title: "MoleTycoon",
+                description: "Leiten Sie ein Chemielabor in Texas in 3D. Übernehmen Sie Kundenaufträge, berechnen Sie jede Rezeptur aus Mol und Gramm, beobachten Sie die Reaktion und bringen Sie zehn Stöchiometrie-Fähigkeiten zum Leuchten.",
+                tags: ["Spiel", "Stöchiometrie", "Chemie", "Tycoon"]
             },
             thermodynamics: {
                 title: "Thermodynamik: Flucht aus dem Labor",
