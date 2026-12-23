@@ -54,7 +54,13 @@ window.VL_CATALOG = [
             { label: 'buttons.launchV1', link: 'simulations/gassimulation/' }
         ]
     },
-    { key: 'moletycoon', sym: 'Mo', type: 'simulation', family: 'chem', link: 'simulations/mole_tycoon/index.html' },
+    {
+        key: 'moletycoon', sym: 'Mo', type: 'simulation', family: 'chem', tableVersions: true,
+        versions: [
+            { label: 'buttons.launchV2', link: 'simulations/mole_tycoon_v2/' },
+            { label: 'buttons.launchV1', link: 'simulations/mole_tycoon/' }
+        ]
+    },
     { key: 'thermodynamics', sym: 'Th', type: 'simulation', family: 'phys', link: 'simulations/thermodynamics/' },
     { key: 'solubilitycurves', sym: 'So', type: 'simulation', family: 'phys', link: 'simulations/solubility_curves/' },
     { key: 'pharmacogenomics', sym: 'Pg', type: 'simulation', family: 'life', link: 'simulations/pharmacogenomics/' },
