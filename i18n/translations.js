@@ -270,7 +270,7 @@ const translations = {
             },
             moletycoon: {
                 title: "MoleTycoon",
-                description: "Texasdakı kimya laboratoriyasını 3D-də idarə edin. Müştəri sifarişlərini götürün, hər resepti mol və qramlarla qurun, reaksiyanın gedişini izləyin və on stexiometriya bacarığının işıqlarını yandırın.",
+                description: "Texasdakı kimya laboratoriyasını 3D-də idarə edin. Müştəri sifarişlərini qəbul edin, hər resepti mol və qramla hazırlayın, reaksiyanın gedişini izləyin və on stexiometriya bacarığını mənimsəyin.",
                 tags: ["Oyun", "Stexiometriya", "Kimya", "Tycoon"]
             },
             thermodynamics: {
@@ -464,7 +464,7 @@ const translations = {
             },
             moletycoon: {
                 title: "MoleTycoon",
-                description: "Teksas'taki bir kimya laboratuvarını 3B olarak yönetin. Müşteri işlerini alın, her reçeteyi mol ve gramla kurun, reaksiyonu izleyin ve on stokiyometri becerisinin ışıklarını yakın.",
+                description: "Teksas'taki bir kimya laboratuvarını 3B olarak yönetin. Müşteri işlerini alın, her reçeteyi mol ve gramla hazırlayın, reaksiyonu izleyin ve on stokiyometri becerisini benimseyin.",
                 tags: ["Oyun", "Stokiyometri", "Kimya", "Tycoon"]
             },
             thermodynamics: {
@@ -658,7 +658,7 @@ const translations = {
             },
             moletycoon: {
                 title: "MoleTycoon",
-                description: "Leiten Sie ein Chemielabor in Texas in 3D. Übernehmen Sie Kundenaufträge, berechnen Sie jede Rezeptur aus Mol und Gramm, beobachten Sie die Reaktion und bringen Sie zehn Stöchiometrie-Fähigkeiten zum Leuchten.",
+                description: "Leiten Sie ein Chemielabor in Texas in 3D. Übernehmen Sie Kundenaufträge, berechnen Sie jede Rezeptur aus Mol und Gramm, beobachten Sie die Reaktion und meistern Sie zehn Stöchiometrie-Fähigkeiten.",
                 tags: ["Spiel", "Stöchiometrie", "Chemie", "Tycoon"]
             },
             thermodynamics: {
